@@ -1,31 +1,79 @@
-# Cavian LaneShift — public proof of concept
+# Cavian LaneShift
 
-This is the static public-facing proof-of-concept site for **Cavian LaneShift**, an open DIY Eurorack sequencer + synth built on an ESP32.
+**An open DIY Eurorack sequencer & synth on a single ESP32 — public proof of concept.**
 
-Live demo (GitHub Pages): <https://nikscave.github.io/mycavian/>
+[**Live site**](https://nikscave.github.io/mycavian/) · [**Try the Studio demo**](https://nikscave.github.io/mycavian/studio.html) · [**Kit concepts**](https://nikscave.github.io/mycavian/#kits)
 
-## What's here
+![Cavian LaneShift — module front panels and Studio web UI](assets/readme-hero.png)
 
-- `index.html` — product advert / landing page: hero, feature overview, rev5 hardware, DIY Kit and Full Kit concepts, and a link to the browser Studio demo.
-- `studio.html` — standalone public build of the Studio UI (offline browser Web Audio demo, no ESP32 host bridge injected).
-- `assets/` — panel colourways, rev5 Main/Jacks board previews, self-hosted fonts, and a Studio screenshot.
+## The module
 
-This is a **proof of concept**. Kit contents, pricing and ordering are not final, and nothing is currently for sale.
+8 lanes × 8 steps, 8 gate/trigger outputs, a master clock and stereo PCM5102A audio in 6 HP. The browser Studio is served by the ESP32 itself, so patterns, timing and audio stay on the hardware even if the laptop closes.
 
-## Notes
+<table>
+<tr>
+<td width="30%" valign="top">
+  <img src="assets/panel-cobalt.png" width="190" alt="Cavian LaneShift 6 HP front panel — Cobalt">
+  <br>
+  <sub><b>Cobalt</b> — 6 HP front panel, 30 × 128.5 mm, 11 jacks</sub>
+</td>
+<td width="70%" valign="top">
+  <img src="assets/studio-demo.png" width="320" alt="Cavian Studio web UI screenshot — 8x8 lane grid and synth controls">
+  <br>
+  <sub><b>Cavian Studio</b> — drag-paint 8×8 grid, 8 lane voices, swing, loops, route and synth controls. Try it <a href="https://nikscave.github.io/mycavian/studio.html">live in your browser</a>.</sub>
+</td>
+</tr>
+</table>
 
-- `studio.html` is generated from the private `Cavian2` repository's `prototype/mockup/studio.html` via `firmware/cavian_host/scripts/prepare_data.py --out <dir> --public` (fonts inlined, no device bridge).
-- The Studio demo runs entirely in the browser. In this POC, saved patterns are in-memory only; browser-local snapshot storage and snapshot import onto the ESP32 are planned next.
-- Panel artwork and board previews are from the LaneShift design files. Fonts are Barlow / IBM Plex Mono under the SIL Open Font License.
-- `index.html` is hand-authored static HTML/CSS/JS — no build step or server required.
+### Panel colourways
 
-## Updating
+<table>
+<tr>
+<td align="center"><img src="assets/panel-cobalt.png" width="130" alt="Cobalt front panel"><br><sub>Cobalt</sub></td>
+<td align="center"><img src="assets/panel-ivory.png" width="130" alt="Ivory front panel"><br><sub>Ivory</sub></td>
+<td align="center"><img src="assets/panel-oxide.png" width="130" alt="Oxide front panel"><br><sub>Oxide</sub></td>
+<td align="center"><img src="assets/panel-green.png" width="130" alt="Emerald front panel"><br><sub>Emerald</sub></td>
+</tr>
+</table>
 
-Regenerate the public Studio bundle:
+## The hardware
+
+<table>
+<tr>
+<td width="50%" align="center"><img src="assets/main-board.svg" width="150" alt="LaneShift rev5 Main PCB"><br><sub><b>Main PCB</b> — 4-layer, 29 × 108 mm · ESP32-WROOM-32E/UE, 74HCT595, PCM5102A</sub></td>
+<td width="50%" align="center"><img src="assets/jacks-board.svg" width="150" alt="LaneShift rev5 Jacks PCB"><br><sub><b>Jacks PCB</b> — 2-layer, 21 parts · 11 × PJ398SM jacks + 1 kΩ gate resistors</sub></td>
+</tr>
+</table>
+
+- **Timing:** dedicated core-1 sequencer with a hardware wake timer; 20–600 BPM, 10 ms trigger pulses, gates hold for the step, 2 ms master clock pulse.
+- **Audio:** PCM5102A I²S DAC at 44.1 kHz / 16-bit, 8 hosted synth lanes across two stereo buses, 35 voice types plus custom one-shot WAV samples.
+- **Patterns:** 8 banks × 8 patterns stored on LittleFS, device-authoritative live state, named device snapshots and autosave on stop.
+- **Control:** Wi-Fi station/hotspot with mDNS and failsafe AP, HTTP + WebSocket host API, USB-C programming with CH340C auto-reset.
+
+## Try it
+
+The **Studio demo** is a static, offline build of the web UI with browser Web Audio:
+
+- [Open Studio demo](https://nikscave.github.io/mycavian/studio.html)
+- [Landing page](https://nikscave.github.io/mycavian/)
+- [DIY Kit and Full Kit concepts](https://nikscave.github.io/mycavian/#kits)
+
+This is a **proof of concept**. Kit contents, pricing and availability are not final, and nothing is currently for sale. Interest / feedback links on the site open GitHub issues here.
+
+## Repo contents
+
+- `index.html` — product advert / landing page: hero, features, rev5 hardware, kit concept cards.
+- `studio.html` — standalone public Studio demo (fonts inlined, no ESP32 host bridge).
+- `assets/` — panel colourways, rev5 board previews, hero/readme images, self-hosted fonts (Barlow / IBM Plex Mono, SIL OFL).
+- `assets/studio-demo.png` — screenshot of the Studio web UI.
+
+### Updating the Studio demo
+
+The Studio UI lives in the private `Cavian2` repo. Regenerate the public single-file build there with:
 
 ```sh
 python3 firmware/cavian_host/scripts/prepare_data.py --out /tmp/studio-public --public
 cp /tmp/studio-public/studio.html ./studio.html
 ```
 
-Then commit and push this repository; GitHub Pages serves it from `main` / root.
+GitHub Pages serves this repository from `main` / root.
