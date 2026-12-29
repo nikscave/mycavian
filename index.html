@@ -1,0 +1,650 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cavian LaneShift — 8-lane ESP32 Eurorack sequencer & synth</title>
+<meta name="description" content="Cavian LaneShift: a DIY 6 HP Eurorack sequencer and synth on an ESP32. 8 lanes, 8 steps, 8 gate outputs, master clock, stereo PCM5102A audio and a browser Studio. Proof of concept.">
+<meta name="theme-color" content="#07090a">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2307090a'/%3E%3Crect x='7' y='8' width='18' height='4' rx='2' fill='%23d7f24a'/%3E%3Crect x='7' y='20' width='12' height='4' rx='2' fill='%23f2efe8'/%3E%3C/svg%3E">
+<style>
+@font-face { font-family: 'Barlow'; font-style: normal; font-weight: 400; font-display: swap; src: url('assets/fonts/barlow-400.woff2') format('woff2'); }
+@font-face { font-family: 'Barlow'; font-style: normal; font-weight: 500; font-display: swap; src: url('assets/fonts/barlow-500.woff2') format('woff2'); }
+@font-face { font-family: 'Barlow'; font-style: normal; font-weight: 600; font-display: swap; src: url('assets/fonts/barlow-600.woff2') format('woff2'); }
+@font-face { font-family: 'Barlow'; font-style: normal; font-weight: 700; font-display: swap; src: url('assets/fonts/barlow-700.woff2') format('woff2'); }
+@font-face { font-family: 'Barlow Condensed'; font-style: normal; font-weight: 600; font-display: swap; src: url('assets/fonts/barlow-cond-600.woff2') format('woff2'); }
+@font-face { font-family: 'Barlow Condensed'; font-style: normal; font-weight: 700; font-display: swap; src: url('assets/fonts/barlow-cond-700.woff2') format('woff2'); }
+@font-face { font-family: 'IBM Plex Mono'; font-style: normal; font-weight: 500; font-display: swap; src: url('assets/fonts/plex-mono-500.woff2') format('woff2'); }
+@font-face { font-family: 'IBM Plex Mono'; font-style: normal; font-weight: 600; font-display: swap; src: url('assets/fonts/plex-mono-600.woff2') format('woff2'); }
+
+:root {
+  --bg: #07090a;
+  --bg-2: #0b0e10;
+  --surface: #101417;
+  --surface-2: #151a1e;
+  --line: #242b30;
+  --line-soft: #1a2024;
+  --ink: #f2efe8;
+  --muted: #9aa3aa;
+  --dim: #6b757c;
+  --accent: #d7f24a;
+  --accent-soft: rgba(215, 242, 74, .10);
+  --accent-line: rgba(215, 242, 74, .35);
+  --gate: #ffae3d;
+  --gate-soft: rgba(255, 174, 61, .10);
+  --audio: #66b3ff;
+  --audio-soft: rgba(102, 179, 255, .10);
+  --radius: 16px;
+  --max: 1160px;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background:
+    radial-gradient(1100px 600px at 78% -5%, rgba(215,242,74,.07), transparent 60%),
+    radial-gradient(900px 620px at 8% 38%, rgba(102,179,255,.055), transparent 62%),
+    var(--bg);
+  color: var(--ink);
+  font-family: 'Barlow', system-ui, -apple-system, sans-serif;
+  font-size: 16px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background-image:
+    linear-gradient(rgba(255,255,255,.022) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,.022) 1px, transparent 1px);
+  background-size: 48px 48px;
+  mask-image: linear-gradient(to bottom, rgba(0,0,0,.7), transparent 72%);
+}
+a { color: inherit; text-decoration: none; }
+img { max-width: 100%; display: block; }
+button { font: inherit; color: inherit; }
+.wrap { width: min(var(--max), calc(100% - 40px)); margin: 0 auto; position: relative; z-index: 1; }
+.mono { font-family: 'IBM Plex Mono', monospace; }
+
+/* ---------- nav ---------- */
+.nav {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: rgba(7, 9, 10, .78);
+  backdrop-filter: blur(16px);
+  border-bottom: 1px solid var(--line-soft);
+}
+.nav-inner { height: 68px; display: flex; align-items: center; gap: 24px; }
+.brand { display: inline-flex; align-items: center; gap: 10px; font-family: 'Barlow Condensed', sans-serif; font-weight: 700; letter-spacing: .08em; font-size: 22px; }
+.brand-mark { width: 22px; height: 22px; position: relative; flex: none; }
+.brand-mark::before, .brand-mark::after { content: ''; position: absolute; left: 2px; border-radius: 99px; }
+.brand-mark::before { top: 3px; width: 18px; height: 5px; background: var(--accent); }
+.brand-mark::after { bottom: 3px; width: 12px; height: 5px; background: var(--ink); }
+.brand-sub { font-family: 'IBM Plex Mono', monospace; font-size: 9px; font-weight: 500; letter-spacing: .18em; color: var(--dim); margin-left: 2px; }
+.nav-links { display: flex; align-items: center; gap: 22px; margin-left: auto; }
+.nav-links a { font-size: 13.5px; font-weight: 500; color: var(--muted); transition: color .15s; }
+.nav-links a:hover { color: var(--ink); }
+.nav .btn { height: 34px; padding: 0 14px; font-size: 12px; }
+
+/* ---------- buttons ---------- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 20px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 600;
+  font-size: 14px;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: transform .12s, border-color .15s, background .15s, color .15s;
+  white-space: nowrap;
+}
+.btn:hover { border-color: var(--line-strong, #3a444b); background: var(--surface-2); }
+.btn:active { transform: translateY(1px); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #10130a; }
+.btn.primary:hover { background: #e4fb6b; border-color: #e4fb6b; }
+.btn.ghost { background: transparent; }
+.btn.small { height: 36px; padding: 0 14px; font-size: 12px; }
+.btn.arrow::after { content: '→'; font-family: 'IBM Plex Mono', monospace; font-size: 13px; }
+
+/* ---------- hero ---------- */
+.hero { padding: 72px 0 44px; }
+.hero-grid { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(320px, .88fr); gap: 46px; align-items: center; }
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: .13em;
+  text-transform: uppercase;
+  color: var(--muted);
+  border: 1px solid var(--line);
+  background: rgba(16,20,23,.7);
+  border-radius: 999px;
+  padding: 6px 11px;
+}
+.eyebrow .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 10px var(--accent); }
+h1 {
+  margin: 22px 0 18px;
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 700;
+  font-size: clamp(54px, 7vw, 88px);
+  line-height: .88;
+  letter-spacing: -.005em;
+  text-transform: uppercase;
+}
+h1 span { color: var(--accent); }
+.lede { max-width: 580px; font-size: 18px; line-height: 1.5; color: #c7cdd1; margin: 0 0 26px; }
+.hero-cta { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.hero-meta { margin-top: 24px; display: flex; flex-wrap: wrap; gap: 8px 18px; font-family: 'IBM Plex Mono', monospace; font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: var(--dim); }
+.hero-meta span { display: inline-flex; align-items: center; gap: 8px; }
+.hero-meta span::before { content: ''; width: 4px; height: 4px; border-radius: 50%; background: var(--gate); }
+
+.panel-stage {
+  position: relative;
+  min-height: 560px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--line-soft);
+  border-radius: 26px;
+  background:
+    radial-gradient(circle at 50% 44%, rgba(215,242,74,.10), transparent 46%),
+    linear-gradient(165deg, #101519, #090c0e 70%);
+  overflow: hidden;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.035);
+}
+.panel-stage::before {
+  content: '';
+  position: absolute;
+  inset: 22px;
+  border-radius: 18px;
+  border: 1px dashed rgba(255,255,255,.07);
+  pointer-events: none;
+}
+.panel-stage::after {
+  content: 'REV 5 · 6 HP · 30 × 128.5 mm';
+  position: absolute;
+  left: 22px;
+  bottom: 18px;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 8.5px;
+  letter-spacing: .12em;
+  color: var(--dim);
+}
+.panel-stage img {
+  height: 492px;
+  width: auto;
+  filter: drop-shadow(0 28px 42px rgba(0,0,0,.72));
+  transition: opacity .18s, transform .25s;
+}
+.panel-stage img.swap { opacity: 0; transform: translateY(6px); }
+.panel-swatches { position: absolute; top: 18px; right: 18px; display: flex; gap: 6px; }
+.panel-swatch { width: 18px; height: 18px; border-radius: 50%; border: 2px solid rgba(255,255,255,.18); cursor: pointer; padding: 0; transition: transform .12s, border-color .12s; }
+.panel-swatch:hover { transform: scale(1.12); }
+.panel-swatch.active { border-color: var(--ink); box-shadow: 0 0 0 2px rgba(255,255,255,.12); }
+.panel-swatch[data-panel="cobalt"] { background: linear-gradient(135deg, #24557e, #0e2a45); }
+.panel-swatch[data-panel="ivory"] { background: linear-gradient(135deg, #f0ece3, #cfc8b7); }
+.panel-swatch[data-panel="oxide"] { background: linear-gradient(135deg, #9a512b, #3c2216); }
+.panel-swatch[data-panel="green"] { background: linear-gradient(135deg, #2f8a55, #153b29); }
+
+/* ---------- stats ---------- */
+.stats {
+  border-top: 1px solid var(--line-soft);
+  border-bottom: 1px solid var(--line-soft);
+  background: rgba(11,14,16,.72);
+}
+.stats-grid { display: grid; grid-template-columns: repeat(6, 1fr); }
+.stat { padding: 18px 16px; border-left: 1px solid var(--line-soft); }
+.stat:first-child { border-left: 0; padding-left: 0; }
+.stat b { display: block; font-family: 'Barlow Condensed', sans-serif; font-size: 26px; font-weight: 700; line-height: 1; color: var(--ink); }
+.stat span { display: block; margin-top: 5px; font-family: 'IBM Plex Mono', monospace; font-size: 8.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--dim); }
+
+/* ---------- sections ---------- */
+section { padding: 76px 0; }
+.sec-head { max-width: 720px; margin-bottom: 34px; }
+.kicker { font-family: 'IBM Plex Mono', monospace; font-size: 10px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); margin-bottom: 10px; }
+h2 { font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: clamp(38px, 4.6vw, 56px); line-height: .95; text-transform: uppercase; margin: 0 0 14px; }
+.sec-head p, .copy p { color: var(--muted); font-size: 16.5px; margin: 0; max-width: 640px; }
+h3 { font-family: 'Barlow Condensed', sans-serif; font-weight: 600; font-size: 22px; letter-spacing: .03em; text-transform: uppercase; margin: 0; }
+
+/* ---------- studio demo ---------- */
+.demo-grid { display: grid; grid-template-columns: minmax(300px, .8fr) minmax(0, 1.2fr); gap: 54px; align-items: center; }
+.phone-frame {
+  width: min(330px, 100%);
+  margin: 0 auto;
+  padding: 9px;
+  border-radius: 34px;
+  border: 1px solid var(--line);
+  background: #0b0e11;
+  box-shadow: 0 26px 70px rgba(0,0,0,.55), 0 0 0 1px rgba(255,255,255,.02) inset;
+  position: relative;
+}
+.phone-frame::before { content: ''; position: absolute; top: 17px; left: 50%; transform: translateX(-50%); width: 62px; height: 6px; border-radius: 99px; background: #000; z-index: 2; }
+.phone-frame img { border-radius: 26px; width: 100%; }
+.demo-copy .checks { list-style: none; padding: 0; margin: 22px 0 26px; display: grid; gap: 10px; }
+.demo-copy .checks li { display: flex; gap: 10px; align-items: flex-start; color: #c7cdd1; font-size: 15.5px; }
+.demo-copy .checks li::before { content: '✓'; color: var(--accent); font-family: 'IBM Plex Mono', monospace; font-weight: 600; font-size: 12px; border: 1px solid var(--accent-line); background: var(--accent-soft); width: 19px; height: 19px; border-radius: 5px; display: inline-flex; align-items: center; justify-content: center; flex: none; margin-top: 2px; }
+.poc-note { margin-top: 16px; font-family: 'IBM Plex Mono', monospace; font-size: 9.5px; line-height: 1.6; letter-spacing: .03em; color: var(--dim); }
+.demo-buttons { display: flex; flex-wrap: wrap; gap: 10px; }
+
+/* ---------- features ---------- */
+.features { background: linear-gradient(180deg, transparent, rgba(16,20,23,.6) 15%, rgba(16,20,23,.6) 85%, transparent); border-top: 1px solid var(--line-soft); border-bottom: 1px solid var(--line-soft); }
+.feature-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+.feature {
+  border: 1px solid var(--line-soft);
+  background: rgba(13,17,20,.78);
+  border-radius: var(--radius);
+  padding: 22px 20px 20px;
+  transition: border-color .15s, transform .15s;
+}
+.feature:hover { border-color: var(--line); transform: translateY(-2px); }
+.feature .num { font-family: 'IBM Plex Mono', monospace; font-size: 9px; color: var(--dim); letter-spacing: .12em; margin-bottom: 16px; }
+.feature h3 { margin-bottom: 9px; }
+.feature p { margin: 0; color: var(--muted); font-size: 14.5px; line-height: 1.5; }
+.feature .tagline { display: inline-flex; margin-top: 14px; font-family: 'IBM Plex Mono', monospace; font-size: 8.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); border: 1px solid var(--accent-line); border-radius: 4px; padding: 2px 6px; background: var(--accent-soft); }
+.feature:nth-child(2) .tagline, .feature:nth-child(5) .tagline { color: var(--gate); border-color: rgba(255,174,61,.35); background: var(--gate-soft); }
+.feature:nth-child(3) .tagline, .feature:nth-child(6) .tagline { color: var(--audio); border-color: rgba(102,179,255,.35); background: var(--audio-soft); }
+
+/* ---------- hardware ---------- */
+.hw-grid { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr); gap: 48px; align-items: center; }
+.board-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.board-card {
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius);
+  background: linear-gradient(170deg, #0f1418, #090c0e);
+  min-height: 340px;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  overflow: hidden;
+}
+.board-card img { height: 300px; width: auto; filter: drop-shadow(0 18px 28px rgba(0,0,0,.65)); }
+.board-card span { position: absolute; left: 14px; bottom: 12px; font-family: 'IBM Plex Mono', monospace; font-size: 8px; letter-spacing: .11em; color: var(--dim); text-transform: uppercase; }
+.spec-list { margin: 24px 0 0; border-top: 1px solid var(--line-soft); }
+.spec-row { display: grid; grid-template-columns: 150px 1fr; gap: 14px; padding: 11px 0; border-bottom: 1px solid var(--line-soft); font-size: 14px; }
+.spec-row dt { font-family: 'IBM Plex Mono', monospace; font-size: 9.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--dim); padding-top: 2px; }
+.spec-row dd { margin: 0; color: #c7cdd1; }
+
+/* ---------- kits ---------- */
+.kits-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.kit {
+  position: relative;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: linear-gradient(165deg, #12171b, #0b0e11 72%);
+  padding: 30px 28px 26px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.kit::before { content: ''; position: absolute; inset: 0 0 auto 0; height: 2px; background: var(--gate); opacity: .85; }
+.kit.full::before { background: var(--accent); }
+.kit-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; margin-bottom: 14px; }
+.kit-badge { font-family: 'IBM Plex Mono', monospace; font-size: 8.5px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; padding: 4px 8px; border-radius: 4px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
+.kit.full .kit-badge { color: #10130a; background: var(--accent); border-color: var(--accent); }
+.kit h3 { font-size: 32px; }
+.kit .sub { color: var(--muted); font-size: 15px; margin: 8px 0 18px; max-width: 440px; }
+.kit ul { list-style: none; padding: 0; margin: 0 0 24px; display: grid; gap: 9px; }
+.kit li { display: flex; gap: 10px; font-size: 14.5px; color: #c7cdd1; line-height: 1.45; }
+.kit li::before { content: ''; width: 5px; height: 5px; border-radius: 50%; background: var(--gate); flex: none; margin-top: 8px; }
+.kit.full li::before { background: var(--accent); }
+.kit-foot { margin-top: auto; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-top: 18px; border-top: 1px solid var(--line-soft); }
+.price { font-family: 'IBM Plex Mono', monospace; font-size: 10px; letter-spacing: .06em; color: var(--dim); line-height: 1.55; }
+.price b { display: block; color: var(--ink); font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
+.kits-note { margin-top: 16px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; border: 1px dashed var(--line); border-radius: 12px; padding: 14px 16px; color: var(--muted); font-size: 13.5px; }
+.kits-note a { color: var(--accent); font-weight: 600; }
+.kits-note a:hover { text-decoration: underline; }
+
+/* ---------- footer ---------- */
+footer { border-top: 1px solid var(--line-soft); padding: 34px 0 40px; color: var(--dim); font-size: 13px; }
+.footer-inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 18px; }
+.footer-links { display: flex; flex-wrap: wrap; gap: 18px; }
+.footer-links a { color: var(--muted); }
+.footer-links a:hover { color: var(--ink); }
+.footer-note { font-family: 'IBM Plex Mono', monospace; font-size: 9px; letter-spacing: .05em; line-height: 1.7; max-width: 520px; }
+
+@media (max-width: 980px) {
+  .hero-grid, .demo-grid, .hw-grid { grid-template-columns: 1fr; }
+  .hero { padding-top: 48px; }
+  .panel-stage { min-height: 500px; }
+  .panel-stage img { height: 430px; }
+  .feature-grid { grid-template-columns: 1fr 1fr; }
+  .stats-grid { grid-template-columns: repeat(3, 1fr); }
+  .stat:nth-child(4) { border-left: 0; padding-left: 0; }
+  .stat:nth-child(n+4) { border-top: 1px solid var(--line-soft); }
+  .demo-grid { gap: 36px; }
+}
+@media (max-width: 700px) {
+  .wrap { width: min(var(--max), calc(100% - 28px)); }
+  .nav-links a:not(.keep) { display: none; }
+  .nav-inner { height: 60px; }
+  .hero { padding: 38px 0 28px; }
+  h1 { font-size: clamp(50px, 16vw, 70px); }
+  .lede { font-size: 16.5px; }
+  .panel-stage { min-height: 430px; border-radius: 20px; }
+  .panel-stage img { height: 360px; }
+  .stats-grid { grid-template-columns: 1fr 1fr; }
+  .stat { padding: 14px 12px; }
+  .stat:nth-child(odd) { border-left: 0; padding-left: 0; }
+  .stat:nth-child(even) { border-left: 1px solid var(--line-soft); padding-left: 14px; }
+  .stat:nth-child(n+3) { border-top: 1px solid var(--line-soft); }
+  .feature-grid, .kits-grid, .board-cards { grid-template-columns: 1fr; }
+  section { padding: 54px 0; }
+  .board-card { min-height: 300px; }
+  .board-card img { height: 270px; }
+  .spec-row { grid-template-columns: 112px 1fr; }
+  .kit { padding: 24px 20px 20px; }
+  .kit-foot { align-items: flex-start; flex-direction: column; }
+}
+</style>
+</head>
+<body>
+
+<nav class="nav">
+  <div class="wrap nav-inner">
+    <a class="brand" href="#" aria-label="Cavian LaneShift home">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <span>CAVIAN</span>
+      <span class="brand-sub">LANESHIFT</span>
+    </a>
+    <div class="nav-links">
+      <a href="#studio">Studio demo</a>
+      <a href="#features">Features</a>
+      <a href="#hardware">Hardware</a>
+      <a href="#kits">Kits</a>
+      <a href="https://github.com/nikscave/mycavian" target="_blank" rel="noopener">GitHub ↗</a>
+      <a class="btn primary" href="studio.html">Open Studio</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="wrap hero-grid">
+    <div class="hero-copy">
+      <div class="eyebrow"><span class="dot"></span> ESP32 · 6 HP Eurorack · Rev5 proof of concept</div>
+      <h1>Eight lanes.<br><span>Eight steps.</span><br>One very playable box.</h1>
+      <p class="lede">Cavian LaneShift is a DIY Eurorack sequencer and synth on a single ESP32. Shape patterns in the browser, sync them to hardware, and fire eight gate/trigger outputs, a master clock and stereo PCM5102A audio.</p>
+      <div class="hero-cta">
+        <a class="btn primary arrow" href="studio.html">Try the Studio demo</a>
+        <a class="btn ghost" href="#kits">Explore the kits</a>
+      </div>
+      <div class="hero-meta">
+        <span>20–600 BPM</span>
+        <span>8 × 8 grid</span>
+        <span>35 synth voices</span>
+        <span>Open web UI</span>
+      </div>
+    </div>
+    <div class="hero-visual">
+      <div class="panel-stage">
+        <div class="panel-swatches" role="group" aria-label="Panel colourway">
+          <button class="panel-swatch active" data-panel="cobalt" aria-label="Cobalt panel" title="Cobalt"></button>
+          <button class="panel-swatch" data-panel="ivory" aria-label="Ivory panel" title="Ivory"></button>
+          <button class="panel-swatch" data-panel="oxide" aria-label="Oxide panel" title="Oxide"></button>
+          <button class="panel-swatch" data-panel="green" aria-label="Emerald panel" title="Emerald"></button>
+        </div>
+        <img id="panelImage" src="assets/panel-cobalt.svg" alt="Cavian LaneShift 6 HP Eurorack front panel" width="480" height="2056">
+      </div>
+    </div>
+  </div>
+</header>
+
+<section class="stats" aria-label="Specifications at a glance" style="padding:0">
+  <div class="wrap stats-grid">
+    <div class="stat"><b>8 × 8</b><span>Lanes × steps</span></div>
+    <div class="stat"><b>8</b><span>Gate / trigger outs</span></div>
+    <div class="stat"><b>2</b><span>Audio buses</span></div>
+    <div class="stat"><b>64</b><span>Patterns onboard</span></div>
+    <div class="stat"><b>600</b><span>Max BPM</span></div>
+    <div class="stat"><b>6 HP</b><span>Eurorack panel</span></div>
+  </div>
+</section>
+
+<section id="studio">
+  <div class="wrap demo-grid">
+    <div class="phone-frame">
+      <img src="assets/studio-demo.png" alt="Cavian Studio running in a browser" loading="lazy">
+    </div>
+    <div class="demo-copy">
+      <div class="kicker">The same Studio that runs on the module</div>
+      <h2>Sketch a beat at the kitchen table.</h2>
+      <p class="copy">Open the Studio demo and start shaping a pattern right in the browser. Eight lanes, eight steps, drag to paint steps, drag the tempo, swap voices and hit Play. Audio is generated locally with Web Audio — no install and no account.</p>
+      <ul class="checks">
+        <li><b>Drag-paint grid</b> — slide across pads to cycle Off → Trigger → Gate.</li>
+        <li><b>Full lane control</b> — voices, notes, mutes, swing, loops and Fill passes.</li>
+        <li><b>Runs anywhere</b> — the demo is a single static page; the ESP32 serves the same UI on its own Wi-Fi.</li>
+      </ul>
+      <div class="demo-buttons">
+        <a class="btn primary arrow" href="studio.html">Open Studio demo</a>
+        <a class="btn ghost" href="#how">How it connects</a>
+      </div>
+      <p class="poc-note">Proof-of-concept demo: patterns are in-browser only for now. Browser-local snapshot saving and importing snapshots onto the ESP32 are the next build step.</p>
+    </div>
+  </div>
+</section>
+
+<section class="features" id="features">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="kicker">Under the hood</div>
+      <h2>A whole rack voice in a tiny footprint.</h2>
+      <p>An ESP32-WROOM module, a 74HCT595 shift register and a PCM5102A DAC. The hardware is deliberately simple — the character comes from how the firmware and browser Studio fit together.</p>
+    </div>
+    <div class="feature-grid">
+      <article class="feature">
+        <div class="num">01 / STUDIO</div>
+        <h3>Browser Studio</h3>
+        <p>Pattern banks, lane loops with Fill passes, per-step swing, mutes, Route chaining and a drag-paint 8×8 grid. The module serves the same UI over its own access point.</p>
+        <span class="tagline">Play or Studio mode</span>
+      </article>
+      <article class="feature">
+        <div class="num">02 / TIMING</div>
+        <h3>Hardware-first clock</h3>
+        <p>A dedicated core-1 sequencer task with a hardware wake timer owns the grid. Step edges, gate holds, 10 ms trigger pulses and the 2 ms master clock stay tight at up to 600 BPM.</p>
+        <span class="tagline">Core-1 sequencer</span>
+      </article>
+      <article class="feature">
+        <div class="num">03 / AUDIO</div>
+        <h3>Hosted PCM5102A synth</h3>
+        <p>Eight lanes of drums, basses, plucks, keys, pads and FX across two stereo buses. Pick from 35 voice types or load a short custom WAV as a one-shot sample.</p>
+        <span class="tagline">16-bit stereo I²S</span>
+      </article>
+      <article class="feature">
+        <div class="num">04 / MEMORY</div>
+        <h3>Patterns that stay put</h3>
+        <p>Eight banks × eight patterns live in the device’s LittleFS, alongside named Studio snapshots. Stop transport and the current sequence autosaves to the default slot; reboot brings it back.</p>
+        <span class="tagline">Device-authoritative state</span>
+      </article>
+      <article class="feature">
+        <div class="num">05 / CONNECTIVITY</div>
+        <h3>Web sockets, not menus</h3>
+        <p>HTTP + WebSocket host API, Wi-Fi station or hotspot mode, mDNS and a failsafe access point. Program over USB-C, then control the module from any phone or laptop on the LAN.</p>
+        <span class="tagline">Wi-Fi + USB-C</span>
+      </article>
+      <article class="feature">
+        <div class="num">06 / HARDWARE</div>
+        <h3>Open, repairable design</h3>
+        <p>Two small boards: a 4-layer Main with the ESP32, 74HCT595 and DAC, and a 2-layer Jacks board. A 6 HP front panel, standard Thonkiconn jacks and a bare ESP32-WROOM module.</p>
+        <span class="tagline">Rev5 · 6 HP</span>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section id="hardware">
+  <div class="wrap hw-grid">
+    <div>
+      <div class="sec-head" style="margin-bottom:20px">
+        <div class="kicker">Rev5 hardware</div>
+        <h2>Small boards. Serious I/O.</h2>
+        <p>Main and Jacks boards stack behind a 6 HP panel. Designed around parts that are easy to source and hand-assemble.</p>
+      </div>
+      <div class="board-cards">
+        <div class="board-card">
+          <img src="assets/main-board.svg" alt="Cavian LaneShift rev5 Main PCB layout" loading="lazy">
+          <span>Main PCB · 4-layer · 29 × 108 mm</span>
+        </div>
+        <div class="board-card">
+          <img src="assets/jacks-board.svg" alt="Cavian LaneShift rev5 Jacks PCB layout" loading="lazy">
+          <span>Jacks PCB · 2-layer · 11 × PJ398SM</span>
+        </div>
+      </div>
+    </div>
+    <div class="copy">
+      <dl class="spec-list">
+        <div class="spec-row"><dt>Module</dt><dd>ESP32-WROOM-32E or WROOM-32UE (u.FL antenna option)</dd></div>
+        <div class="spec-row"><dt>Gate outputs</dt><dd>8 × trigger/gate via 74HCT595 + protection clamps, 1 kΩ series resistors</dd></div>
+        <div class="spec-row"><dt>Clock / reset</dt><dd>Master clock out (2 ms pulse per step) and internal reset out</dd></div>
+        <div class="spec-row"><dt>Audio</dt><dd>PCM5102A I²S DAC, stereo Out 1 / Out 2, 44.1 kHz / 16-bit</dd></div>
+        <div class="spec-row"><dt>Panel</dt><dd>Locked L3 Hairline Minimal, 6 HP, 30 × 128.5 mm, 11 jacks</dd></div>
+        <div class="spec-row"><dt>Power</dt><dd>Eurorack 12 V via 2×5 header, or USB-C for programming/service</dd></div>
+        <div class="spec-row"><dt>Build</dt><dd>USB-C, CH340C auto-program, bare WROOM module, 4-layer Main + 2-layer Jacks</dd></div>
+      </dl>
+      <div style="margin-top:22px;display:flex;gap:10px;flex-wrap:wrap">
+        <a class="btn small ghost" href="#kits">See kit options</a>
+        <a class="btn small ghost" href="studio.html">Try Studio</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="kits" style="padding-top:20px">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="kicker">Kits · proof of concept</div>
+      <h2>Build it yourself, or plug in and play.</h2>
+      <p>Two kit directions are on the bench. Final contents, pricing and availability are still being worked out — this page is a look at the intended packaging.</p>
+    </div>
+    <div class="kits-grid">
+      <article class="kit">
+        <div class="kit-top">
+          <h3>DIY Kit</h3>
+          <span class="kit-badge">For makers</span>
+        </div>
+        <p class="sub">The barebones build for people with a soldering iron, a multimeter and a free evening.</p>
+        <ul>
+          <li>Rev5 Main PCB and Jacks PCB pair</li>
+          <li>Locked 6 HP front panel + mounting hardware</li>
+          <li>ESP32 module, 74HCT595, PCM5102A and SMD assembly option</li>
+          <li>11 × PJ398SM jacks, headers, capacitors, resistors and clamps</li>
+          <li>Pre-flashed firmware image and build guide</li>
+          <li>Step-by-step bring-up checklist via the browser Studio</li>
+        </ul>
+        <div class="kit-foot">
+          <div class="price"><b>Pricing TBD</b>Proof of concept · not on sale yet</div>
+          <a class="btn ghost small" href="https://github.com/nikscave/mycavian/issues/new?title=Kit%20interest%3A%20DIY%20Kit" target="_blank" rel="noopener">Register interest</a>
+        </div>
+      </article>
+      <article class="kit full">
+        <div class="kit-top">
+          <h3>Full Kit</h3>
+          <span class="kit-badge">Plug &amp; play</span>
+        </div>
+        <p class="sub">The same module, assembled and tested, with the current firmware loaded and ready for the rack.</p>
+        <ul>
+          <li>Assembled and bench-tested LaneShift module</li>
+          <li>Locked 6 HP front panel in your chosen colourway</li>
+          <li>Latest Cavian Host firmware flashed and verified</li>
+          <li>Bench check: all 8 gate outputs, master clock, stereo DAC and Wi-Fi</li>
+          <li>USB-C cable + quick-start card</li>
+          <li>Access to the browser Studio and updates</li>
+        </ul>
+        <div class="kit-foot">
+          <div class="price"><b>Pricing TBD</b>Proof of concept · not on sale yet</div>
+          <a class="btn primary small" href="https://github.com/nikscave/mycavian/issues/new?title=Kit%20interest%3A%20Full%20Kit" target="_blank" rel="noopener">Register interest</a>
+        </div>
+      </article>
+    </div>
+    <div class="kits-note">
+      <span><b>Want to shape the first run?</b> Tell us which kit you’d want, what you’d pay for it and which panel colourway you like.</span>
+      <a href="https://github.com/nikscave/mycavian/issues/new?title=Kit%20feedback" target="_blank" rel="noopener">Leave feedback on GitHub ↗</a>
+    </div>
+  </div>
+</section>
+
+<section id="how" style="padding-top:20px">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="kicker">How it fits together</div>
+      <h2>Browser sketch today. Rack rig tomorrow.</h2>
+      <p>The LaneShift firmware is its own little web host. The Studio UI is a static page you can open from the ESP32’s Wi-Fi address, shape a sequence, then let the module own the clock and sound.</p>
+    </div>
+    <div class="feature-grid">
+      <article class="feature">
+        <div class="num">STEP 01</div>
+        <h3>Shape it in Studio</h3>
+        <p>Tap or drag across the 8×8 grid, pick a voice for each lane, set swing and build a Route. The same workflow runs in the browser demo here or on the module.</p>
+      </article>
+      <article class="feature">
+        <div class="num">STEP 02</div>
+        <h3>Push it to the ESP32</h3>
+        <p>When Studio is opened from the module it auto-connects over HTTP + WebSocket. Edits sync as canonical patterns; the ESP32 keeps the sequence even if the browser closes.</p>
+      </article>
+      <article class="feature">
+        <div class="num">STEP 03</div>
+        <h3>Let the hardware drive</h3>
+        <p>Core 1 fires the 74HC595 gates and clock from a hardware timer while the host audio engine streams the voices to the PCM5102A. Press stop to autosave the sequence.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap footer-inner">
+    <div>
+      <a class="brand" href="#" aria-label="Cavian LaneShift home" style="font-size:18px">
+        <span class="brand-mark" aria-hidden="true" style="transform:scale(.85)"></span>
+        <span>CAVIAN</span>
+        <span class="brand-sub">LANESHIFT</span>
+      </a>
+      <div class="footer-note" style="margin-top:10px">Proof-of-concept product page. LaneShift is a DIY Eurorack prototype; pricing, kit contents and availability are not final. No products are currently for sale.</div>
+    </div>
+    <div class="footer-links">
+      <a href="studio.html">Studio demo</a>
+      <a href="#features">Features</a>
+      <a href="#hardware">Hardware</a>
+      <a href="#kits">Kits</a>
+      <a href="https://github.com/nikscave/mycavian" target="_blank" rel="noopener">GitHub ↗</a>
+    </div>
+  </div>
+</footer>
+
+<script>
+(function () {
+  var img = document.getElementById('panelImage');
+  var swatches = document.querySelectorAll('.panel-swatch');
+  swatches.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var name = btn.dataset.panel;
+      swatches.forEach(function (b) { b.classList.toggle('active', b === btn); });
+      if (!img || !name || img.dataset.current === name) return;
+      img.dataset.current = name;
+      img.classList.add('swap');
+      setTimeout(function () {
+        img.src = 'assets/panel-' + name + '.svg';
+        img.onload = function () { img.classList.remove('swap'); };
+      }, 160);
+    });
+  });
+})();
+</script>
+</body>
+</html>
