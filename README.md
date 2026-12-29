@@ -25,7 +25,7 @@ Regenerate the public Studio bundle:
 
 ```sh
 python3 firmware/cavian_host/scripts/prepare_data.py --out /tmp/studio-public --public
-cp /tmp/studio-public/studio.html website/studio.html
+cp /tmp/studio-public/studio.html ./studio.html
 ```
 
 Then commit and push this repository; GitHub Pages serves it from `main` / root.
