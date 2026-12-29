@@ -60,6 +60,14 @@ The **Studio demo** is a static, offline build of the web UI with browser Web Au
 
 This is a **proof of concept**. Kit contents, pricing and availability are not final, and nothing is currently for sale. Interest / feedback links on the site open GitHub issues here.
 
+### Moving a beat to the ESP32
+
+1. In the public Studio, edit your pattern and save it in Snapshots (stored in this browser).
+2. In **Snapshots** click **Export** (or **Export current file**) to download a `.cavian-snapshot.json`.
+3. Join the module’s Wi-Fi and open `http://<device-ip>/studio.html`.
+4. Stop transport, open **Snapshots**, click **Import snapshot file**, and choose the downloaded file.
+5. The beat is uploaded into the ESP32 LittleFS snapshot library; tap its slot to load it onto the rig.
+
 ## Repo contents
 
 - `index.html` — product advert / landing page: hero, features, rev5 hardware, kit concept cards.

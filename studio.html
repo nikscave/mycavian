@@ -712,6 +712,13 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .snap-cell.remote { border-style: dashed; }
 .snap-dot { position: absolute; right: 3px; top: 3px; width: 4px; height: 4px; border-radius: 50%; background: var(--accent); }
 .snap-cell.saved { border-color: var(--accent-border); color: var(--accent); background: var(--accent-soft); }
+.snap-tools { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.snap-tools .btn { height: 30px; padding: 0 10px; font-size: 10px; }
+.snap-saved-list { margin-top: 10px; display: grid; gap: 5px; }
+.snap-saved-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 8px; border: 1px solid var(--line-soft); border-radius: 6px; background: var(--well); }
+.snap-saved-row b { display: block; font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 600; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.snap-saved-row small { display: block; font-family: 'IBM Plex Mono', monospace; font-size: 8.5px; color: var(--dim); letter-spacing: .04em; margin-top: 1px; }
+.snap-saved-row .btn { height: 26px; padding: 0 8px; font-size: 9px; flex: none; }
 .sheet .bank-grid { margin-top: 6px; }
 .sheet .bank-grid .bank-cell, .sheet .bank-grid .bank-g { min-height: 42px; }
 
@@ -3831,6 +3838,133 @@ async function deviceFetch(path, opts) {
   return j;
 }
 function deviceOnline() { return !!(window.CavianHost && window.CavianHost.online); }
+const LOCAL_SNAP_PREFIX = 'cavian.localSnap.v1.';
+const LOCAL_STATE_KEY = 'cavian.localState.v1';
+function safeSnapshotFileName(name) {
+  return String(name || 'snapshot').trim().replace(/[^\w.-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 48) || 'snapshot';
+}
+function readLocalSnapshots() {
+  const out = {};
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i) || '';
+      if (!k.startsWith(LOCAL_SNAP_PREFIX)) continue;
+      const id = k.slice(LOCAL_SNAP_PREFIX.length);
+      try {
+        const obj = JSON.parse(localStorage.getItem(k) || 'null');
+        if (obj && obj.state && typeof obj.state === 'object' && Array.isArray(obj.state.cave)) {
+          out[id] = { name: obj.name || ('Snapshot ' + id.replace('_', '·')), state: obj.state, local: true, updatedAt: obj.updatedAt || 0 };
+        }
+      } catch (e) {}
+    }
+  } catch (e) {}
+  return out;
+}
+function loadLocalSnapshots() {
+  const local = readLocalSnapshots();
+  Object.keys(local).forEach(id => {
+    const cur = state.snapshots[id];
+    if (!cur) state.snapshots[id] = local[id];
+    else if (!cur.device) { state.snapshots[id] = local[id]; }
+  });
+}
+function saveLocalSnapshot(key, name, stateObj) {
+  try {
+    localStorage.setItem(LOCAL_SNAP_PREFIX + key, JSON.stringify({ name, state: stateObj, updatedAt: Date.now() }));
+    return true;
+  } catch (e) { return false; }
+}
+function deleteLocalSnapshot(key) {
+  try { localStorage.removeItem(LOCAL_SNAP_PREFIX + key); } catch (e) {}
+}
+function writeLocalStateNow(force) {
+  if (!state.hostOfflineLocal) return;
+  try {
+    const body = JSON.stringify(buildUiStateDoc());
+    if (!force && body === state.__localStateLast) return;
+    localStorage.setItem(LOCAL_STATE_KEY, body);
+    state.__localStateLast = body;
+  } catch (e) {}
+}
+function restoreLocalState() {
+  try {
+    const raw = localStorage.getItem(LOCAL_STATE_KEY);
+    if (!raw) return false;
+    const doc = JSON.parse(raw);
+    if (!doc || typeof doc !== 'object' || !Array.isArray(doc.cave) || doc.cave.length !== 8) return false;
+    resetDeviceUiExtras();
+    STATE_KEYS.forEach(k => { if (doc[k] !== undefined) state[k] = deepCopy(doc[k]); });
+    if (doc.outputs) state.outputs = doc.outputs;
+    if (typeof doc.soundOn === 'boolean') state.soundOn = doc.soundOn;
+    if (doc.fx) setFxPreset(doc.fx);
+    if (doc.currentPack !== undefined) state.currentPack = doc.currentPack;
+    if (Array.isArray(doc.playPages)) state.playPages = deepCopy(doc.playPages);
+    state.hostOfflineLocal = true;
+    state.__localStateLast = raw;
+    return true;
+  } catch (e) { return false; }
+}
+function exportSnapshotObject(name, stateObj) {
+  const label = String(name || 'Cavian Snapshot').trim() || 'Cavian Snapshot';
+  const payload = { format: 'cavian-studio-snapshot-v1', name: label, exportedAt: new Date().toISOString(), state: stateObj };
+  const blob = new Blob([JSON.stringify(payload)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = safeSnapshotFileName(label) + '.cavian-snapshot.json';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1500);
+  toast(`Exported "${label}" snapshot file`);
+}
+async function importSnapshotFile(file) {
+  if (!file) return;
+  if (file.size > 512 * 1024) { toast('Snapshot file too large'); return; }
+  let obj;
+  try { obj = JSON.parse(await file.text()); } catch (e) { toast('Could not read snapshot file'); return; }
+  let name = file.name.replace(/\.cavian-snapshot\.json$|\.json$/i, '') || 'Imported snapshot';
+  let st = obj;
+  if (obj && typeof obj === 'object' && typeof obj.format === 'string' &&
+      obj.format.indexOf('cavian-studio-snapshot') === 0 && obj.state && typeof obj.state === 'object') {
+    st = obj.state;
+    if (obj.name) name = String(obj.name);
+  }
+  if (!st || typeof st !== 'object' || !Array.isArray(st.cave) || st.cave.length !== 8) {
+    toast('Not a valid Cavian snapshot file');
+    return;
+  }
+  const keys = [];
+  for (let slot = 1; slot <= 8; slot++) for (let box = 0; box < 8; box++) keys.push(`${slot}_${box}`);
+  const key = keys.find(k => !state.snapshots[k] || (!state.snapshots[k].device && !state.snapshots[k].state));
+  if (!key) { toast('Snapshot slots are full — overwrite a slot first'); return; }
+  state.snapshots[key] = { name, state: st, local: true };
+  const localOk = saveLocalSnapshot(key, name, st);
+  let onDevice = false;
+  if (deviceOnline()) {
+    if (state.playing) {
+      toast('Saved in this browser — stop transport, then import again to store on ESP32');
+    } else {
+      try {
+        await deviceFetch(`/api/snapshots?id=${encodeURIComponent(key)}&name=${encodeURIComponent(name)}`, {
+          method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(st)
+        });
+        state.snapshots[key].device = true;
+        onDevice = true;
+      } catch (err) {
+        toast('Saved in this browser — device import failed: ' + err.message);
+      }
+    }
+  }
+  state.snapshotMode = 'load';
+  openSnapshotsSheet('load', true);
+  if (onDevice) {
+    toast(`Imported "${name}" to ESP32 slot ${key.replace('_', '·')}`);
+    refreshDeviceSnapshots(true);
+  } else if (localOk) {
+    toast(`Imported "${name}" to browser slot ${key.replace('_', '·')}`);
+  }
+}
 let uiStatePersistTimer = null;
 let uiStatePersistInFlight = null;
 let uiStatePersistQueued = false;
@@ -3897,20 +4031,38 @@ function openSnapshotsSheet(mode, skipRefresh) {
   state.snapshotMode = mode;
   let h = `<h3 class="sheet-title">${mode === 'save' ? 'Save snapshot' : 'Load snapshot'}</h3>
     <p class="sheet-sub">8 slots × 8 boxes. Tap a cell to ${mode === 'save' ? 'save the whole current state here' : 'load a saved snapshot'}. Saved slots are highlighted; a dot means it is also on the ESP32 LittleFS.</p>
+    <div class="snap-tools">
+      <button class="btn ghost" data-action="export-current-snapshot">Export current file</button>
+      <label class="btn ghost" for="snapshotImportFile">Import snapshot file<input id="snapshotImportFile" type="file" accept=".json,.cavian-snapshot.json,application/json" hidden></label>
+    </div>
     <div class="snap-grid">`;
   for (let slot = 1; slot <= 8; slot++) {
     for (let box = 0; box < 8; box++) {
       const key = `${slot}_${box}`;
       const snap = state.snapshots[key];
       const num = `${slot}·${box + 1}`;
-      h += `<button class="snap-cell ${snap ? 'saved' : ''} ${snap && snap.state ? '' : 'remote'}" data-action="snap-cell" data-key="${key}" title="${snap ? escHtml(snap.name + (snap.device ? ' · device' : ' · local')) : 'Empty'}">${num}${snap && snap.device ? '<i class="snap-dot" title="On device LittleFS"></i>' : ''}</button>`;
+      const origin = snap ? (snap.device && snap.state ? ' · browser + ESP32' : (snap.device ? ' · ESP32' : ' · browser')) : '';
+      h += `<button class="snap-cell ${snap ? 'saved' : ''} ${snap && snap.state ? '' : 'remote'}" data-action="snap-cell" data-key="${key}" title="${snap ? escHtml(snap.name + origin) : 'Empty'}">${num}${snap && snap.device ? '<i class="snap-dot" title="On device LittleFS"></i>' : ''}</button>`;
     }
+  }
+  const savedRows = Object.entries(state.snapshots)
+    .filter(([k, s]) => s && (s.state || s.device))
+    .sort((a, b) => a[0].localeCompare(b[0], undefined, { numeric: true }));
+  if (savedRows.length) {
+    h += `</div><div class="snap-saved-list">`;
+    savedRows.forEach(([k, s]) => {
+      const origins = [s.device ? 'ESP32' : '', s.state ? 'browser' : ''].filter(Boolean).join(' + ');
+      h += `<div class="snap-saved-row"><span><b>${escHtml(s.name || k)}</b><small>${k.replace('_', '·')} · ${origins}</small></span><button class="btn ghost" data-action="snap-export" data-key="${escHtml(k)}">Export</button></div>`;
+    });
+    h += `</div>`;
+  } else {
+    h += `</div>`;
   }
   const ds = state.deviceStorage;
   const store = ds && ds.total ? ` · ESP32 storage ${(ds.used / 1024).toFixed(0)} / ${(ds.total / 1024).toFixed(0)} KB` : '';
-  h += `</div><p class="hint">${mode === 'save'
-    ? 'Saving stores the whole current state (all Banks, Patterns, lane loops, swing, Route). While linked and stopped, it is also saved to the ESP32 LittleFS so it survives other browsers. Saved names: ' + Object.values(state.snapshots).map(s => escHtml(s.name)).join(', ')
-    : 'Saved: ' + Object.values(state.snapshots).map(s => escHtml(s.name)).join(', ')}${store}</p>`;
+  h += `<p class="hint">${mode === 'save'
+    ? 'Saving stores the whole current state (all Banks, Patterns, lane loops, swing, Route) in this browser, and also to the ESP32 LittleFS while linked and stopped. Use Export / Import to move a beat between the public Studio demo and your module.'
+    : 'Load a saved beat, or import a .cavian-snapshot.json exported from another browser. Dot = stored on the ESP32.'}${store}</p>`;
   openSheet(h);
   if (!skipRefresh) refreshDeviceSnapshots(true);
 }
@@ -3922,7 +4074,8 @@ function snapStateName(key, fallback) {
 async function saveSnapshotCell(key, stateObj) {
   const name = snapStateName(key, state.snapshots[key]?.name || `Snapshot ${key.replace('_', '·')}`);
   if (name === null) return null;
-  state.snapshots[key] = { name, state: stateObj };
+  state.snapshots[key] = { name, state: stateObj, local: true };
+  const localOk = saveLocalSnapshot(key, name, stateObj);
   let onDevice = false;
   if (deviceOnline()) {
     try {
@@ -3932,10 +4085,10 @@ async function saveSnapshotCell(key, stateObj) {
       state.snapshots[key].device = true;
       onDevice = true;
     } catch (err) {
-      toast('Saved locally — device sync failed: ' + err.message);
+      toast((localOk ? 'Saved in browser' : 'Saved locally') + ' — device sync failed: ' + err.message);
     }
   }
-  return { name, onDevice };
+  return { name, onDevice, local: localOk };
 }
 async function loadSnapshotState(key, snap) {
   if (snap.device && deviceOnline()) {
@@ -4485,6 +4638,29 @@ function doAction(action, el) {
     case 'close-sheet':
       closeSheet();
       break;
+    case 'export-current-snapshot': {
+      const raw = window.prompt('Export snapshot name', 'Cavian Sketch');
+      if (raw === null) break;
+      const label = raw.trim() || 'Cavian Sketch';
+      exportSnapshotObject(label, buildUiStateDoc());
+      break;
+    }
+    case 'snap-export': {
+      const key = el.dataset.key;
+      const snap = state.snapshots[key];
+      if (!snap) { toast('Empty slot'); break; }
+      if (snap.state) {
+        exportSnapshotObject(snap.name || key.replace('_', '·'), snap.state);
+      } else if (snap.device) {
+        loadSnapshotState(key, snap).then(st => {
+          if (st) exportSnapshotObject(snap.name || key.replace('_', '·'), st);
+          else toast('Could not read device snapshot');
+        }).catch(() => toast('Could not read device snapshot'));
+      } else {
+        toast('Snapshot unavailable');
+      }
+      break;
+    }
     case 'snap-cell': {
       const key = el.dataset.key;
       if (state.snapshotMode === 'save') {
@@ -4675,6 +4851,12 @@ function doAction(action, el) {
 document.addEventListener('change', (e) => {
   const t = e.target;
   if (!t || !t.id) return;
+  if (t.id === 'snapshotImportFile') {
+    const f = t.files && t.files[0];
+    t.value = '';
+    if (f) importSnapshotFile(f);
+    return;
+  }
   if (t.id === 'laneVoice') {
     const ch = +t.dataset.ch;
     state.voices[ch] = t.value;
@@ -6044,6 +6226,8 @@ async function hydrateFromDevice(status) {
   state.hostOfflineLocal = false;
   state.hostLastUiState = JSON.stringify(buildUiStateDoc());
   state.rigLinked = true;
+  state.snapshots = {};
+  loadLocalSnapshots();
   refreshDeviceSnapshots(false);
   return true;
 }
@@ -6095,13 +6279,17 @@ async function bootStudio() {
     } else {
       state.hostOfflineLocal = true;
       state.snapshots = {};
-      if (BLANK_START) {
-        state.currentStyle = 'blank'; state.currentPack = null; state.tab = 'sequence';
-      } else if (state.mode === 'play') {
-        loadPlayPack(DEFAULT_PLAY_PACK, { fromUser: false, autoplay: false });
-      } else {
-        loadStyle('house', false);
+      const restoredLocal = restoreLocalState();
+      if (!restoredLocal) {
+        if (BLANK_START) {
+          state.currentStyle = 'blank'; state.currentPack = null; state.tab = 'sequence';
+        } else if (state.mode === 'play') {
+          loadPlayPack(DEFAULT_PLAY_PACK, { fromUser: false, autoplay: false });
+        } else {
+          loadStyle('house', false);
+        }
       }
+      loadLocalSnapshots();
     }
   }
   window.__cavianBootState.pending = false;
@@ -6122,6 +6310,7 @@ bootStudio().catch(function (e) {
 (function () {
   if (window.CavianStudio) return;
   var syncTimer = null;
+  var localSaveTimer = null;
 
   function hostOnline() {
     return !!(window.CavianHost && window.CavianHost.online);
@@ -6238,7 +6427,13 @@ bootStudio().catch(function (e) {
   }
 
   function scheduleSync(delay) {
-    if (!hostOnline() || !state.hostedAudio) return;
+    if (!hostOnline() || !state.hostedAudio) {
+      if (state.hostOfflineLocal) {
+        clearTimeout(localSaveTimer);
+        localSaveTimer = setTimeout(function () { writeLocalStateNow(false); }, delay === undefined ? 350 : Math.max(180, delay));
+      }
+      return;
+    }
     clearTimeout(syncTimer);
     syncTimer = setTimeout(function () { syncNow(false); }, delay === undefined ? 180 : delay);
   }
@@ -6422,9 +6617,11 @@ bootStudio().catch(function (e) {
   window.addEventListener('cavianhost:status', function (e) { hostStatus(e.detail); });
   window.addEventListener('cavianhost:tick', function (e) { applyHostTick(e.detail); });
   setInterval(function () {
+    if (state.hostOfflineLocal) { writeLocalStateNow(false); return; }
     if (!hostOnline() || !state.hostedAudio) return;
     syncNow(false);
-  }, 350);
+  }, 900);
+  window.addEventListener('beforeunload', function () { if (state.hostOfflineLocal) writeLocalStateNow(false); });
   if (window.CavianHost && window.CavianHost.status) hostStatus(window.CavianHost.status);
 })();
 </script>
