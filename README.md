@@ -62,11 +62,18 @@ This is a **proof of concept**. Kit contents, pricing and availability are not f
 
 ### Moving a beat to the ESP32
 
-1. In the public Studio, edit your pattern and save it in Snapshots (stored in this browser).
-2. In **Snapshots** click **Export** (or **Export current file**) to download a `.cavian-snapshot.json`.
+Snapshots are split into two libraries:
+
+- **This device** — saved in this browser on your phone/tablet/PC; works offline and stays with that browser.
+- **ESP32 slots** — the module’s 8×8 LittleFS snapshot library (1·1–8·8), shown when connected.
+
+To carry a beat between them:
+
+1. In the public Studio, edit your pattern, open **Snapshots → This device**, and click **Save current** (or use your existing local snapshot).
+2. Click **Export** beside the snapshot (or **Export current**) to download a `.cavian-snapshot.json`.
 3. Join the module’s Wi-Fi and open `http://<device-ip>/studio.html`.
-4. Stop transport, open **Snapshots**, click **Import snapshot file**, and choose the downloaded file.
-5. The beat is uploaded into the ESP32 LittleFS snapshot library; tap its slot to load it onto the rig.
+4. Stop transport, open **Snapshots → ESP32 slots**, and click **Import file to ESP32**.
+5. Choose the downloaded file; it appears in an ESP32 slot and can be loaded from any browser connected to the module.
 
 ## Repo contents
 
