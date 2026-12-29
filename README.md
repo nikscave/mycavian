@@ -2,7 +2,7 @@
 
 **An open DIY Eurorack sequencer & synth on a single ESP32 — public proof of concept by [YourModulesMayVary](https://instagram.com/yourmodulesmayvary).**
 
-[**Live site**](https://nikscave.github.io/mycavian/) · [**Try the Studio demo**](https://nikscave.github.io/mycavian/studio.html) · [**VCV Rack module preview (coming soon)**](https://nikscave.github.io/Cavian-LaneShift/) · [**Kit concepts**](https://nikscave.github.io/mycavian/#kits) · [**Instagram @yourmodulesmayvary**](https://instagram.com/yourmodulesmayvary)
+[**Live site**](https://nikscave.github.io/mycavian/) · [**Try the Studio demo**](https://nikscave.github.io/mycavian/studio.html) · [**VCV Rack module preview**](https://nikscave.github.io/Cavian-LaneShift/) · [**Kit concepts**](https://nikscave.github.io/mycavian/#kits) · [**Instagram @yourmodulesmayvary**](https://instagram.com/yourmodulesmayvary)
 
 ![Cavian LaneShift — module front panels and Studio web UI](assets/readme-hero.png)
 
@@ -60,15 +60,18 @@ No app, no account, no setup password:
 
 Why `mycavian.local`: it’s short, memorable, matches the project/brand, works with mDNS on Mac/iOS/Windows/modern Android, and the setup hotspot’s captive DNS resolves the same name. `192.168.4.1` and the router-assigned IP always remain as fallbacks. You can rename the hotspot or add a WPA2 password later in Settings.
 
-## Coming soon to VCV Rack
+## Cavian LaneShift for VCV Rack
 
-Cavian LaneShift is also being built as a **full native VCV Rack module** under the **YourModulesMayVary** brand. It runs standalone with its own clock, canonical pattern memory, 8 gate/trigger outputs, master clock, reset and stereo audio — and is designed to share patterns with the ESP32 and the browser Studio.
+Cavian LaneShift is also a **full native 24 HP VCV Rack module** under the **YourModulesMayVary** brand. It runs standalone with its own clock, canonical pattern memory, 8 gate/trigger outputs, master clock, reset and two routable audio buses — and is designed to share patterns with the ESP32 and the browser Studio.
 
-[![Cavian LaneShift VCV Rack module preview](assets/vcv-module-preview.png)](https://nikscave.github.io/Cavian-LaneShift/)
+[![Cavian LaneShift 24 HP VCV Rack module preview](assets/vcv-module-preview.png)](https://nikscave.github.io/Cavian-LaneShift/)
 
+- **Dense 24 HP panel:** 8×8 drag-paint grid, lane gutter with mute, status display and dual output patch bay.
+- **Editable sounds on the panel:** per-lane **VOICE** menu (35 voices across Drums, Synth & Keys, FX and Custom), **MUTE**, **AUDITION**, and an 8-step vertical **NOTE** pitch strip.
+- **OUT 1 / OUT 2 sends:** every lane has independent SEND 1 / SEND 2 levels (default split CH1–4 → OUT 1, CH5–8 → OUT 2) with live output meters.
 - **Interactive preview:** <https://nikscave.github.io/Cavian-LaneShift/>
 - **Source and builds:** <https://github.com/nikscave/Cavian-LaneShift>
-- **Status:** v2.0.0 preview builds for Linux, macOS (Intel + Apple Silicon) and Windows are available on [GitHub Releases](https://github.com/nikscave/Cavian-LaneShift/releases/tag/v2.0.0).
+- **Status:** v2.1.0 preview builds for Linux, macOS (Intel + Apple Silicon) and Windows are available on [GitHub Releases](https://github.com/nikscave/Cavian-LaneShift/releases/tag/v2.1.0).
 - **Follow the build:** [@yourmodulesmayvary on Instagram](https://instagram.com/yourmodulesmayvary)
 
 ## Try it
