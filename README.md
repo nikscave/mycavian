@@ -68,7 +68,7 @@ Cavian LaneShift is also being built as a **full native VCV Rack module** under 
 
 - **Interactive preview:** <https://nikscave.github.io/Cavian-LaneShift/>
 - **Source and builds:** <https://github.com/nikscave/Cavian-LaneShift>
-- **Status:** v0.1.0 scaffold; release builds for Linux, macOS and Windows are being prepared.
+- **Status:** v0.1.0 preview builds for Linux, macOS (Intel + Apple Silicon) and Windows are available on [GitHub Releases](https://github.com/nikscave/Cavian-LaneShift/releases/tag/v0.1.0).
 - **Follow the build:** [@yourmodulesmayvary on Instagram](https://instagram.com/yourmodulesmayvary)
 
 ## Try it
