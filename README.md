@@ -1,8 +1,8 @@
 # Cavian LaneShift
 
-**An open DIY Eurorack sequencer & synth on a single ESP32 — public proof of concept.**
+**An open DIY Eurorack sequencer & synth on a single ESP32 — public proof of concept by [YourModulesMayVary](https://instagram.com/yourmodulesmayvary).**
 
-[**Live site**](https://nikscave.github.io/mycavian/) · [**Try the Studio demo**](https://nikscave.github.io/mycavian/studio.html) · [**Kit concepts**](https://nikscave.github.io/mycavian/#kits)
+[**Live site**](https://nikscave.github.io/mycavian/) · [**Try the Studio demo**](https://nikscave.github.io/mycavian/studio.html) · [**Kit concepts**](https://nikscave.github.io/mycavian/#kits) · [**Instagram @yourmodulesmayvary**](https://instagram.com/yourmodulesmayvary)
 
 ![Cavian LaneShift — module front panels and Studio web UI](assets/readme-hero.png)
 
