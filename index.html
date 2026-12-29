@@ -313,6 +313,19 @@ h3 { font-family: 'Barlow Condensed', sans-serif; font-weight: 600; font-size: 2
 .kits-note a { color: var(--accent); font-weight: 600; }
 .kits-note a:hover { text-decoration: underline; }
 
+/* ---------- first launch ---------- */
+.setup-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+.setup-card { border: 1px solid var(--line); border-radius: var(--radius); background: linear-gradient(165deg, #12171b, #0b0e11 70%); padding: 22px 20px; position: relative; overflow: hidden; }
+.setup-card .stepnum { font-family: 'IBM Plex Mono', monospace; font-size: 9px; letter-spacing: .12em; color: var(--accent); display: inline-flex; align-items: center; gap: 6px; margin-bottom: 14px; }
+.setup-card .stepnum::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 10px var(--accent); }
+.setup-card h3 { margin-bottom: 8px; }
+.setup-card p { margin: 0; color: var(--muted); font-size: 14.5px; line-height: 1.55; }
+.setup-card code, .setup-note code { font-family: 'IBM Plex Mono', monospace; font-size: .86em; color: var(--ink); background: var(--surface-2); border: 1px solid var(--line-soft); border-radius: 4px; padding: 1px 5px; }
+.setup-card.wide { grid-column: 1 / -1; display: flex; gap: 24px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.setup-card.wide p { max-width: 720px; }
+.setup-note { margin-top: 14px; border: 1px dashed var(--line); border-radius: 12px; padding: 14px 16px; color: var(--muted); font-size: 13.5px; line-height: 1.6; }
+.setup-note b { color: var(--ink); }
+
 /* ---------- footer ---------- */
 footer { border-top: 1px solid var(--line-soft); padding: 34px 0 40px; color: var(--dim); font-size: 13px; }
 .footer-inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 18px; }
@@ -369,6 +382,7 @@ footer { border-top: 1px solid var(--line-soft); padding: 34px 0 40px; color: va
       <a href="#studio">Studio demo</a>
       <a href="#features">Features</a>
       <a href="#hardware">Hardware</a>
+      <a href="#setup">Setup</a>
       <a href="#kits">Kits</a>
       <a href="https://github.com/nikscave/mycavian" target="_blank" rel="noopener">GitHub ↗</a>
       <a class="btn primary" href="studio.html">Open Studio</a>
@@ -607,6 +621,36 @@ footer { border-top: 1px solid var(--line-soft); padding: 34px 0 40px; color: va
   </div>
 </section>
 
+<section id="setup" style="padding-top:20px">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="kicker">First launch</div>
+      <h2>Powered on. Connected in under a minute.</h2>
+      <p>No app, no account and no setup password. The module broadcasts an open hotspot, opens its own setup page, then joins your home Wi-Fi.</p>
+    </div>
+    <div class="setup-grid">
+      <article class="setup-card">
+        <div class="stepnum">01 / JOIN</div>
+        <h3>Join <code>Cavian-Setup</code></h3>
+        <p>Out of the box the module opens a 2.4 GHz hotspot called <code>Cavian-Setup</code> — <b>no password</b>. Connect from your phone, tablet or computer.</p>
+      </article>
+      <article class="setup-card">
+        <div class="stepnum">02 / OPEN</div>
+        <h3>Go to <code>mycavian.local</code></h3>
+        <p>The captive portal normally pops up by itself. If not, open <code>http://mycavian.local</code> or <code>http://192.168.4.1</code> in any browser.</p>
+      </article>
+      <article class="setup-card">
+        <div class="stepnum">03 / CONNECT</div>
+        <h3>Pick your Wi-Fi</h3>
+        <p>Choose your 2.4 GHz network, enter its password and save. The module joins your network and lives at <code>http://mycavian.local</code> — Studio is at <code>/studio.html</code>. If it can’t connect, <code>Cavian-Setup</code> reopens automatically.</p>
+      </article>
+    </div>
+    <div class="setup-note">
+      <b>Why <code>mycavian.local</code>?</b> It’s short, easy to type and matches the Cavian project. It resolves via mDNS/Bonjour on Mac, iOS, Windows and modern Android; on the setup hotspot the captive DNS answers the same name. <code>192.168.4.1</code> and the router-assigned IP always work as fallbacks. You can rename the hotspot or add a WPA2 password later in Settings.
+    </div>
+  </div>
+</section>
+
 <footer>
   <div class="wrap footer-inner">
     <div>
@@ -621,6 +665,7 @@ footer { border-top: 1px solid var(--line-soft); padding: 34px 0 40px; color: va
       <a href="studio.html">Studio demo</a>
       <a href="#features">Features</a>
       <a href="#hardware">Hardware</a>
+      <a href="#setup">Setup</a>
       <a href="#kits">Kits</a>
       <a href="https://github.com/nikscave/mycavian" target="_blank" rel="noopener">GitHub ↗</a>
     </div>

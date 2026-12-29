@@ -50,6 +50,16 @@
 - **Patterns:** 8 banks × 8 patterns stored on LittleFS, device-authoritative live state, named device snapshots and autosave on stop.
 - **Control:** Wi-Fi station/hotspot with mDNS and failsafe AP, HTTP + WebSocket host API, USB-C programming with CH340C auto-reset.
 
+## First launch
+
+No app, no account, no setup password:
+
+1. Power up the module. It opens the open Wi-Fi hotspot **`Cavian-Setup`** (no password).
+2. Join it from your phone/tablet/PC. The captive portal should open automatically; otherwise open **`http://mycavian.local`** or **`http://192.168.4.1`**.
+3. Pick your 2.4 GHz home Wi-Fi, enter its password, and save/reboot. The module joins your network and lives at **`http://mycavian.local`** — Studio is at **`http://mycavian.local/studio.html`**. If it can't join the saved network, it automatically reopens the open **`Cavian-Setup`** hotspot.
+
+Why `mycavian.local`: it’s short, memorable, matches the project/brand, works with mDNS on Mac/iOS/Windows/modern Android, and the setup hotspot’s captive DNS resolves the same name. `192.168.4.1` and the router-assigned IP always remain as fallbacks. You can rename the hotspot or add a WPA2 password later in Settings.
+
 ## Try it
 
 The **Studio demo** is a static, offline build of the web UI with browser Web Audio:
