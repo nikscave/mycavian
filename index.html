@@ -236,11 +236,26 @@ h3 { font-family: 'Barlow Condensed', sans-serif; font-weight: 600; font-size: 2
 }
 .phone-frame::before { content: ''; position: absolute; top: 17px; left: 50%; transform: translateX(-50%); width: 62px; height: 6px; border-radius: 99px; background: #000; z-index: 2; }
 .phone-frame img { border-radius: 26px; width: 100%; }
-.demo-copy .checks { list-style: none; padding: 0; margin: 22px 0 26px; display: grid; gap: 10px; }
-.demo-copy .checks li { display: flex; gap: 10px; align-items: flex-start; color: #c7cdd1; font-size: 15.5px; }
-.demo-copy .checks li::before { content: '✓'; color: var(--accent); font-family: 'IBM Plex Mono', monospace; font-weight: 600; font-size: 12px; border: 1px solid var(--accent-line); background: var(--accent-soft); width: 19px; height: 19px; border-radius: 5px; display: inline-flex; align-items: center; justify-content: center; flex: none; margin-top: 2px; }
+.demo-copy .checks, .vcv-copy .checks { list-style: none; padding: 0; margin: 22px 0 26px; display: grid; gap: 10px; }
+.demo-copy .checks li, .vcv-copy .checks li { position: relative; padding-left: 29px; color: #c7cdd1; font-size: 15.5px; line-height: 1.45; }
+.demo-copy .checks li::before, .vcv-copy .checks li::before { content: '✓'; position: absolute; left: 0; top: 2px; color: var(--accent); font-family: 'IBM Plex Mono', monospace; font-weight: 600; font-size: 12px; border: 1px solid var(--accent-line); background: var(--accent-soft); width: 19px; height: 19px; border-radius: 5px; display: inline-flex; align-items: center; justify-content: center; }
+.vcv-copy .checks li b { color: var(--ink); }
+.vcv-copy code { font-family: 'IBM Plex Mono', monospace; font-size: .86em; color: var(--ink); background: var(--surface-2); border: 1px solid var(--line-soft); border-radius: 4px; padding: 1px 5px; }
 .poc-note { margin-top: 16px; font-family: 'IBM Plex Mono', monospace; font-size: 9.5px; line-height: 1.6; letter-spacing: .03em; color: var(--dim); }
 .demo-buttons { display: flex; flex-wrap: wrap; gap: 10px; }
+
+/* ---------- vcv rack module ---------- */
+.vcv-section { border-top: 1px solid var(--line-soft); border-bottom: 1px solid var(--line-soft); background: linear-gradient(180deg, rgba(16,20,23,.35), rgba(11,14,16,.6) 50%, transparent); }
+.vcv-grid { display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, .92fr); gap: 46px; align-items: center; }
+.vcv-shot { border: 1px solid var(--line); border-radius: 20px; padding: 14px; background: radial-gradient(600px 260px at 50% 0%, rgba(215,242,74,.07), transparent 70%), linear-gradient(170deg, #11161a, #090c0e); box-shadow: 0 26px 70px rgba(0,0,0,.5); }
+.vcv-shot-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 2px 4px 11px; font-family: 'IBM Plex Mono', monospace; font-size: 8.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--dim); }
+.vcv-badge { display: inline-flex; align-items: center; gap: 7px; color: var(--accent); border: 1px solid var(--accent-line); background: var(--accent-soft); border-radius: 999px; padding: 4px 9px; font-size: 8px; font-weight: 600; letter-spacing: .12em; }
+.vcv-badge::before { content: ''; width: 5px; height: 5px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+.vcv-shot img { width: 100%; border-radius: 12px; border: 1px solid var(--line-soft); display: block; }
+.vcv-copy .checks { margin-bottom: 24px; }
+.vcv-buttons { display: flex; flex-wrap: wrap; gap: 10px; }
+.vcv-brandline { margin-top: 16px; font-family: 'IBM Plex Mono', monospace; font-size: 9px; line-height: 1.7; letter-spacing: .05em; color: var(--dim); }
+.vcv-brandline a { color: var(--accent); }
 
 /* ---------- features ---------- */
 .features { background: linear-gradient(180deg, transparent, rgba(16,20,23,.6) 15%, rgba(16,20,23,.6) 85%, transparent); border-top: 1px solid var(--line-soft); border-bottom: 1px solid var(--line-soft); }
@@ -335,7 +350,7 @@ footer { border-top: 1px solid var(--line-soft); padding: 34px 0 40px; color: va
 .footer-note { font-family: 'IBM Plex Mono', monospace; font-size: 9px; letter-spacing: .05em; line-height: 1.7; max-width: 520px; }
 
 @media (max-width: 980px) {
-  .hero-grid, .demo-grid, .hw-grid { grid-template-columns: 1fr; }
+  .hero-grid, .demo-grid, .hw-grid, .vcv-grid { grid-template-columns: 1fr; }
   .hero { padding-top: 48px; }
   .panel-stage { min-height: 500px; }
   .panel-stage img { height: 430px; }
@@ -344,6 +359,7 @@ footer { border-top: 1px solid var(--line-soft); padding: 34px 0 40px; color: va
   .stat:nth-child(4) { border-left: 0; padding-left: 0; }
   .stat:nth-child(n+4) { border-top: 1px solid var(--line-soft); }
   .demo-grid { gap: 36px; }
+  .vcv-grid { gap: 32px; }
 }
 @media (max-width: 700px) {
   .wrap { width: min(var(--max), calc(100% - 28px)); }
@@ -380,6 +396,7 @@ footer { border-top: 1px solid var(--line-soft); padding: 34px 0 40px; color: va
     </a>
     <div class="nav-links">
       <a href="#studio">Studio demo</a>
+      <a href="#vcv">VCV Rack</a>
       <a href="#features">Features</a>
       <a href="#hardware">Hardware</a>
       <a href="#setup">Setup</a>
@@ -405,6 +422,7 @@ footer { border-top: 1px solid var(--line-soft); padding: 34px 0 40px; color: va
         <span>8 × 8 grid</span>
         <span>35 synth voices</span>
         <span>Open web UI</span>
+        <span>VCV Rack module coming soon</span>
       </div>
     </div>
     <div class="hero-visual">
@@ -451,6 +469,35 @@ footer { border-top: 1px solid var(--line-soft); padding: 34px 0 40px; color: va
         <a class="btn ghost" href="#how">How it connects</a>
       </div>
       <p class="poc-note">Proof-of-concept demo: your sketch and snapshots are stored in this browser under “This device”. Use Export to save a snapshot file, then “ESP32 slots → Import file to ESP32” on the module page to load it into the rack.</p>
+    </div>
+  </div>
+</section>
+
+<section class="vcv-section" id="vcv">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="kicker">Cavian LaneShift · VCV Rack module · coming soon</div>
+      <h2>The same LaneShift, inside your Rack.</h2>
+      <p>We’re building Cavian LaneShift as a full native VCV Rack module under <b style="color:var(--ink)">YourModulesMayVary</b>. It runs standalone with its own clock, patterns, gates and stereo synth — and shares patterns with the ESP32 and this Studio when you want them together.</p>
+    </div>
+    <div class="vcv-grid">
+      <div class="vcv-shot">
+        <div class="vcv-shot-head"><span class="vcv-badge">Coming soon · VCV Rack 2</span><span>34 HP · module preview</span></div>
+        <a href="https://nikscave.github.io/Cavian-LaneShift/" target="_blank" rel="noopener"><img src="assets/vcv-module-preview.png" alt="Cavian LaneShift VCV Rack module preview — 8x8 grid, knobs, status display and jacks" loading="lazy"></a>
+      </div>
+      <div class="vcv-copy">
+        <ul class="checks">
+          <li><b>Standalone 8-lane engine</b> — 8 banks × 8 patterns × 8 lanes × 8 steps, internal/external clock, run/stop, reset, 8 gate/trigger outs, master clock and stereo audio.</li>
+          <li><b>Same family format</b> — canonical <code>cavian-pattern-v2</code> patterns and the shared portable audio engine, so ESP32 and Rack speak the same language.</li>
+          <li><b>Built to connect</b> — planned ESP32 library sync and a local bridge so the public Studio can save directly into the running VCV module.</li>
+          <li><b>A YourModulesMayVary module</b> — follow <a href="https://instagram.com/yourmodulesmayvary" target="_blank" rel="noopener" style="color:var(--accent)">@yourmodulesmayvary</a> for build logs and release news.</li>
+        </ul>
+        <div class="vcv-buttons">
+          <a class="btn primary arrow" href="https://nikscave.github.io/Cavian-LaneShift/" target="_blank" rel="noopener">Open interactive preview</a>
+          <a class="btn ghost" href="https://github.com/nikscave/Cavian-LaneShift" target="_blank" rel="noopener">VCV repo ↗</a>
+        </div>
+        <div class="vcv-brandline">Early preview · v0.1.0 scaffold · release builds for Linux, macOS and Windows are being prepared now.</div>
+      </div>
     </div>
   </div>
 </section>
@@ -664,6 +711,7 @@ footer { border-top: 1px solid var(--line-soft); padding: 34px 0 40px; color: va
     </div>
     <div class="footer-links">
       <a href="studio.html">Studio demo</a>
+      <a href="https://nikscave.github.io/Cavian-LaneShift/" target="_blank" rel="noopener">VCV module preview ↗</a>
       <a href="#features">Features</a>
       <a href="#hardware">Hardware</a>
       <a href="#setup">Setup</a>

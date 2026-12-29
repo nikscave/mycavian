@@ -2,7 +2,7 @@
 
 **An open DIY Eurorack sequencer & synth on a single ESP32 — public proof of concept by [YourModulesMayVary](https://instagram.com/yourmodulesmayvary).**
 
-[**Live site**](https://nikscave.github.io/mycavian/) · [**Try the Studio demo**](https://nikscave.github.io/mycavian/studio.html) · [**Kit concepts**](https://nikscave.github.io/mycavian/#kits) · [**Instagram @yourmodulesmayvary**](https://instagram.com/yourmodulesmayvary)
+[**Live site**](https://nikscave.github.io/mycavian/) · [**Try the Studio demo**](https://nikscave.github.io/mycavian/studio.html) · [**VCV Rack module preview (coming soon)**](https://nikscave.github.io/Cavian-LaneShift/) · [**Kit concepts**](https://nikscave.github.io/mycavian/#kits) · [**Instagram @yourmodulesmayvary**](https://instagram.com/yourmodulesmayvary)
 
 ![Cavian LaneShift — module front panels and Studio web UI](assets/readme-hero.png)
 
@@ -60,6 +60,17 @@ No app, no account, no setup password:
 
 Why `mycavian.local`: it’s short, memorable, matches the project/brand, works with mDNS on Mac/iOS/Windows/modern Android, and the setup hotspot’s captive DNS resolves the same name. `192.168.4.1` and the router-assigned IP always remain as fallbacks. You can rename the hotspot or add a WPA2 password later in Settings.
 
+## Coming soon to VCV Rack
+
+Cavian LaneShift is also being built as a **full native VCV Rack module** under the **YourModulesMayVary** brand. It runs standalone with its own clock, canonical pattern memory, 8 gate/trigger outputs, master clock, reset and stereo audio — and is designed to share patterns with the ESP32 and the browser Studio.
+
+[![Cavian LaneShift VCV Rack module preview](assets/vcv-module-preview.png)](https://nikscave.github.io/Cavian-LaneShift/)
+
+- **Interactive preview:** <https://nikscave.github.io/Cavian-LaneShift/>
+- **Source and builds:** <https://github.com/nikscave/Cavian-LaneShift>
+- **Status:** v0.1.0 scaffold; release builds for Linux, macOS and Windows are being prepared.
+- **Follow the build:** [@yourmodulesmayvary on Instagram](https://instagram.com/yourmodulesmayvary)
+
 ## Try it
 
 The **Studio demo** is a static, offline build of the web UI with browser Web Audio:
@@ -87,10 +98,11 @@ To carry a beat between them:
 
 ## Repo contents
 
-- `index.html` — product advert / landing page: hero, features, rev5 hardware, kit concept cards.
+- `index.html` — product advert / landing page: hero, features, rev5 hardware, VCV Rack preview, kit concept cards.
 - `studio.html` — standalone public Studio demo (fonts inlined, no ESP32 host bridge).
 - `assets/` — panel colourways, rev5 board previews, hero/readme images, self-hosted fonts (Barlow / IBM Plex Mono, SIL OFL).
 - `assets/studio-demo.png` — screenshot of the Studio web UI.
+- `assets/vcv-module-preview.png` — preview of the upcoming Cavian LaneShift VCV Rack module.
 
 ### Updating the Studio demo
 
