@@ -20,7 +20,7 @@
 <td width="70%" valign="top">
   <img src="assets/studio-demo.png" width="320" alt="Cavian Studio web UI screenshot — 8x8 lane grid and synth controls">
   <br>
-  <sub><b>Cavian Studio</b> — drag-paint 8×8 grid, 8 lane voices, swing, loops, Track builder and synth controls. Try it <a href="https://nikscave.github.io/mycavian/studio.html">live in your browser</a>.</sub>
+  <sub><b>Cavian Studio</b> — drag-paint 8×8 grid, 8 lane voices, swing, loops, Track builder, the bundled **Neon Faultline** factory techno demo and synth controls. Try it <a href="https://nikscave.github.io/mycavian/studio.html">live in your browser</a>.</sub>
 </td>
 </tr>
 </table>
