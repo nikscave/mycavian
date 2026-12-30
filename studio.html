@@ -4126,7 +4126,7 @@ function persistUiState(force) {
     if (force) uiStatePersistQueued = true;
     return uiStatePersistInFlight;
   }
-  const body = JSON.stringify(buildUiStateDoc());
+  const body = JSON.stringify(buildHostUiStateDoc());
   if (!force && body === state.hostLastUiState) return Promise.resolve(true);
   uiStatePersistInFlight = (async () => {
     try {
@@ -6383,8 +6383,21 @@ function resetDeviceUiExtras() {
 }
 function mergeUiStateDoc(doc) {
   if (!doc || typeof doc !== 'object') return;
+  if (Array.isArray(doc.laneLoopsSparse)) {
+    for (const entry of doc.laneLoopsSparse) {
+      if (!Array.isArray(entry) || entry.length < 12) continue;
+      const g = entry[0] | 0, p = entry[1] | 0, c = entry[2] | 0;
+      if (g < 0 || g > 7 || p < 0 || p > 7 || c < 0 || c > 7) continue;
+      if (!state.laneLoops[g] || !state.laneLoops[g][p] || !state.laneLoops[g][p][c]) continue;
+      const repeat = Math.max(0, Math.min(8, Number(entry[3]) || 0));
+      const fill = [];
+      for (let i = 0; i < 8; i++) fill.push(Math.max(0, Math.min(8, Number(entry[4 + i]) || 0)));
+      state.laneLoops[g][p][c] = { repeat, fillSteps: fill };
+    }
+  } else if (Array.isArray(doc.laneLoops)) {
+    state.laneLoops = deepCopy(doc.laneLoops);
+  }
   if (Array.isArray(doc.notes)) state.notes = deepCopy(doc.notes);
-  if (Array.isArray(doc.laneLoops)) state.laneLoops = deepCopy(doc.laneLoops);
   if (Array.isArray(doc.route)) state.route = deepCopy(doc.route);
   if (typeof doc.routeEnabled === 'boolean') state.routeEnabled = doc.routeEnabled && state.route.length > 0;
   if (typeof doc.routeLoopAll === 'boolean') state.routeLoopAll = doc.routeLoopAll;
@@ -6541,7 +6554,7 @@ async function hydrateFromDevice(status) {
   if (notesBuf) decodeNotesBytes(notesBuf);
   state.hostHydrated = true;
   state.hostOfflineLocal = false;
-  state.hostLastUiState = JSON.stringify(buildUiStateDoc());
+  state.hostLastUiState = JSON.stringify(buildHostUiStateDoc());
   state.rigLinked = true;
   state.snapshots = {};
   loadLocalSnapshots();
@@ -6549,12 +6562,49 @@ async function hydrateFromDevice(status) {
   return true;
 }
 function buildUiStateDoc() {
+  // Full snapshot shape used by local/device snapshots, export/import and
+  // offline browser persistence.
   const doc = captureState();
   doc.outputs = state.outputs;
   doc.soundOn = state.soundOn;
   doc.fx = deepCopy(fxPreset);
   if (state.currentPack) doc.currentPack = state.currentPack;
   if (Array.isArray(state.playPages)) doc.playPages = deepCopy(state.playPages);
+  return doc;
+}
+function buildHostUiStateDoc() {
+  // Slim device UI-state: pattern/live, notes, track, track progress and the
+  // lean session are already persisted by their dedicated endpoints. Keep only
+  // the Studio extras here (sparse lane loops, actions, FX/scale/pack/pages) so
+  // each save is ~1 KB instead of ~55 KB and never stalls transport requests.
+  const doc = { format: 'cavian-host-ui-v2' };
+  doc.actions = deepCopy(state.actions);
+  doc.currentStyle = state.currentStyle === undefined ? null : state.currentStyle;
+  if (typeof state.followRoute === 'boolean') doc.followRoute = state.followRoute;
+  if (typeof state.soundOn === 'boolean') doc.soundOn = state.soundOn;
+  if (fxPreset) doc.fx = deepCopy(fxPreset);
+  if (state.currentPack !== undefined) doc.currentPack = state.currentPack;
+  if (Array.isArray(state.playPages)) doc.playPages = deepCopy(state.playPages);
+  doc.rootPc = state.rootPc;
+  doc.scaleId = state.scaleId;
+  const sparse = [];
+  for (let g = 0; g < 8; g++) {
+    for (let p = 0; p < 8; p++) {
+      for (let c = 0; c < 8; c++) {
+        const lp = state.laneLoops && state.laneLoops[g] && state.laneLoops[g][p] && state.laneLoops[g][p][c];
+        if (!lp) continue;
+        const repeat = Math.max(0, Math.min(8, Number(lp.repeat) || 0));
+        const fs = Array.isArray(lp.fillSteps) ? lp.fillSteps : [];
+        let anyFill = false;
+        for (let i = 0; i < 8; i++) if ((Number(fs[i]) || 0) > 0) anyFill = true;
+        if (!repeat && !anyFill) continue;
+        const entry = [g, p, c, repeat];
+        for (let i = 0; i < 8; i++) entry.push(Math.max(0, Math.min(8, Number(fs[i]) || 0)));
+        sparse.push(entry);
+      }
+    }
+  }
+  doc.laneLoopsSparse = sparse;
   return doc;
 }
 function finishStudioBoot() {
@@ -6899,14 +6949,18 @@ bootStudio().catch(function (e) {
   function setHostTransport(playing) {
     if (!hostOnline() || !state.hostedAudio || !state.hostHydrated) return Promise.resolve(false);
     window.__cavianHostTransportHoldUntil = Date.now() + 1200;
-    return Promise.resolve(syncNow(true)).then(function () {
+    if (syncTimer) { clearTimeout(syncTimer); syncTimer = null; }
+    // Flush only actually-dirty state (usually nothing), never force-reupload
+    // the full pattern/notes/session/track before Play/Stop.
+    return Promise.resolve(syncNow(false)).then(function () {
       return window.CavianHost.post('/api/host/transport', { playing: !!playing });
     }).then(function (st) {
       if (!playing) {
-        // Slot 999 was just saved by the firmware; persist the full Studio UI
-        // extras (notes/voices/lane loops/route/actions) now that flash writes
-        // are allowed again, so any browser/reboot restores the whole state.
-        return persistUiState(true).then(function () { return true; }, function () { return true; });
+        // Firmware persists autosave/track/audio shortly after the stop
+        // response; defer the heavier UI-state PUT so an immediate restart is
+        // not queued behind flash writes. Skipped automatically if playback
+        // resumes first.
+        schedulePersistUiState(250);
       }
       return true;
     }).catch(function (err) {
