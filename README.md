@@ -71,7 +71,7 @@ Cavian LaneShift is also a **full native 24 HP VCV Rack module** under the **You
 - **OUT 1 / OUT 2 sends:** every lane has independent SEND 1 / SEND 2 levels (default split CH1–4 → OUT 1, CH5–8 → OUT 2) with live output meters.
 - **Interactive preview:** <https://nikscave.github.io/Cavian-LaneShift/>
 - **Source and builds:** <https://github.com/nikscave/Cavian-LaneShift>
-- **Status:** v2.2.0 preview builds for Linux, macOS (Intel + Apple Silicon) and Windows are available on [GitHub Releases](https://github.com/nikscave/Cavian-LaneShift/releases/tag/v2.2.0).
+- **Status:** v2.2.1 preview builds for Linux, macOS (Intel + Apple Silicon) and Windows are available on [GitHub Releases](https://github.com/nikscave/Cavian-LaneShift/releases/tag/v2.2.1).
 - **Follow the build:** [@yourmodulesmayvary on Instagram](https://instagram.com/yourmodulesmayvary)
 
 ## Try it
@@ -105,7 +105,7 @@ To carry a beat between them:
 - `studio.html` — standalone public Studio demo (fonts inlined, no ESP32 host bridge).
 - `assets/` — panel colourways, rev5 board previews, hero/readme images, self-hosted fonts (Barlow / IBM Plex Mono, SIL OFL).
 - `assets/studio-demo.png` — screenshot of the Studio web UI.
-- `assets/vcv-module-preview.png` — preview of the upcoming Cavian LaneShift VCV Rack module.
+- `assets/vcv-module-preview.png` — preview of the Cavian LaneShift 24 HP VCV Rack module.
 
 ### Updating the Studio demo
 
