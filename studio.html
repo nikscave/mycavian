@@ -1710,15 +1710,24 @@ function swingValue(v) { return `${v > 0 ? '+' : ''}${v}%`; }
 
 function updateTrackTabProgress() {
   const cards = document.querySelectorAll('.route-wrap .stop-card');
+  const nextIdx = state.route.length
+    ? (state.routeIndex + 1 < state.route.length ? state.routeIndex + 1 : (state.routeLoopAll ? 0 : -1))
+    : -1;
   cards.forEach((card, i) => {
+    const isCurrent = !!(state.routeEnabled && i === state.routeIndex && state.route[i]);
+    card.classList.toggle('current', isCurrent);
     const prog = card.querySelector('.stop-progress');
     if (!prog) return;
-    if (state.routeEnabled && i === state.routeIndex && state.route[i]) {
+    let text = '';
+    if (isCurrent) {
       const repeat = Math.max(1, state.route[i].repeat || 1);
-      prog.textContent = state.playing
+      text = state.playing
         ? `loop ${Math.min(state.routePlayed + 1, repeat)} of ${repeat}`
         : (state.routePlayed === 0 ? 'paused · ready' : `paused · ${state.routePlayed}/${repeat}`);
+    } else if (state.routeEnabled && i === nextIdx) {
+      text = 'up next';
     }
+    if (prog.textContent !== text) prog.textContent = text;
   });
 }
 function renderRoute() {
@@ -2218,13 +2227,22 @@ function updatePlayHint() {
   if (lg) lg.classList.toggle('pinned', pinned);
 }
 function updatePlayPlayingPages() {
+  const host = document.getElementById('playApp');
+  const pagesKey = [
+    state.playing ? 1 : 0, state.playGroup, state.playPreset, state.group, state.preset,
+    (state.playPages || []).map(pg => `${pg.g},${pg.p},${pg.label}`).join(';')
+  ].join('|');
+  if (host && host.__pagesKey === pagesKey) return;
+  if (host) host.__pagesKey = pagesKey;
   document.querySelectorAll('#playApp .page-btn').forEach(b => {
     const g = +b.dataset.g, p = +b.dataset.p;
     const on = state.playing && g === state.playGroup && p === state.playPreset;
+    const sel = g === state.group && p === state.preset;
     b.classList.toggle('playing', on);
+    b.classList.toggle('selected', sel);
     const labelBase = (state.playPages || []).find(pg => pg.g === g && pg.p === p)?.label || b.textContent;
     b.setAttribute('aria-label', `Edit ${labelBase}${on ? ', playing now' : ''}`);
-    b.setAttribute('aria-pressed', String(g === state.group && p === state.preset));
+    b.setAttribute('aria-pressed', String(sel));
   });
   updatePlayHint();
 }
@@ -2253,6 +2271,13 @@ function updatePlayTrackDom() {
   const bar = document.querySelector('#playApp .play-track-bar');
   if (!bar) return;
   const info = playTrackInfo();
+  const key = [
+    info.trackOn ? 1 : 0, info.len, info.idx, info.part ? info.part.g : -1,
+    info.part ? info.part.p : -1, info.pass, info.part ? info.part.repeat : 0,
+    state.playing ? 1 : 0, isHostedAudio() ? 1 : 0
+  ].join('|');
+  if (bar.__trackKey === key) return;
+  bar.__trackKey = key;
   const status = bar.querySelector('.play-track-status');
   if (status) status.innerHTML = info.status;
   const btns = bar.querySelectorAll('.seg button');
@@ -2262,6 +2287,63 @@ function updatePlayTrackDom() {
     btns[1].setAttribute('aria-pressed', String(info.trackOn));
     btns[1].disabled = !info.len;
   }
+}
+
+// In-place Play grid refresh for Track follow changes: avoids rebuilding the
+// whole Play screen (and its SVG/header layout) every time the Track moves.
+function updatePlayGridDom() {
+  const root = document.querySelector('#playApp .play-lanes');
+  if (!root) return;
+  const g = state.group, p = state.preset;
+  root.querySelectorAll('.play-lane').forEach(lane => {
+    const c = +lane.dataset.lane;
+    const v = voiceOf(c);
+    const name = playLaneName(v);
+    const synth = v.group === 'Synth';
+    const muted = !!state.muted[c];
+    lane.classList.toggle('selected', c === state.channel);
+    lane.classList.toggle('synth', synth);
+    lane.classList.toggle('muted', muted);
+    const head = lane.querySelector('.play-lane-head');
+    if (head) head.setAttribute('aria-label', `${name} lane — change sound`);
+    const plName = lane.querySelector('.pl-name');
+    if (plName && plName.textContent !== name) plName.textContent = name;
+    const mute = lane.querySelector('.mute-btn');
+    if (mute) {
+      const mkey = muted ? '1' : '0';
+      if (mute.dataset.mkey !== mkey) {
+        mute.dataset.mkey = mkey;
+        mute.setAttribute('aria-pressed', String(muted));
+        mute.setAttribute('aria-label', `${muted ? 'Unmute' : 'Mute'} ${name}`);
+        mute.innerHTML = muted ? MUTE_SVG : SOUND_SVG;
+      }
+    }
+    const line = (state.cave[g] && state.cave[g][p] && state.cave[g][p][c]) || [];
+    const notes = (state.notes[g] && state.notes[g][p] && state.notes[g][p][c]) || [];
+    lane.querySelectorAll('.play-pad').forEach(pad => {
+      const s = +pad.dataset.step;
+      const val = line[s] || 0;
+      const cls = val === 1 ? 'trig' : (val === 9 ? 'gate' : 'off');
+      const ph = !!(state.playing && s === state.currentStep);
+      const showNote = synth && val !== 0;
+      const noteTxt = showNote ? noteName(notes[s]) : '';
+      const ckey = `${cls}|${ph ? 1 : 0}|${noteTxt}`;
+      if (pad.dataset.ckey !== ckey) {
+        pad.dataset.ckey = ckey;
+        pad.classList.remove('trig', 'gate', 'off');
+        pad.classList.add(cls);
+        pad.classList.toggle('has-playhead', ph);
+        pad.classList.toggle('has-note', showNote);
+        pad.innerHTML = showNote ? `<span class="note-tag">${noteTxt}</span>` : '';
+      }
+      const word = cls === 'trig' ? 'hit' : (cls === 'gate' ? 'hold' : 'off');
+      const akey = `${word}|${noteTxt}`;
+      if (pad.dataset.akey !== akey) {
+        pad.dataset.akey = akey;
+        pad.setAttribute('aria-label', `${v.name} lane, step ${s + 1}: ${word}${showNote ? ' ' + noteTxt : ''}`);
+      }
+    });
+  });
 }
 function renderPlay() {
   const el = document.getElementById('playApp');
@@ -2345,6 +2427,9 @@ function renderPlay() {
         <span class="ps-sub">${PLAY_PACKS.length} vibes · switch</span>
       </button>
     </footer>`;
+  el.__pagesKey = null;
+  const bar = el.querySelector('.play-track-bar');
+  if (bar) bar.__trackKey = null;
   updateTransportUI();
   updatePlayPlayingPages();
   updatePlayHint();
@@ -2626,9 +2711,11 @@ function togglePlayback() {
 }
 
 function updateTransportUI() {
+  const playState = state.playing ? '1' : '0';
   ['playBtn', 'pPlayBtn'].forEach(id => {
     const btn = document.getElementById(id);
-    if (!btn) return;
+    if (!btn || btn.dataset.playState === playState) return;
+    btn.dataset.playState = playState;
     btn.classList.toggle('playing', state.playing);
     btn.setAttribute('aria-pressed', String(state.playing));
     const ic = btn.querySelector('.tr-icon');
@@ -3262,18 +3349,21 @@ var uiClock = {
   corrections: 0,
   snaps: 0,
   hostTouchpoints: 0,
-  lastHostStep: -1
+  lastHostStep: -1,
+  pendingDiffSign: 0,
+  pendingDiffCount: 0
 };
 function uiStepMs() { return 60000 / clampBpm(state.bpm) / 4; }
 function clearUiTimer() {
-  if (playTimer !== null) { clearTimeout(playTimer); playTimer = null; }
+  if (playTimer !== null) { cancelAnimationFrame(playTimer); playTimer = null; }
 }
 function scheduleUiTimer() {
   clearUiTimer();
   if (!state.playing || !uiClock.active) return;
-  const now = performance.now();
-  const delay = Math.max(0, uiClock.nextEdgePerf - now);
-  playTimer = setTimeout(uiClockOnTimer, delay);
+  // Align playhead edges to paint frames: an rAF check always updates before
+  // the next paint, whereas a late setTimeout can miss a frame and produce a
+  // short-then-long "dragging" step interval.
+  playTimer = requestAnimationFrame(uiClockOnFrame);
 }
 function advanceUiClockStep() {
   const old = state.currentStep;
@@ -3285,7 +3375,7 @@ function advanceUiClockStep() {
   triggerStepSounds();
   refreshLaneSheetLive();
 }
-function uiClockOnTimer() {
+function uiClockOnFrame() {
   playTimer = null;
   if (!state.playing || !uiClock.active) { uiClock.active = false; return; }
   const gen = uiClock.gen;
@@ -3294,7 +3384,7 @@ function uiClockOnTimer() {
   while (now >= uiClock.nextEdgePerf && guard++ < 16) {
     uiClock.nextEdgePerf += uiClock.stepMs;
     advanceUiClockStep();
-    if (uiClock.gen !== gen) return; // a callback restarted the clock and scheduled a new timer
+    if (uiClock.gen !== gen) return;
     if (!state.playing) return;
   }
   if (now - uiClock.nextEdgePerf > uiClock.stepMs) uiClock.nextEdgePerf = now + uiClock.stepMs;
@@ -3337,7 +3427,11 @@ function applyUiClockTouchpoint(hostStep) {
   let diff = hostStep - localStep;
   if (diff > 4) diff -= 8;
   else if (diff < -4) diff += 8;
-  if (diff === 0) return;
+  if (diff === 0) {
+    uiClock.pendingDiffSign = 0;
+    uiClock.pendingDiffCount = 0;
+    return;
+  }
   const stepMs = uiClock.stepMs;
   if (Math.abs(diff) >= 3) {
     // Start/stop/jump discontinuity: snap once, then continue locally.
@@ -3346,14 +3440,28 @@ function applyUiClockTouchpoint(hostStep) {
     updatePlayhead(old, hostStep);
     uiClock.nextEdgePerf = now + stepMs;
     uiClock.snaps++;
+    uiClock.pendingDiffSign = 0;
+    uiClock.pendingDiffCount = 0;
     scheduleUiTimer();
     return;
   }
-  // Small drift: nudge the next visual edge (first-order phase correction)
-  // without moving the playhead backwards or jumping it mid-step.
-  const shift = (diff > 0 ? -1 : 1) * stepMs * 0.25 * Math.abs(diff);
-  uiClock.nextEdgePerf = Math.max(now + 2, uiClock.nextEdgePerf + shift);
-  uiClock.corrections++;
+  // Network/WebSocket ticks naturally jitter by tens of ms around the step
+  // edge. A single +/-1 mismatch is usually that jitter, not clock drift, so
+  // require several consecutive same-direction mismatches before applying a
+  // small smooth nudge (large corrections made the visual timer drag/jump).
+  const sign = diff > 0 ? 1 : -1;
+  if (uiClock.pendingDiffSign === sign) uiClock.pendingDiffCount++;
+  else {
+    uiClock.pendingDiffSign = sign;
+    uiClock.pendingDiffCount = 1;
+    uiClock.corrections++;
+  }
+  if (uiClock.pendingDiffCount < 3) return;
+  uiClock.pendingDiffSign = 0;
+  uiClock.pendingDiffCount = 0;
+  const nudge = Math.min(8, stepMs * 0.06);
+  const shift = sign > 0 ? -nudge : nudge;
+  uiClock.nextEdgePerf = Math.max(now + 4, uiClock.nextEdgePerf + shift);
   scheduleUiTimer();
 }
 function syncUiClockToHost(tick, prevPlaying) {
@@ -3629,8 +3737,8 @@ function updatePlayhead(oldS, newS) {
     if (oldR) oldR.classList.remove('active');
     if (newR) newR.classList.add('active');
   };
-  updateGrid(document.querySelector('.seq-wrap'));
-  updateGrid(document.querySelector('#playApp .play-grid-wrap'));
+  if (state.mode === 'play') updateGrid(document.querySelector('#playApp .play-grid-wrap'));
+  else updateGrid(document.querySelector('.seq-wrap'));
 }
 
 /* ---------- swing groove editing ---------- */
@@ -6714,7 +6822,23 @@ bootStudio().catch(function (e) {
     };
   }
   function trackConfigKey(payload) {
-    return JSON.stringify({ enabled: payload.enabled, loopAll: payload.loopAll, parts: payload.parts });
+    var parts = (payload && Array.isArray(payload.parts)) ? payload.parts : [];
+    var out = (payload && payload.enabled ? '1' : '0') + '|' + (payload && payload.loopAll ? '1' : '0') + '|' + parts.length;
+    for (var i = 0; i < parts.length; i++) {
+      var r = parts[i] || {};
+      out += '|' + (r.g | 0) + ',' + (r.p | 0) + ',' + (r.repeat | 0);
+    }
+    return out;
+  }
+  function currentTrackKey() {
+    var parts = (typeof state !== 'undefined' && state.route) ? state.route : [];
+    var enabled = !!(typeof state !== 'undefined' && state.routeEnabled && parts.length);
+    var out = (enabled ? '1' : '0') + '|' + (state && state.routeLoopAll ? '1' : '0') + '|' + parts.length;
+    for (var i = 0; i < parts.length; i++) {
+      var r = parts[i] || {};
+      out += '|' + (r.g | 0) + ',' + (r.p | 0) + ',' + (r.repeat | 0);
+    }
+    return out;
   }
   var syncChain = Promise.resolve();
   function jumpTrack(index, pass) {
@@ -6747,7 +6871,7 @@ bootStudio().catch(function (e) {
     var run = syncChain.then(function () {
       if (!hostOnline() || !state.hostedAudio || !state.hostHydrated) return false;
       var expectedKey = state.hostTrackSyncedKey;
-      if (!expectedKey || trackConfigKey(buildHostTrackPayload()) !== expectedKey) return false;
+      if (!expectedKey || currentTrackKey() !== expectedKey) return false;
       var snapIdx = state.routeIndex;
       var snapPass = state.routePlayed;
       return fetch('/api/host/track', { cache: 'no-store' }).then(function (r) {
@@ -6756,10 +6880,10 @@ bootStudio().catch(function (e) {
         if (!j || !j.track || !state.hostTrackSyncedKey) return false;
         // Local edits or an explicit part jump made while this GET was in
         // flight win; the next sync/tick will reconcile them.
-        if (trackConfigKey(buildHostTrackPayload()) !== expectedKey) return false;
+        if (currentTrackKey() !== expectedKey) return false;
         if (state.routeIndex !== snapIdx || state.routePlayed !== snapPass) return false;
         var res = applyDeviceTrack(j.track);
-        state.hostTrackSyncedKey = trackConfigKey(buildHostTrackPayload());
+        state.hostTrackSyncedKey = currentTrackKey();
         if (j.track && Number.isInteger(j.track.configRev)) state.hostTrackConfigRev = j.track.configRev;
         if (res.changed) {
           if (state.mode === 'play') {
@@ -6875,7 +6999,7 @@ bootStudio().catch(function (e) {
           // Device accepted the Track config. Only mark the local Track clean
           // when it still equals what we sent (the user may have edited during
           // the request; the queued sync will send that newer config).
-          if (trackConfigKey(buildHostTrackPayload()) === sentTrackKey) {
+          if (currentTrackKey() === sentTrackKey) {
             state.hostTrackSyncedKey = sentTrackKey;
           }
           if (sentOverride && state.hostTrackPosOverride &&
@@ -7057,7 +7181,7 @@ bootStudio().catch(function (e) {
     var trackPartChanged = false;
     var trackProgressChanged = false;
     if (tick.track && typeof tick.track === 'object') {
-      var localTickTrackKey = trackConfigKey(buildHostTrackPayload());
+      var localTickTrackKey = currentTrackKey();
       if (state.hostTrackSyncedKey && localTickTrackKey === state.hostTrackSyncedKey) {
         var revChanged = Number.isInteger(tick.track.configRev) &&
           state.hostTrackConfigRev !== tick.track.configRev;
@@ -7074,10 +7198,12 @@ bootStudio().catch(function (e) {
           trackPartChanged = prevTrackIdx !== state.routeIndex || prevTrackEnabled !== state.routeEnabled;
           trackProgressChanged = prevTrackPass !== state.routePlayed;
           if (prevTrackLoop !== state.routeLoopAll) trackPartChanged = true;
-          state.hostTrackSyncedKey = trackConfigKey(buildHostTrackPayload());
+          state.hostTrackSyncedKey = currentTrackKey();
         }
       }
     }
+    var prevEditGroup = state.group;
+    var prevEditPreset = state.preset;
     if (trackPartChanged && state.followRoute && state.routeEnabled && state.route.length) {
       var curTrackPart = state.route[Math.min(state.routeIndex, state.route.length - 1)];
       var sheetOpen = document.getElementById('sheetBackdrop') && document.getElementById('sheetBackdrop').classList.contains('open');
@@ -7086,19 +7212,22 @@ bootStudio().catch(function (e) {
         state.preset = curTrackPart.p;
       }
     }
+    var editTargetChanged = prevEditGroup !== state.group || prevEditPreset !== state.preset;
     if (transportChanged && !state.playing && state.hostHydrated) schedulePersistUiState(250);
     updateTransportUI();
     updateOutputsLive();
     refreshLaneSheetLive();
     if (state.mode === 'play') {
-      if (trackPartChanged) renderPlay();
-      else {
-        if (typeof updatePlayTrackDom === 'function') updatePlayTrackDom();
-        if (typeof updatePlayPlayingPages === 'function') updatePlayPlayingPages();
-      }
+      if ((trackPartChanged || editTargetChanged) && editTargetChanged) updatePlayGridDom();
+      updatePlayTrackDom();
+      updatePlayPlayingPages();
     } else if (trackPartChanged) {
-      if (state.tab === 'route' || state.tab === 'actions') renderTab();
-      else updateContext();
+      if (state.tab === 'route') updateTrackTabProgress();
+      else if (state.tab === 'actions') renderTab();
+      else {
+        if (editTargetChanged && state.tab === 'sequence' && typeof refreshVisibleLaneLines === 'function') refreshVisibleLaneLines();
+        updateContext();
+      }
     } else if (trackProgressChanged && state.tab === 'route') {
       updateTrackTabProgress();
     }
@@ -7139,7 +7268,7 @@ bootStudio().catch(function (e) {
       var statusProgress = false;
       var trStatus = null;
       if (status && status.track && typeof status.track === 'object' &&
-          state.hostTrackSyncedKey && trackConfigKey(buildHostTrackPayload()) === state.hostTrackSyncedKey) {
+          state.hostTrackSyncedKey && currentTrackKey() === state.hostTrackSyncedKey) {
         var prevStatusIdx = state.routeIndex;
         var prevStatusEnabled = state.routeEnabled;
         var prevStatusPass = state.routePlayed;
@@ -7149,7 +7278,7 @@ bootStudio().catch(function (e) {
         if (status.track && Number.isInteger(status.track.configRev)) state.hostTrackConfigRev = status.track.configRev;
         // Device-reported config is authoritative; mark the (possibly updated)
         // local Track clean so future ticks/status continue to apply.
-        state.hostTrackSyncedKey = trackConfigKey(buildHostTrackPayload());
+        state.hostTrackSyncedKey = currentTrackKey();
         if (status.active && Number.isInteger(status.active.group) && Number.isInteger(status.active.preset)) {
           var sg = Math.max(0, Math.min(7, status.active.group));
           var sp = Math.max(0, Math.min(7, status.active.preset));
@@ -7166,8 +7295,13 @@ bootStudio().catch(function (e) {
       }
       if (statusChanged) {
         if (state.mode === 'play') {
-          if (trStatus && trStatus.structural) state.playPages = buildPlayPagesFromCurrent();
-          renderPlay();
+          if (trStatus && trStatus.structural) {
+            state.playPages = buildPlayPagesFromCurrent();
+            renderPlay();
+          } else {
+            updatePlayTrackDom();
+            updatePlayPlayingPages();
+          }
         } else renderTab();
       } else {
         if (statusProgress && state.mode === 'play') {
