@@ -66,12 +66,12 @@ Cavian LaneShift is also a **full native 24 HP VCV Rack module** under the **You
 
 [![Cavian LaneShift 24 HP VCV Rack module preview](assets/vcv-module-preview.png)](https://nikscave.github.io/Cavian-LaneShift/)
 
-- **Dense 24 HP panel:** 8×8 drag-paint grid, lane gutter with mute, status display and dual output patch bay. Runtime-drawn labels, custom dark knobs, illuminated Run button and color-coded metal jack nuts (clock in coral, reset in yellow, clock out cyan, reset out green, gates amber, OUT 1 lime, OUT 2 blue).
+- **Dense 24 HP panel:** 8×8 drag-paint grid, lane gutter with mute, status display and dual output patch bay. LaneShift hardware L3 styling — Barlow Condensed labels, IBM Plex Mono telemetry, two-bar mark, connected pill labels, twin-trace braid, custom dark knobs, illuminated Run button, dark screws and color-coded metal jack nuts (clock in coral, reset in yellow, clock out cyan, reset out green, gates amber, OUT 1 lime, OUT 2 blue). The legacy Group/Preset knobs are replaced by a **BANK · PATTERN** matrix selector.
 - **Editable sounds on the panel:** per-lane **VOICE** menu (35 voices across Drums, Synth & Keys, FX and Custom), **MUTE**, **AUDITION**, and an 8-step vertical **NOTE** pitch strip.
 - **OUT 1 / OUT 2 sends:** every lane has independent SEND 1 / SEND 2 levels (default split CH1–4 → OUT 1, CH5–8 → OUT 2) with live output meters.
 - **Interactive preview:** <https://nikscave.github.io/Cavian-LaneShift/>
 - **Source and builds:** <https://github.com/nikscave/Cavian-LaneShift>
-- **Status:** v2.1.1 preview builds for Linux, macOS (Intel + Apple Silicon) and Windows are available on [GitHub Releases](https://github.com/nikscave/Cavian-LaneShift/releases/tag/v2.1.1).
+- **Status:** v2.2.0 preview builds for Linux, macOS (Intel + Apple Silicon) and Windows are available on [GitHub Releases](https://github.com/nikscave/Cavian-LaneShift/releases/tag/v2.2.0).
 - **Follow the build:** [@yourmodulesmayvary on Instagram](https://instagram.com/yourmodulesmayvary)
 
 ## Try it
