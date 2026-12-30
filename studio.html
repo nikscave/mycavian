@@ -7122,7 +7122,9 @@ bootStudio().catch(function (e) {
     state.hostTrackSyncedKey = null;
     lastNotesBytes = null;
     if (hostOnline()) {
-      window.CavianHost.post('/api/host/audio', { enabled: false, sound: false }).catch(function () {});
+      // Turning Host audio off switches to local browser audio; silence the
+      // hardware DAC and gate outputs so the board does not keep playing.
+      window.CavianHost.post('/api/host/audio', { enabled: false, sound: false, gates: false }).catch(function () {});
     }
     applyOutputAudio();
     if (soundActive()) ensureAudio();
