@@ -1421,6 +1421,11 @@ try {
   const savedTheme = localStorage.getItem('cavian.theme');
   if (THEMES.some(t => t.id === savedTheme)) state.theme = savedTheme;
 } catch (e) {}
+try {
+  // Remember an explicit "listen in browser" choice so a page refresh does not
+  // auto-link hosted audio and silence the browser monitor mid-song.
+  if (localStorage.getItem('cavian.browserAudio') === '1') state.hostUserDisabled = true;
+} catch (e) {}
 function currentTheme() { return THEMES.find(t => t.id === state.theme) || THEMES[0]; }
 function applyTheme() {
   const t = currentTheme();
@@ -2249,6 +2254,30 @@ function updateViewToggle() {
 
 /* ---------- Play mode helpers ---------- */
 function playPackById(id) { return (typeof PLAY_PACKS !== 'undefined' ? PLAY_PACKS : []).find(p => p.id === id) || null; }
+function rememberPlayPack(pack) {
+  try {
+    localStorage.setItem('cavian.playPack', JSON.stringify({
+      id: pack.id, bpm: pack.bpm, routeLen: (pack.route || []).length
+    }));
+  } catch (e) {}
+}
+function clearRememberedPlayPack() {
+  try { localStorage.removeItem('cavian.playPack'); } catch (e) {}
+}
+function restoreRememberedPlayPack() {
+  if (state.currentPack && playPackById(state.currentPack)) return;
+  try {
+    const saved = JSON.parse(localStorage.getItem('cavian.playPack') || 'null');
+    if (!saved || typeof saved.id !== 'string') return;
+    const pack = playPackById(saved.id);
+    if (!pack) return;
+    const routeLen = Array.isArray(saved.routeLen) ? saved.routeLen : (Number(saved.routeLen) || 0);
+    if (routeLen && state.route.length !== routeLen) return;
+    state.currentPack = pack.id;
+    state.currentStyle = pack.baseStyleId || state.currentStyle;
+    if (!state.playPages || !state.playPages.length) state.playPages = buildPlayPagesFromCurrent();
+  } catch (e) {}
+}
 function playLaneName(v) {
   if (v.id === 'ohat') return 'Open Hat';
   if (v.id === 'shaker') return 'Shaker';
@@ -2715,6 +2744,7 @@ function loadPlayPack(id, opts = {}) {
   else state.hostTrackPosOverride = null;
   state.playPages = (pack.pages || []).map(pg => ({ ...pg }));
   state.currentPack = pack.id;
+  rememberPlayPack(pack);
   state.currentStyle = pack.baseStyleId || null;
   state.actions = Array.isArray(pack.actions) ? deepCopy(pack.actions) : starterActions(pack.voices);
   state.undo = null;
@@ -4600,6 +4630,25 @@ function persistUiState(force) {
     }
   })();
   return uiStatePersistInFlight;
+}
+async function loadDeferredUiState() {
+  if (state.playing || !deviceOnline()) return;
+  if (state.hostSnapshotsDeferred) {
+    state.hostSnapshotsDeferred = false;
+    refreshDeviceSnapshots(false);
+  }
+  if (!state.hostUiStateDeferred) return;
+  state.hostUiStateDeferred = false;
+  try {
+    const r = await fetch('/api/host/ui-state', { cache: 'no-store' });
+    if (!r.ok) return;
+    const doc = await r.json();
+    mergeUiStateDoc(doc);
+    restoreRememberedPlayPack();
+    state.hostLastUiState = JSON.stringify(buildHostUiStateDoc());
+    if (state.mode === 'play') { state.playPages = buildPlayPagesFromCurrent(); renderPlay(); }
+    else if (state.tab === 'actions') renderTab();
+  } catch (e) {}
 }
 function schedulePersistUiState(delay = 650) {
   if (uiStatePersistTimer) clearTimeout(uiStatePersistTimer);
@@ -6900,6 +6949,7 @@ function loadStyle(id, fromUser = true) {
   state.tab = 'sequence';
   state.currentStyle = st.id;
   state.currentPack = null;
+  clearRememberedPlayPack();
   state.actions = st.id === 'blank' ? Array(8).fill(null) : starterActions(st.voices);
   renderTab();
   restartTimer(state.playing);
@@ -7207,10 +7257,15 @@ function applyDeviceTrack(t) {
   return result;
 }
 async function hydrateFromDevice(status) {
+  const playingHint = !!(status && status.sequencer && status.sequencer.running);
   const [live, patBuf, uiDoc, trackDoc, notesBuf] = await Promise.all([
     fetch('/api/host/state', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null),
     fetch('/api/host/pattern/live', { cache: 'no-store' }).then(r => r.ok ? r.arrayBuffer() : null).catch(() => null),
-    fetch('/api/host/ui-state', { cache: 'no-store' }).then(async r => {
+    // Large legacy UI-state reads from LittleFS can momentarily stall the
+    // realtime audio task. While the device is playing, defer that optional
+    // Studio-extras fetch until transport stops; playback hydration only needs
+    // the compact state/pattern/notes/track payloads.
+    playingHint ? Promise.resolve(null) : fetch('/api/host/ui-state', { cache: 'no-store' }).then(async r => {
       if (!r.ok) return null;
       try { return await r.json(); } catch (e) { return null; }
     }).catch(() => null),
@@ -7251,13 +7306,19 @@ async function hydrateFromDevice(status) {
   }
   // Device per-pattern notes matrix is authoritative when present.
   if (notesBuf) decodeNotesBytes(notesBuf);
+  // While playing, Studio does not write UI state to LittleFS, so the last
+  // Play pack id is remembered in localStorage. Restore its presentation
+  // metadata after a refresh without touching the device pattern/transport.
+  restoreRememberedPlayPack();
+  state.hostUiStateDeferred = !!(playingHint && state.playing && !uiDoc);
   state.hostHydrated = true;
   state.hostOfflineLocal = false;
   state.hostLastUiState = JSON.stringify(buildHostUiStateDoc());
-  state.rigLinked = true;
+  state.rigLinked = !state.hostUserDisabled;
   state.snapshots = {};
   loadLocalSnapshots();
-  refreshDeviceSnapshots(false);
+  state.hostSnapshotsDeferred = !!state.playing;
+  if (!state.hostSnapshotsDeferred) refreshDeviceSnapshots(false);
   return true;
 }
 function buildUiStateDoc() {
@@ -7684,8 +7745,22 @@ bootStudio().catch(function (e) {
     });
   }
 
+  function markSyncedFromDevice() {
+    // Fresh page hydration already mirrors the device state; treat it as the
+    // sync baseline so reload/refresh while playing sends no redundant PUTs.
+    lastPatternBytes = encodeLivePatternBytes();
+    if (!state.hostNoNotesEndpoint) lastNotesBytes = encodeNotesBytes();
+    state.hostLastSyncKey = JSON.stringify(buildHostSession());
+    if (!state.hostNoTrackEndpoint) {
+      state.hostLastTrackKey = currentTrackKey();
+      state.hostTrackSyncedKey = currentTrackKey();
+    }
+  }
+
   function enableHosted(automatic) {
     if (!hostOnline() || !state.hostHydrated) return false;
+    try { localStorage.removeItem('cavian.browserAudio'); } catch (e) {}
+    var resumePlaying = !!(automatic && state.playing);
     state.hostedAudio = true;
     state.rigLinked = true;
     state.hostUserDisabled = false;
@@ -7697,7 +7772,14 @@ bootStudio().catch(function (e) {
     lastNotesBytes = null;
     applyOutputAudio();
     restartTimer();
-    syncNow(true);
+    if (resumePlaying) {
+      // The device is already playing (page reload/refresh). Never force a
+      // pattern/notes/session/track upload during playback; just adopt what
+      // was hydrated so the ESP32 keeps running without a hitch.
+      markSyncedFromDevice();
+    } else {
+      syncNow(true);
+    }
     renderTab();
     if (state.mode === 'play') renderPlay();
     toast(automatic ? 'Cavian Host linked — PCM5102A hosted audio active' : 'Host audio on — linked to ESP32 DAC');
@@ -7707,7 +7789,10 @@ bootStudio().catch(function (e) {
   function disableHosted(user) {
     state.hostedAudio = false;
     state.rigLinked = false;
-    if (user) state.hostUserDisabled = true;
+    if (user) {
+      state.hostUserDisabled = true;
+      try { localStorage.setItem('cavian.browserAudio', '1'); } catch (e) {}
+    }
     state.hostLastSyncKey = '';
     state.hostLastTrackKey = null;
     state.hostTrackSyncedKey = null;
@@ -7806,7 +7891,7 @@ bootStudio().catch(function (e) {
       }
     }
     var editTargetChanged = prevEditGroup !== state.group || prevEditPreset !== state.preset;
-    if (transportChanged && !state.playing && state.hostHydrated) schedulePersistUiState(250);
+    if (transportChanged && !state.playing && state.hostHydrated) { schedulePersistUiState(250); loadDeferredUiState(); }
     updateTransportUI();
     updateOutputsLive();
     refreshLaneSheetLive();
@@ -7852,6 +7937,7 @@ bootStudio().catch(function (e) {
       }
       return;
     }
+    if (!state.playing) loadDeferredUiState();
     var ready = !!(status.audio && status.audio.ready);
     if (ready && !state.hostedAudio && !state.hostUserDisabled && !window.__cavianAutoLinkAttempted) {
       window.__cavianAutoLinkAttempted = true;
@@ -7944,7 +8030,8 @@ bootStudio().catch(function (e) {
       else { state.hostLastSyncKey = ''; syncNow(true); }
       toast('Session sent to Cavian Host');
     },
-    getHosted: function () { return state.hostedAudio; }
+    getHosted: function () { return state.hostedAudio; },
+    markSyncedFromDevice: markSyncedFromDevice
   };
 
   window.addEventListener('cavianhost:status', function (e) { hostStatus(e.detail); });
