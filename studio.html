@@ -497,6 +497,12 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .bank-grid.edit .bank-cell .dens { opacity: .35; }
 .bank-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 12px; }
 .bank-actions .btn { height: 40px; }
+.bank-actions .wide { grid-column: 1 / -1; height: 36px; font-size: 11px; }
+.play-track-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin: 0 2px 8px; }
+.play-track-bar .seg button:disabled { opacity: .35; cursor: default; }
+.play-track-status { font-family: 'IBM Plex Mono', monospace; font-size: 8.5px; font-weight: 500; letter-spacing: .02em; color: var(--muted); }
+.play-track-status b { color: var(--accent); font-weight: 600; }
+.track-device-note { font-family: 'IBM Plex Mono', monospace; font-size: 8.5px; font-weight: 500; letter-spacing: .03em; color: var(--accent); margin: -4px 0 8px; }
 
 /* ---------- swing ---------- */
 .chips { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; margin: 6px 0 10px; }
@@ -954,7 +960,7 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
     </button>
     <button data-action="set-tab" data-tab="route">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19C13 19 11 5 19 5"/><circle cx="5" cy="19" r="2" fill="currentColor" stroke="none"/><circle cx="19" cy="5" r="2" fill="currentColor" stroke="none"/></svg>
-      Route
+      Track
     </button>
     <button data-action="set-tab" data-tab="swing">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 12c2.5-8 5-8 7.5 0s5 8 7.5 0 3-5 3-5"/></svg>
@@ -1035,7 +1041,7 @@ const ACTION_TYPES = {
   'pattern-load': { label: 'Load Pattern', desc: 'Send playback to a chosen Bank · Pattern and loop it. Follow Lanes decides whether the editor comes along.' },
   'pattern-next': { label: 'Next Pattern', desc: 'Step playback to the next Pattern in the current Bank (wraps at P8).' },
   'pattern-prev': { label: 'Prev Pattern', desc: 'Step playback to the previous Pattern in the current Bank (wraps at P1).' },
-  'route-mode': { label: 'Loop mode', desc: 'Switch between looping the edited Pattern and playing the Route from part 1.' }
+  'route-mode': { label: 'Loop mode', desc: 'Switch between looping the edited Pattern and playing the Track from part 1.' }
 };
 const ACTION_TYPE_ORDER = ['mute-scene', 'mute-toggle', 'unmute-all', 'transport', 'pattern-load', 'pattern-next', 'pattern-prev', 'route-mode'];
 const EDIT_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4l10.5-10.5a2.1 2.1 0 0 0-3-3L5 17v3z"/><path d="m13.5 6.5 3 3"/></svg>';
@@ -1079,7 +1085,7 @@ function defaultActionName(type, params) {
     case 'pattern-load': return `Load B${(p.g ?? 0) + 1}·P${(p.p ?? 0) + 1}`;
     case 'pattern-next': return 'Next Pattern';
     case 'pattern-prev': return 'Prev Pattern';
-    case 'route-mode': return p.mode === 'loop' ? 'Loop Pattern' : (p.mode === 'toggle' ? 'Loop / Route' : 'Play Route');
+    case 'route-mode': return p.mode === 'loop' ? 'Loop Pattern' : (p.mode === 'toggle' ? 'Loop / Track' : 'Play Track');
     default: return 'Action';
   }
 }
@@ -1098,7 +1104,7 @@ function starterActions(voices) {
   acts[3] = { name: 'Next Pattern', type: 'pattern-next', when: 'tap', params: { skipEmpty: true } };
   const g = 0, p = 1;
   acts[4] = { name: `Load B${g + 1}·P${p + 1}`, type: 'pattern-load', when: 'boundary', params: { g, p } };
-  acts[5] = { name: 'Play Route', type: 'route-mode', when: 'tap', params: { mode: 'route' } };
+  acts[5] = { name: 'Play Track', type: 'route-mode', when: 'tap', params: { mode: 'route' } };
   return acts;
 }
 
@@ -1438,7 +1444,7 @@ function gatesActive() { return state.outputs === 'gates' || state.outputs === '
 function soundActive() { return state.outputs === 'sound' || state.outputs === 'both'; }
 function editingPinToast() {
   if (!state.routeEnabled) return 'Editing pinned to this Pattern';
-  return state.playing ? 'Editing pinned — Route keeps playing' : 'Editing pinned — Route is paused';
+  return state.playing ? 'Editing pinned — Track keeps playing' : 'Editing pinned — Track is paused';
 }
 function rigSignature(g, p) {
   return JSON.stringify({
@@ -1557,7 +1563,7 @@ function renderSequence() {
   const sameEditPlay = state.group === state.playGroup && state.preset === state.playPreset;
   const nowRow = (state.routeEnabled && state.route.length) ? `<div class="now-row">
       <span class="now-dot"></span>
-      <span class="now-label">${state.playing ? 'Playing' : 'Route'}</span>
+      <span class="now-label">${state.playing ? 'Playing' : 'Track'}</span>
       <span class="now-pattern">B${state.playGroup + 1} · P${state.playPreset + 1}</span>
       ${sameEditPlay ? '<span class="now-note">editing this</span>' : '<button class="now-btn" data-action="edit-playing">Edit this →</button>'}
     </div>` : '';
@@ -1642,7 +1648,7 @@ function renderBanks() {
     <div class="bank-head">
       <div>
         <div class="view-title">Patterns</div>
-        <div class="bank-sub">Tap a Pattern to edit it — ×N marks parts in the Route</div>
+        <div class="bank-sub">Tap a Pattern to edit it — ×N marks parts in the Track</div>
       </div>
     </div>
     <div class="style-strip">
@@ -1651,7 +1657,7 @@ function renderBanks() {
       <div class="break-block">
         <div class="view-title" style="font-family:'IBM Plex Mono',monospace;font-size:9px;font-weight:600;letter-spacing:.12em;color:var(--muted)">Or start from a classic break</div>
         <div class="break-grid">${BREAK_STYLES.map(st => `<button class="break-chip ${state.currentStyle === st.id ? 'active' : ''}" data-action="load-style" data-style="${st.id}" aria-label="Load the ${st.name} break — ${st.bpm} BPM, ${st.bars} bar${st.bars > 1 ? 's' : ''}"><span class="bc-name">${escHtml(st.shortName)}</span><span class="bc-meta">${st.bpm} BPM · ${st.bars} bar${st.bars > 1 ? 's' : ''}</span></button>`).join('')}</div>
-        <p class="break-note">16-step recreations split into half-bar Patterns (each Pattern is 8 steps) and chained ×1 in Route. No recordings — credits appear below when loaded.</p>
+        <p class="break-note">16-step recreations split into half-bar Patterns (each Pattern is 8 steps) and chained ×1 in the Track. No recordings — credits appear below when loaded.</p>
       </div>
       <div class="style-info" id="styleInfo">${currentStyleInfo()}</div>
       ${state.undo && state.undo.where === 'style' ? `<button class="undo-chip" data-action="undo">↶ Undo ${state.undo.label}</button>` : ''}
@@ -1673,7 +1679,7 @@ function renderBanks() {
       const has = dens > 0;
       const rig = state.rigLinked ? null : rigSyncInfo(g, p);
       h += `<button class="bank-cell ${active ? 'active' : ''} ${rc ? 'in-route' : ''} ${has ? 'has-pattern' : ''}" data-action="bank-cell" data-g="${g}" data-p="${p}"
-        aria-label="Bank ${g + 1} pattern ${p + 1}, ${has ? dens + '% busy' : 'empty'}${rc ? `, in Route ${rc} times` : ''}${playing ? ', playing now' : ''}${rig && rig.synced ? ', on rig' : (rig && rig.stale ? ', changed since sent to rig' : '')}" aria-pressed="${active}">
+        aria-label="Bank ${g + 1} pattern ${p + 1}, ${has ? dens + '% busy' : 'empty'}${rc ? `, in Track ${rc} times` : ''}${playing ? ', playing now' : ''}${rig && rig.synced ? ', on rig' : (rig && rig.stale ? ', changed since sent to rig' : '')}" aria-pressed="${active}">
         ${playing ? '<span class="play-badge">▶</span>' : ''}
         ${rc ? `<span class="picker-count">${rc}×</span>` : ''}
         ${rig && rig.synced ? '<span class="rig-badge" aria-hidden="true">RIG</span>' : (rig && rig.stale ? '<span class="rig-badge stale" aria-hidden="true">RIG!</span>' : '')}
@@ -1684,10 +1690,11 @@ function renderBanks() {
   h += `</div>
     ${emptyBanks.length ? `<button class="btn ghost" data-action="toggle-empty-banks" style="width:100%;height:34px;margin-top:8px;font-size:11px">${state.showEmptyBanks ? 'Hide empty Banks' : `Show ${hiddenCount} empty Bank${hiddenCount === 1 ? '' : 's'}`}</button>` : ''}
     <div class="bank-actions">
+      <button class="btn primary wide" data-action="route-add-current">＋ Add current Pattern to Track</button>
       <button class="btn ghost" data-action="open-snapshots" data-mode="save">Save snapshot</button>
       <button class="btn ghost" data-action="open-snapshots" data-mode="load">Load snapshot</button>
     </div>
-    <p class="hint"><b>Rows = Banks · Columns = Patterns.</b> A Bank holds 8 Patterns; a Pattern is all 8 Lanes × 8 steps. Tiles show a miniature map of each Pattern's 8 Lanes × 8 steps; <b>×N</b> means it appears in the Route. Snapshots (64 slots) save and restore the whole state.</p>
+    <p class="hint"><b>Rows = Banks · Columns = Patterns.</b> A Bank holds 8 Patterns; a Pattern is all 8 Lanes × 8 steps. Tiles show a miniature map of each Pattern's 8 Lanes × 8 steps; <b>×N</b> means it appears in the Track. Snapshots (64 slots) save and restore the whole state.</p>
   </section>`;
   return h;
 }
@@ -1696,20 +1703,24 @@ function swingValue(v) { return `${v > 0 ? '+' : ''}${v}%`; }
 
 function renderRoute() {
   const route = state.route;
+  const totalPasses = route.reduce((n, r) => n + Math.max(1, r.repeat || 1), 0);
+  const hosted = isHostedAudio();
   let h = `<section class="route-wrap">
     <div class="route-head">
       <div>
-        <div class="view-title">Route</div>
-        <div class="bank-sub">${state.routeEnabled ? 'Playing these parts in order' : 'Current Pattern repeats on its own'}</div>
+        <div class="view-title">Track</div>
+        <div class="bank-sub">${state.routeEnabled ? (hosted ? 'Played in order by the ESP32 — keeps running if you close the browser' : 'Playing these parts in order') : 'Loop Pattern — the current Pattern repeats on its own'}</div>
       </div>
     </div>
-    <div class="seg route-modebar" role="group" aria-label="Route playback">
+    ${hosted ? '<div class="track-device-note">● ESP32 OWNS THIS TRACK · edits save to the device</div>' : ''}
+    <div class="seg route-modebar" role="group" aria-label="Track playback">
       <button class="${state.routeEnabled ? '' : 'active'}" data-action="route-mode-off">Loop Pattern</button>
-      <button class="${state.routeEnabled ? 'active' : ''}" data-action="route-mode-on">Play Route</button>
+      <button class="${state.routeEnabled ? 'active' : ''}" data-action="route-mode-on">Play Track</button>
     </div>
-    <div class="route-loop-row" style="margin-top:0;margin-bottom:10px">
+    ${route.length ? `<div class="hint" style="margin:8px 0 0">${route.length} part${route.length === 1 ? '' : 's'} · ${totalPasses} pattern pass${totalPasses === 1 ? '' : 'es'}</div>` : ''}
+    <div class="route-loop-row" style="margin-top:10px;margin-bottom:10px">
       <span class="hint" style="margin:0">On part change</span>
-      <div class="seg" role="group" aria-label="When Route changes part">
+      <div class="seg" role="group" aria-label="When Track changes part">
         <button class="${!state.followRoute ? 'active' : ''}" data-action="follow-off">Keep editing</button>
         <button class="${state.followRoute ? 'active' : ''}" data-action="follow-on">Follow Lanes</button>
       </div>
@@ -1718,7 +1729,7 @@ function renderRoute() {
     h += `<button class="btn ghost route-undo" data-action="undo">↶ Undo ${state.undo.label}</button>`;
   }
   if (!route.length) {
-    h += `<div class="route-empty"><b>No parts yet.</b><br>Add the Pattern you're editing, or pick Patterns in the order you want. Add the same Pattern again to come back to it later.</div>`;
+    h += `<div class="route-empty"><b>No parts yet.</b><br>Add the Pattern you're editing, or pick Patterns in the order you want. Each part plays the whole Pattern (8 Lanes × 8 steps) ×N times, then moves on.</div>`;
   }
   route.forEach((stop, i) => {
     const isCurrent = state.routeEnabled && i === state.routeIndex;
@@ -1764,7 +1775,7 @@ function renderRoute() {
       </div>
     </div>
     <div class="route-low-row"><button class="btn ghost danger-soft" data-action="route-clear" ${route.length ? '' : 'disabled'}>Clear route</button></div>
-    <p class="hint"><b>Loop Pattern</b> ignores this list and repeats the current Pattern forever. <b>Play Route</b> plays each part in order — one part is the whole Pattern (8 Lanes × 8 steps) repeated ×N times. <b>Follow Lanes</b> moves the editor with each part while you listen; touching any edit control pins it automatically. Tap a part name to jump playback there.</p>
+    <p class="hint"><b>Loop Pattern</b> repeats the current Pattern forever. <b>Play Track</b> plays each part in order — one part is the whole Pattern (8 Lanes × 8 steps) repeated ×N times — then loops or stops. Press <b>Play</b> in the top bar to start. <b>Follow Lanes</b> moves the editor with each part; touching an edit pins it. Tap a part name to jump there.</p>
   </section>`;
   return h;
 }
@@ -1822,7 +1833,7 @@ function refreshRoutePicker() {
   });
   const summary = document.getElementById('routePickerSummary');
   if (summary) summary.innerHTML = state.route.length
-    ? `<b>Route now:</b> ${state.route.map(r => `${routePartMain(r.g, r.p)} <span style="color:var(--accent)">×${r.repeat}</span>`).join(' → ')}` + (state.routeLoopAll ? ' ↺' : '')
+    ? `<b>Track now:</b> ${state.route.map(r => `${routePartMain(r.g, r.p)} <span style="color:var(--accent)">×${r.repeat}</span>`).join(' → ')}` + (state.routeLoopAll ? ' ↺' : '')
     : 'No parts yet — tap a Pattern above.';
 }
 
@@ -1911,7 +1922,7 @@ function actionSummary(a) {
       const active = !state.routeEnabled && state.playGroup === g && state.playPreset === pa;
       return {
         meta: `Load Pattern · B${g + 1}·P${pa + 1}${role ? ` (${role})` : ''}, then loop it`,
-        live: active ? 'Playing now' : (state.routeEnabled ? 'Route is playing' : `Playing B${state.playGroup + 1}·P${state.playPreset + 1}`),
+        live: active ? 'Playing now' : (state.routeEnabled ? 'Track is playing' : `Playing B${state.playGroup + 1}·P${state.playPreset + 1}`),
         liveOn: active
       };
     }
@@ -1927,8 +1938,8 @@ function actionSummary(a) {
     }
     case 'route-mode': {
       const mode = p.mode || 'route';
-      const label = mode === 'route' ? 'Play Route from part 1' : (mode === 'loop' ? 'Loop the edited Pattern' : 'Toggle Pattern ↔ Route');
-      const live = state.routeEnabled ? 'Route is playing' : `Looping B${state.group + 1}·P${state.preset + 1}`;
+      const label = mode === 'route' ? 'Play Track from part 1' : (mode === 'loop' ? 'Loop the edited Pattern' : 'Toggle Pattern ↔ Track');
+      const live = state.routeEnabled ? 'Track is playing' : `Looping B${state.group + 1}·P${state.preset + 1}`;
       return { meta: `Loop mode · ${label}`, live, liveOn: mode === 'route' ? state.routeEnabled : (mode === 'loop' ? !state.routeEnabled : false) };
     }
     default: return { meta: '', live: '', liveOn: false };
@@ -1966,7 +1977,7 @@ function renderActions() {
       </div>
     </div>`;
   });
-  h += `<p class="hint"><b>Instant</b> fires immediately. <b>End of Pattern</b> waits for step 8 → 1 so the change lands on the downbeat; while paused it fires immediately. Test-firing changes the live mock state (mutes, transport, pattern looping, Route).</p></section>`;
+  h += `<p class="hint"><b>Instant</b> fires immediately. <b>End of Pattern</b> waits for step 8 → 1 so the change lands on the downbeat; while paused it fires immediately. Test-firing changes the live mock state (mutes, transport, pattern looping, Track).</p></section>`;
   return h;
 }
 
@@ -1997,9 +2008,9 @@ function actionEditorHtml() {
   } else if (type === 'route-mode') {
     fields = `<div class="sheet-block"><div class="view-title">Loop mode</div>
       <div class="seg" role="group" aria-label="Loop mode" style="margin-top:6px;display:inline-flex">
-        ${[['route', 'Play Route'], ['loop', 'Loop Pattern'], ['toggle', 'Toggle']].map(([v, l]) => `<button class="${a.params.mode === v ? 'active' : ''}" data-action="action-set-mode" data-value="${v}" aria-pressed="${a.params.mode === v}">${l}</button>`).join('')}
+        ${[['route', 'Play Track'], ['loop', 'Loop Pattern'], ['toggle', 'Toggle']].map(([v, l]) => `<button class="${a.params.mode === v ? 'active' : ''}" data-action="action-set-mode" data-value="${v}" aria-pressed="${a.params.mode === v}">${l}</button>`).join('')}
       </div>
-      <p class="hint">Play Route starts from part 1 and needs parts in Route. Loop Pattern repeats the Pattern being edited.</p></div>`;
+      <p class="hint">Play Track starts from part 1 and needs parts in Track. Loop Pattern repeats the Pattern being edited.</p></div>`;
   } else if (type === 'pattern-load') {
     const g = Math.max(0, Math.min(7, a.params.g ?? 0)), pa = Math.max(0, Math.min(7, a.params.p ?? 0));
     const banks = Array.from({ length: 8 }, (_, i) => `<option value="${i}" ${i === g ? 'selected' : ''}>Bank ${i + 1}</option>`).join('');
@@ -2080,7 +2091,7 @@ function updateContext() {
   const pill = document.querySelector('.context-pill');
   if (pill) pill.setAttribute('aria-label', inPatterns ? 'Back to Lanes' : 'Open Patterns');
   if (state.routeEnabled && state.route.length) {
-    if (state.group === state.playGroup && state.preset === state.playPreset) sub = `Route ${state.routeIndex + 1}/${state.route.length}`;
+    if (state.group === state.playGroup && state.preset === state.playPreset) sub = `Track ${state.routeIndex + 1}/${state.route.length}`;
     else sub = `▶ Playing B${state.playGroup + 1}·P${state.playPreset + 1}`;
   }
   document.getElementById('ctxSub').textContent = sub;
@@ -2196,6 +2207,41 @@ function updatePlayPlayingPages() {
   });
   updatePlayHint();
 }
+function playTrackInfo() {
+  const len = state.route.length;
+  const trackOn = !!(state.routeEnabled && len);
+  const idx = len ? Math.max(0, Math.min(len - 1, state.routeIndex || 0)) : 0;
+  const part = trackOn ? state.route[idx] : null;
+  const pass = part ? Math.min((state.routePlayed || 0) + 1, Math.max(1, part.repeat || 1)) : 0;
+  const status = trackOn
+    ? `<b>${state.playing ? '▶' : '❚❚'} Part ${idx + 1}/${len}</b> · B${part.g + 1}·P${part.p + 1} ×${pass}/${Math.max(1, part.repeat || 1)}${isHostedAudio() ? ' · ESP32' : ''}`
+    : `<b>Loop</b> · B${state.playGroup + 1}·P${state.playPreset + 1} repeats forever${isHostedAudio() ? ' · ESP32' : ''}`;
+  return { len, trackOn, idx, part, pass, status };
+}
+function playTrackBarHtml() {
+  const info = playTrackInfo();
+  return `<div class="play-track-bar">
+    <div class="seg" role="group" aria-label="Playback mode">
+      <button class="${info.trackOn ? '' : 'active'}" data-action="route-mode-off" aria-pressed="${!info.trackOn}">Loop Pattern</button>
+      <button class="${info.trackOn ? 'active' : ''}" data-action="route-mode-on" aria-pressed="${info.trackOn}" ${info.len ? '' : 'disabled'}>Track</button>
+    </div>
+    <span class="play-track-status">${info.status}</span>
+  </div>`;
+}
+function updatePlayTrackDom() {
+  const bar = document.querySelector('#playApp .play-track-bar');
+  if (!bar) return;
+  const info = playTrackInfo();
+  const status = bar.querySelector('.play-track-status');
+  if (status) status.innerHTML = info.status;
+  const btns = bar.querySelectorAll('.seg button');
+  if (btns[0]) { btns[0].classList.toggle('active', !info.trackOn); btns[0].setAttribute('aria-pressed', String(!info.trackOn)); }
+  if (btns[1]) {
+    btns[1].classList.toggle('active', info.trackOn);
+    btns[1].setAttribute('aria-pressed', String(info.trackOn));
+    btns[1].disabled = !info.len;
+  }
+}
 function renderPlay() {
   const el = document.getElementById('playApp');
   if (!el) return;
@@ -2261,6 +2307,7 @@ function renderPlay() {
         <p class="play-credit">${escHtml(meta.credit)}</p>
         <div class="play-meta"><span><b id="pBpmMeta">${state.bpm} BPM</b></span><span>${escHtml(meta.meta)}</span></div>
       </section>
+      ${playTrackBarHtml()}
       ${pagesHtml}
       <div class="play-grid-wrap">
         ${ruler}
@@ -2373,12 +2420,11 @@ function setMode(mode) {
     state.mode = 'play';
     state.followRoute = false;
     state.soundOn = true; // Play never starts silent because of a hidden Studio sound preference
-    if (state.route.length) {
-      state.routeEnabled = true;
+    state.routeEnabled = !!(state.routeEnabled && state.route.length);
+    if (state.routeEnabled) {
       const stop = state.route[Math.min(state.routeIndex, state.route.length - 1)] || state.route[0];
       state.playGroup = stop.g; state.playPreset = stop.p;
     } else {
-      state.routeEnabled = false;
       state.playGroup = state.group; state.playPreset = state.preset;
     }
     state.outputs = state.rigLinked ? 'both' : 'sound';
@@ -2497,6 +2543,11 @@ function syncHostTransport(target) {
     return window.CavianStudio.setHostTransport(!!target);
   }
   return Promise.resolve();
+}
+function queueHostTrackJump(index, pass) {
+  if (window.CavianStudio && typeof window.CavianStudio.jumpTrack === 'function') {
+    window.CavianStudio.jumpTrack(index, pass || 0);
+  }
 }
 
 function togglePlayback() {
@@ -3377,14 +3428,15 @@ function executeActionNow(a, slot, fromBoundary) {
       const mode = p.mode || 'route';
       const wantRoute = mode === 'toggle' ? !state.routeEnabled : mode === 'route';
       if (wantRoute) {
-        if (!state.route.length) return { msg: `${a.name} — Route is empty; add parts first`, boundaryHandled: false };
+        if (!state.route.length) return { msg: `${a.name} — Track is empty; add parts first`, boundaryHandled: false };
         state.queuedAction = null;
         state.routeEnabled = true;
         state.routeIndex = 0;
         state.routePlayed = 0;
         state.cycleIndex = 0;
         routeSyncToCurrentStop();
-        return { msg: `${a.name} — playing Route from part 1`, boundaryHandled: handled };
+        queueHostTrackJump(0, 0);
+        return { msg: `${a.name} — playing Track from part 1`, boundaryHandled: handled };
       }
       state.queuedAction = null;
       state.routeEnabled = false;
@@ -3402,7 +3454,7 @@ function executeActionNow(a, slot, fromBoundary) {
 function onPatternCycleComplete() {
   state.cycleIndex++;
   let firedMsg = '';
-  // End-of-Pattern action queued from the Actions view: run it on the downbeat before Route advances.
+  // End-of-Pattern action queued from the Actions view: run it on the downbeat before the Track advances.
   if (state.queuedAction !== null && state.queuedAction !== undefined) {
     const slot = state.queuedAction;
     state.queuedAction = null;
@@ -3466,7 +3518,7 @@ function onPatternCycleComplete() {
   if (nextIdx >= state.route.length) {
     if (state.routeLoopAll) nextIdx = 0;
     else {
-      // Route finished with "Stop": halt transport and return to Loop Pattern on what the editor shows.
+      // Track finished with "Stop": halt transport and return to Loop Pattern on what the editor shows.
       state.routeEnabled = false;
       state.routeIndex = 0;
       state.routePlayed = 0;
@@ -3478,7 +3530,7 @@ function onPatternCycleComplete() {
       restartTimer();
       updateTransportUI();
       renderTab();
-      toast(firedMsg || `Route finished — stopped on B${state.group + 1}·P${state.preset + 1}`);
+      toast(firedMsg || `Track finished — stopped on B${state.group + 1}·P${state.preset + 1}`);
       return;
     }
   }
@@ -3726,11 +3778,11 @@ function openLaneLoopSheet(ch) {
   let routeNote = '';
   if (finite && curStop) {
     if (!inRoute) {
-      routeNote = `<p class="hint" style="margin-top:2px;color:var(--danger)">This Pattern isn't in the Route, so its Fill won't play. Add it in Route or switch to Loop Pattern.</p>`;
+      routeNote = `<p class="hint" style="margin-top:2px;color:var(--danger)">This Pattern isn't in the Track, so its Fill won't play. Add it in Track or switch to Loop Pattern.</p>`;
     } else if (curStop.g === state.group && curStop.p === state.preset && curStop.repeat < info.repeat) {
-      routeNote = `<p class="hint" style="margin-top:2px;color:var(--danger)">Heads-up: Route moves on after ×${curStop.repeat} passes, so this ×${info.repeat} phrase won't reach its Fill before the next stop. Raise the Route repeat (or lower the phrase) to hear the Fill.</p>`;
+      routeNote = `<p class="hint" style="margin-top:2px;color:var(--danger)">Heads-up: Track moves on after ×${curStop.repeat} passes, so this ×${info.repeat} phrase won't reach its Fill before the next stop. Raise the Track repeat (or lower the phrase) to hear the Fill.</p>`;
     } else if (curStop.g !== state.group || curStop.p !== state.preset) {
-      routeNote = `<p class="hint" style="margin-top:2px">Route is currently on B${curStop.g + 1}·P${curStop.p + 1}; this lane's phrase starts fresh when Route reaches B${state.group + 1}·P${state.preset + 1}.</p>`;
+      routeNote = `<p class="hint" style="margin-top:2px">Track is currently on B${curStop.g + 1}·P${curStop.p + 1}; this lane's phrase starts fresh when Track reaches B${state.group + 1}·P${state.preset + 1}.</p>`;
     }
   }
   const synth = voiceIsSynth(ch);
@@ -4376,7 +4428,7 @@ function doAction(action, el) {
       toast('Mock sounds off');
       break;
     case 'route-mode-on':
-      if (!state.route.length) { toast('Add a Pattern to the Route first'); break; }
+      if (!state.route.length) { toast('Add a Pattern to the Track first'); break; }
       if (state.followRoute) closeLaneSheetIfOpen();
       state.routeEnabled = true;
       state.routeIndex = 0;
@@ -4384,8 +4436,9 @@ function doAction(action, el) {
       state.cycleIndex = 0;
       state.queuedAction = null;
       routeSyncToCurrentStop();
+      queueHostTrackJump(0, 0);
       renderTab();
-      toast(`▶ Playing Route from part 1${state.followRoute ? ' · Lanes follows' : ''}`);
+      toast(`▶ Playing Track from part 1${state.followRoute ? ' · Lanes follows' : ''}`);
       break;
     case 'route-mode-off':
       state.routeEnabled = false;
@@ -4406,6 +4459,7 @@ function doAction(action, el) {
       state.queuedAction = null;
       const st = state.route[i];
       state.playGroup = st.g; state.playPreset = st.p;
+      queueHostTrackJump(i, 0);
       if (state.followRoute) {
         if (state.group !== st.g || state.preset !== st.p) closeLaneSheetIfOpen();
         state.group = st.g; state.preset = st.p;
@@ -4425,7 +4479,7 @@ function doAction(action, el) {
       state.followRoute = true;
       routeSyncToCurrentStop();
       renderTab();
-      toast('Follow on — Lanes follows the Route while you listen');
+      toast('Follow on — Lanes follows the Track while you listen');
       break;
     case 'follow-off':
       state.followRoute = false;
@@ -4475,7 +4529,7 @@ function doAction(action, el) {
       const first = addRoutePart(state.group, state.preset);
       state.tab = 'route';
       renderTab();
-      toast(`Route: Bank ${state.group + 1} · Pattern ${state.preset + 1}${first ? ' — Play Route on' : ' added'}`);
+      toast(`Track: Bank ${state.group + 1} · Pattern ${state.preset + 1} ×1${first ? ' — Play Track on' : ' added'}`);
       break;
     }
     case 'route-add-pick': {
@@ -4496,7 +4550,7 @@ function doAction(action, el) {
       state.queuedAction = null;
       state.playGroup = state.group; state.playPreset = state.preset; state.cycleIndex = 0;
       renderTab();
-      toast('Route cleared — Undo available');
+      toast('Track cleared — Undo available');
       break;
     case 'undo':
       doUndo();
@@ -4591,7 +4645,7 @@ function doAction(action, el) {
       renderTab();
       state.fillPage = 'fill';
       openLaneLoopSheet(ch);
-      toast(`CH${ch + 1}: phrase ×${ll.repeat} with Fill${bumped ? ` · Route part → ×${ll.repeat}` : ''}`);
+      toast(`CH${ch + 1}: phrase ×${ll.repeat} with Fill${bumped ? ` · Track part → ×${ll.repeat}` : ''}`);
       break;
     }
     case 'lane-rep-dec':
@@ -4602,7 +4656,7 @@ function doAction(action, el) {
       const bumped = action === 'lane-rep-inc' && fitRouteRepeatForPhrase(state.group, state.preset, ll.repeat) > 0;
       renderTab();
       openLaneLoopSheet(ch);
-      if (bumped) toast(`CH${ch + 1} phrase ×${ll.repeat} · Route part → ×${ll.repeat}`);
+      if (bumped) toast(`CH${ch + 1} phrase ×${ll.repeat} · Track part → ×${ll.repeat}`);
       break;
     }
     case 'lane-page-main':
@@ -6012,10 +6066,10 @@ function currentStyleInfo() {
   if (st.kind === 'break') {
     const pats = st.patterns.length;
     const drums = st.drummer ? ` · drums ${st.drummer}` : '';
-    return `<b>${escHtml(st.credit)}</b>${escHtml(drums)} · ${st.bpm} BPM · ${st.bars} bar${st.bars === 1 ? '' : 's'} on a 16-step grid = ${pats} half-bar Patterns chained ×1 in Route. ${escHtml(st.tagline)} Recreated for study — no recordings.`;
+    return `<b>${escHtml(st.credit)}</b>${escHtml(drums)} · ${st.bpm} BPM · ${st.bars} bar${st.bars === 1 ? '' : 's'} on a 16-step grid = ${pats} half-bar Patterns chained ×1 in Track. ${escHtml(st.tagline)} Recreated for study — no recordings.`;
   }
   const route = st.route.map(r => `B${r.g + 1}·P${r.p + 1} ×${r.repeat}`).join(' → ');
-  return `${escHtml(st.tagline)} · ${st.bpm} BPM · ${NOTE_NAMES[st.rootPc]} ${SCALES[st.scaleId].name} · Route: ${route}`;
+  return `${escHtml(st.tagline)} · ${st.bpm} BPM · ${NOTE_NAMES[st.rootPc]} ${SCALES[st.scaleId].name} · Track: ${route}`;
 }
 
 function loadStyle(id, fromUser = true) {
@@ -6049,7 +6103,7 @@ function loadStyle(id, fromUser = true) {
   state.actionDraft = null;
   state.rig = {};
   state.rigStaleAnnounced = null;
-  state.followRoute = true; // fresh starters follow the Route while you just listen; first edit pins
+  state.followRoute = true; // fresh starters follow the Track while you just listen; first edit pins
   setFxPreset(FX_DEFAULT);
   st.patterns.forEach((pat, pi) => {
     Object.entries(pat.lines).forEach(([lane, arr]) => { state.cave[0][pi][+lane] = [...arr]; });
@@ -6299,20 +6353,57 @@ function applyLiveState(live) {
     }
   }
 }
+function applyDeviceTrack(t) {
+  if (!t || typeof t !== 'object') return false;
+  let changed = false;
+  if (Array.isArray(t.parts)) {
+    const local = (state.route || []).map(r => ({ g: r.g, p: r.p, repeat: r.repeat }));
+    const remote = t.parts.map(r => ({ g: r.g | 0, p: r.p | 0, repeat: Math.max(1, Math.round(Number(r.repeat)) || 1) }));
+    if (JSON.stringify(local) !== JSON.stringify(remote)) { state.route = remote; changed = true; }
+  }
+  if (typeof t.enabled === 'boolean' && state.routeEnabled !== !!(t.enabled && state.route.length > 0)) {
+    state.routeEnabled = !!(t.enabled && state.route.length > 0); changed = true;
+  }
+  if (typeof t.loopAll === 'boolean' && state.routeLoopAll !== t.loopAll) { state.routeLoopAll = t.loopAll; changed = true; }
+  if (Number.isInteger(t.index) && state.route.length) {
+    const idx = Math.max(0, Math.min(state.route.length - 1, t.index));
+    if (idx !== state.routeIndex) { state.routeIndex = idx; changed = true; }
+  }
+  if (Number.isInteger(t.pass)) {
+    const pass = Math.max(0, t.pass);
+    if (pass !== state.routePlayed) { state.routePlayed = pass; changed = true; }
+  }
+  return changed;
+}
 async function hydrateFromDevice(status) {
-  const [live, patBuf, uiDoc] = await Promise.all([
+  const [live, patBuf, uiDoc, trackDoc] = await Promise.all([
     fetch('/api/host/state', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null),
     fetch('/api/host/pattern/live', { cache: 'no-store' }).then(r => r.ok ? r.arrayBuffer() : null).catch(() => null),
     fetch('/api/host/ui-state', { cache: 'no-store' }).then(async r => {
       if (!r.ok) return null;
       try { return await r.json(); } catch (e) { return null; }
-    }).catch(() => null)
+    }).catch(() => null),
+    fetch('/api/host/track', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null)
   ]);
   const decoded = patBuf ? decodeLivePatternBuffer(patBuf) : null;
   if (!decoded) return false;
   resetDeviceUiExtras();
   if (uiDoc) mergeUiStateDoc(uiDoc);
   applyDecodedPattern(decoded);
+  // The device Track is authoritative when it already has parts; if it is
+  // empty but the saved Studio UI state has a Track, keep the local Track so
+  // the first hosted sync migrates it onto the device.
+  const deviceTrack = trackDoc && trackDoc.track && typeof trackDoc.track === 'object' ? trackDoc.track : null;
+  if (deviceTrack) {
+    const hasParts = Array.isArray(deviceTrack.parts) && deviceTrack.parts.length > 0;
+    if (hasParts || deviceTrack.enabled || !state.route.length) {
+      applyDeviceTrack(deviceTrack);
+    }
+  }
+  state.hostLastTrackKey = null;
+  if (Array.isArray(state.route)) {
+    state.routeIndex = Math.max(0, Math.min(Math.max(0, state.route.length - 1), state.routeIndex || 0));
+  }
   if (live) applyLiveState(live);
   else if (status) {
     const seq = status.sequencer || {};
@@ -6470,6 +6561,40 @@ bootStudio().catch(function (e) {
     };
   }
 
+  function buildHostTrackPayload() {
+    var parts = (state.route || []).map(function (r) { return { g: r.g, p: r.p, repeat: r.repeat }; });
+    var len = parts.length;
+    var idx = len ? Math.max(0, Math.min(len - 1, Math.round(state.routeIndex || 0))) : 0;
+    var pass = Math.max(0, Math.round(state.routePlayed || 0));
+    return {
+      enabled: !!(state.routeEnabled && len),
+      loopAll: !!state.routeLoopAll,
+      index: idx,
+      pass: pass,
+      parts: parts
+    };
+  }
+  function trackConfigKey(payload) {
+    return JSON.stringify({ enabled: payload.enabled, loopAll: payload.loopAll, parts: payload.parts });
+  }
+  function jumpTrack(index, pass) {
+    if (!hostOnline() || !state.hostedAudio || !state.hostHydrated) return Promise.resolve(false);
+    return fetch('/api/host/track', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ index: index, pass: pass || 0 })
+    }).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (j) {
+        if (!r.ok || (j && j.ok === false)) throw new Error((j && j.error) || ('HTTP ' + r.status));
+        if (j && j.track) applyDeviceTrack(j.track);
+        return true;
+      });
+    }).catch(function (err) {
+      window.__cavianHostLastTrackError = String(err && err.message || err);
+      return false;
+    });
+  }
+
   var lastPatternBytes = null;
   function sameBytes(a, b) {
     if (a === b) return true;
@@ -6487,11 +6612,16 @@ bootStudio().catch(function (e) {
     var payload = buildHostSession();
     var key = JSON.stringify(payload);
     var sessionChanged = force || key !== state.hostLastSyncKey;
-    if (!sessionChanged && !patternChanged) return Promise.resolve(false);
+    var trackPayload = buildHostTrackPayload();
+    var trackKey = trackConfigKey(trackPayload);
+    var trackChanged = force || trackKey !== state.hostLastTrackKey;
+    if (!sessionChanged && !patternChanged && !trackChanged) return Promise.resolve(false);
     var prevKey = state.hostLastSyncKey;
     var prevBytes = lastPatternBytes;
+    var prevTrackKey = state.hostLastTrackKey;
     state.hostLastSyncKey = key;
     lastPatternBytes = patternBytes;
+    state.hostLastTrackKey = trackKey;
     var tasks = [];
     if (patternChanged || force) {
       tasks.push(fetch('/api/host/pattern/live', {
@@ -6512,12 +6642,31 @@ bootStudio().catch(function (e) {
         return status;
       }));
     }
+    if (trackChanged) {
+      tasks.push(fetch('/api/host/track', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(trackPayload)
+      }).then(function (r) {
+        return r.json().catch(function () { return {}; }).then(function (j) {
+          if (!r.ok || (j && j.ok === false)) throw new Error((j && j.error) || ('HTTP ' + r.status));
+          window.__cavianHostLastTrack = { at: Date.now(), payload: trackPayload, response: j };
+          if (j && j.track) applyDeviceTrack(j.track);
+          return j;
+        });
+      }).catch(function (err) {
+        // Older firmware has no /api/host/track; keep the rest of hosted sync working.
+        window.__cavianHostLastTrackError = String(err && err.message || err);
+        return null;
+      }));
+    }
     return Promise.all(tasks).then(function () {
       if (!state.playing) schedulePersistUiState();
       return true;
     }).catch(function (err) {
       state.hostLastSyncKey = prevKey;
       lastPatternBytes = prevBytes;
+      state.hostLastTrackKey = prevTrackKey;
       window.__cavianHostLastSyncError = String(err && err.message || err);
       return false;
     });
@@ -6560,6 +6709,7 @@ bootStudio().catch(function (e) {
     state.rigLinked = true;
     state.hostUserDisabled = false;
     state.hostLastSyncKey = '';
+    state.hostLastTrackKey = null;
     applyOutputAudio();
     restartTimer();
     syncNow(true);
@@ -6574,6 +6724,7 @@ bootStudio().catch(function (e) {
     state.rigLinked = false;
     if (user) state.hostUserDisabled = true;
     state.hostLastSyncKey = '';
+    state.hostLastTrackKey = null;
     if (hostOnline()) {
       window.CavianHost.post('/api/host/audio', { enabled: false, sound: false }).catch(function () {});
     }
@@ -6631,11 +6782,36 @@ bootStudio().catch(function (e) {
       restartTimer();
     }
     if (oldStep !== state.currentStep) updatePlayhead(oldStep, state.currentStep);
+    var trackPartChanged = false;
+    if (tick.track && typeof tick.track === 'object') {
+      var prevTrackIdx = state.routeIndex;
+      var prevTrackEnabled = state.routeEnabled;
+      if (applyDeviceTrack(tick.track)) {
+        trackPartChanged = prevTrackIdx !== state.routeIndex || prevTrackEnabled !== state.routeEnabled;
+      }
+    }
+    if (trackPartChanged && state.followRoute && state.routeEnabled && state.route.length) {
+      var curTrackPart = state.route[Math.min(state.routeIndex, state.route.length - 1)];
+      var sheetOpen = document.getElementById('sheetBackdrop') && document.getElementById('sheetBackdrop').classList.contains('open');
+      if (curTrackPart && !sheetOpen && (state.group !== curTrackPart.g || state.preset !== curTrackPart.p)) {
+        state.group = curTrackPart.g;
+        state.preset = curTrackPart.p;
+      }
+    }
     if (transportChanged && !state.playing && state.hostHydrated) schedulePersistUiState(250);
     updateTransportUI();
     updateOutputsLive();
     refreshLaneSheetLive();
-    if (state.mode === 'play' && typeof updatePlayPlayingPages === 'function') updatePlayPlayingPages();
+    if (state.mode === 'play') {
+      if (trackPartChanged) renderPlay();
+      else {
+        if (typeof updatePlayTrackDom === 'function') updatePlayTrackDom();
+        if (typeof updatePlayPlayingPages === 'function') updatePlayPlayingPages();
+      }
+    } else if (trackPartChanged) {
+      if (state.tab === 'route' || state.tab === 'actions') renderTab();
+      else updateContext();
+    }
   }
 
   function hostStatus(status) {
@@ -6669,7 +6845,22 @@ bootStudio().catch(function (e) {
       window.__cavianAutoLinkAttempted = true;
       enableHosted(true);
     } else if (state.hostedAudio) {
-      renderOutputsDeck();
+      var statusChanged = false;
+      if (status && status.track && typeof status.track === 'object') {
+        statusChanged = applyDeviceTrack(status.track);
+        if (status.active && Number.isInteger(status.active.group) && Number.isInteger(status.active.preset)) {
+          var sg = Math.max(0, Math.min(7, status.active.group));
+          var sp = Math.max(0, Math.min(7, status.active.preset));
+          if (state.playGroup !== sg || state.playPreset !== sp) {
+            state.playGroup = sg; state.playPreset = sp; statusChanged = true;
+          }
+        }
+      }
+      if (statusChanged) {
+        if (state.mode === 'play') renderPlay(); else renderTab();
+      } else {
+        renderOutputsDeck();
+      }
     }
   }
 
@@ -6679,6 +6870,7 @@ bootStudio().catch(function (e) {
     syncNow: syncNow,
     scheduleSync: scheduleSync,
     setHostTransport: setHostTransport,
+    jumpTrack: jumpTrack,
     applyHostTick: applyHostTick,
     hostStatus: hostStatus,
     uiClockInfo: function () {
