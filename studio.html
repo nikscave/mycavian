@@ -508,6 +508,10 @@ button:focus-visible { outline: 2px dashed #fff; outline-offset: 2px; }
 .bank-actions .wide { grid-column: 1 / -1; height: 36px; font-size: 11px; }
 .play-track-bar { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; margin: 0 2px 6px; }
 .play-track-bar .seg button:disabled { opacity: .35; cursor: default; }
+.play-follow-btn { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 32px; flex: none; padding: 0; border-radius: 6px; border: 1px solid var(--line); background: var(--well); color: var(--muted); cursor: pointer; touch-action: manipulation; }
+.play-follow-btn svg { width: 16px; height: 16px; }
+.play-follow-btn:hover { color: var(--text); border-color: var(--line-strong); }
+.play-follow-btn.active { color: var(--accent); border-color: var(--accent-border); background: var(--accent-soft); }
 .play-track-status { font-family: 'IBM Plex Mono', monospace; font-size: 10px; font-weight: 500; letter-spacing: .02em; color: var(--muted); }
 .play-track-status b { color: var(--accent); font-weight: 600; }
 .track-device-note { font-family: 'IBM Plex Mono', monospace; font-size: 8.5px; font-weight: 500; letter-spacing: .03em; color: var(--accent); margin: -4px 0 8px; }
@@ -1262,7 +1266,8 @@ function uiIcon(name) {
     afro: `<svg ${A}><path d="M4 20 12 4l8 16M8 6l8 12M16 6 8 18"/></svg>`,
     techno: `<svg ${A}><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M7 13h2V8h2v5h2V6h2v9h2"/></svg>`,
     future: `<svg ${A}><circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none"/><ellipse cx="12" cy="12" rx="10" ry="4.5" transform="rotate(-28 12 12)"/><ellipse cx="12" cy="12" rx="10" ry="4.5" transform="rotate(28 12 12)"/></svg>`,
-    fresh: `<svg ${A}><rect x="3" y="3" width="18" height="18" rx="2" stroke-dasharray="3 3"/><path d="M12 8v8M8 12h8"/></svg>`
+    fresh: `<svg ${A}><rect x="3" y="3" width="18" height="18" rx="2" stroke-dasharray="3 3"/><path d="M12 8v8M8 12h8"/></svg>`,
+    follow: `<svg ${A}><path d="M2 12s4-6.5 10-6.5S22 12 22 12s-4 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.6" fill="currentColor" stroke="none"/></svg>`
   };
   return map[name] || '';
 }
@@ -2351,6 +2356,7 @@ function playTrackBarHtml() {
       <button class="${info.trackOn ? '' : 'active'}" data-action="route-mode-off" aria-pressed="${!info.trackOn}">Loop Pattern</button>
       <button class="${info.trackOn ? 'active' : ''}" data-action="route-mode-on" aria-pressed="${info.trackOn}" ${info.len ? '' : 'disabled'}>Track</button>
     </div>
+    <button class="play-follow-btn ${state.followRoute ? 'active' : ''}" data-action="toggle-follow-route" aria-pressed="${state.followRoute}" aria-label="${state.followRoute ? 'Following the playing pattern — tap to pin the view' : 'Follow the playing pattern'}" title="${state.followRoute ? 'Following playing pattern' : 'Follow playing pattern'}">${uiIcon('follow')}</button>
     <span class="play-track-status">${info.status}</span>
   </div>`;
 }
@@ -2361,7 +2367,7 @@ function updatePlayTrackDom() {
   const key = [
     info.trackOn ? 1 : 0, info.len, info.idx, info.part ? info.part.g : -1,
     info.part ? info.part.p : -1, info.pass, info.part ? info.part.repeat : 0,
-    state.playing ? 1 : 0, isHostedAudio() ? 1 : 0
+    state.playing ? 1 : 0, isHostedAudio() ? 1 : 0, state.followRoute ? 1 : 0
   ].join('|');
   if (bar.__trackKey === key) return;
   bar.__trackKey = key;
@@ -2373,6 +2379,13 @@ function updatePlayTrackDom() {
     btns[1].classList.toggle('active', info.trackOn);
     btns[1].setAttribute('aria-pressed', String(info.trackOn));
     btns[1].disabled = !info.len;
+  }
+  const follow = bar.querySelector('.play-follow-btn');
+  if (follow) {
+    follow.classList.toggle('active', !!state.followRoute);
+    follow.setAttribute('aria-pressed', String(!!state.followRoute));
+    follow.setAttribute('aria-label', state.followRoute ? 'Following the playing pattern — tap to pin the view' : 'Follow the playing pattern');
+    follow.title = state.followRoute ? 'Following playing pattern' : 'Follow playing pattern';
   }
 }
 
@@ -2610,12 +2623,13 @@ function setMode(mode) {
     state._studioSoundOn = state.soundOn;
     state._studioRouteEnabled = state.routeEnabled;
     state.mode = 'play';
-    state.followRoute = false;
+    state.followRoute = true;
     state.soundOn = true; // Play never starts silent because of a hidden Studio sound preference
     state.routeEnabled = !!(state.routeEnabled && state.route.length);
     if (state.routeEnabled) {
       const stop = state.route[Math.min(state.routeIndex, state.route.length - 1)] || state.route[0];
       state.playGroup = stop.g; state.playPreset = stop.p;
+      state.group = stop.g; state.preset = stop.p;
     } else {
       state.playGroup = state.group; state.playPreset = state.preset;
     }
@@ -2675,7 +2689,7 @@ function loadPlayPack(id, opts = {}) {
   state.currentStep = 0; state.cycleIndex = 0; state.noteEditStep = 0;
   state.queuedAction = null; state.actionDraft = null;
   state.rig = {}; state.rigStaleAnnounced = null;
-  state.followRoute = false;
+  state.followRoute = true;
   state.fillPage = 'main';
   pack.patterns.forEach((pat, pi) => {
     Object.entries(pat.lines || {}).forEach(([lane, arr]) => { state.cave[0][pi][+lane] = [...arr]; });
@@ -3970,6 +3984,11 @@ function onPatternCycleComplete() {
       state.playGroup = pn.g;
       state.playPreset = pn.p;
     }
+    if (state.followRoute && (state.group !== state.playGroup || state.preset !== state.playPreset)) {
+      state.group = state.playGroup;
+      state.preset = state.playPreset;
+      updatePlayGridDom();
+    }
     updatePlayTrackDom();
     updatePlayPlayingPages();
     return;
@@ -4966,6 +4985,21 @@ function doAction(action, el) {
       renderTab();
       toast(`Editing the playing Pattern — B${state.group + 1} · P${state.preset + 1}`);
       break;
+    case 'toggle-follow-route': {
+      state.followRoute = !state.followRoute;
+      if (state.followRoute) routeSyncToCurrentStop();
+      if (state.mode === 'play') {
+        updatePlayGridDom();
+        updatePlayTrackDom();
+        updatePlayPlayingPages();
+      } else {
+        if (state.followRoute && state.tab === 'sequence') refreshVisibleLaneLines();
+        if (state.tab === 'route') updateTrackTabProgress();
+        updateContext();
+      }
+      toast(state.followRoute ? 'Following the playing pattern' : 'Editing pinned — Follow off');
+      break;
+    }
     case 'follow-on':
       state.followRoute = true;
       routeSyncToCurrentStop();
@@ -5616,6 +5650,7 @@ function toggleGridDragCell(cell) {
   const ch = +cell.dataset.ch;
   const s = +cell.dataset.step;
   if (!Number.isInteger(ch) || !Number.isInteger(s) || ch < 0 || ch > 7 || s < 0 || s > 7) return;
+  if (pinEditing()) toast(editingPinToast());
   const arr = state.cave[state.group][state.preset][ch];
   arr[s] = arr[s] === 0 ? 1 : (arr[s] === 1 ? 9 : 0);
   state.channel = ch;
