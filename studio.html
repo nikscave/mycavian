@@ -397,7 +397,7 @@ button:focus-visible { outline: 2px dashed #fff; outline-offset: 2px; }
 .seq-wrap { --pad-h: clamp(36px, 10.2vw, 46px); }
 .seq-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 9px 2px 10px; flex-wrap: wrap; }
 .seq-head .hint { margin: 0; font-family: 'IBM Plex Mono', monospace; font-size: 9px; letter-spacing: .04em; text-transform: uppercase; color: var(--dim); }
-.ruler, .lane { display: grid; grid-template-columns: 38px 26px repeat(8, minmax(0, 1fr)); gap: 3px; align-items: center; }
+.ruler, .lane { display: grid; grid-template-columns: 46px 26px repeat(8, minmax(0, 1fr)); gap: 3px; align-items: center; }
 .ruler { margin-bottom: 4px; }
 .ruler-num { text-align: center; font-family: 'IBM Plex Mono', monospace; font-size: 10px; font-weight: 500; color: var(--muted); font-variant-numeric: tabular-nums; padding-bottom: 2px; }
 .ruler-num.active { color: var(--accent); font-weight: 600; text-shadow: 0 0 10px var(--accent-border); }
@@ -410,8 +410,8 @@ button:focus-visible { outline: 2px dashed #fff; outline-offset: 2px; }
 .lane.muted .step-cell, .play-lane.muted .play-pad { opacity: .62; filter: grayscale(.65); background-image: repeating-linear-gradient(135deg, transparent 0 4px, rgba(0, 0, 0, .22) 4px 6px); }
 .lane-head { height: var(--pad-h); border-radius: 6px; border: 1px solid transparent; background: transparent; color: var(--text); cursor: pointer; padding: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; line-height: 1.05; }
 .lane-head:hover { background: var(--surface-2); }
-.lane-head .lh-name { font-family: 'IBM Plex Mono', monospace; font-size: 10px; font-weight: 600; letter-spacing: .01em; color: var(--muted); }
-.lane-head .lh-loop { font-family: 'IBM Plex Mono', monospace; font-size: 8.5px; font-weight: 500; color: var(--dim); font-variant-numeric: tabular-nums; }
+.lane-head .lh-name { font-family: 'IBM Plex Mono', monospace; font-size: 12px; font-weight: 700; letter-spacing: .01em; color: var(--text); }
+.lane-head .lh-loop { font-family: 'IBM Plex Mono', monospace; font-size: 10px; font-weight: 500; color: var(--muted); font-variant-numeric: tabular-nums; }
 .lane.selected .lane-head .lh-name { color: var(--accent); }
 .lane.selected .lane-head .lh-loop { color: var(--muted); }
 .lane-head .lh-loop.finite { color: var(--text); font-weight: 600; background: var(--surface-2); border-radius: 3px; padding: 0 3px; line-height: 1.3; }
@@ -768,7 +768,7 @@ button:focus-visible { outline: 2px dashed #fff; outline-offset: 2px; }
 .play-nowbar span:first-child { font-family: 'IBM Plex Mono', monospace; font-size: 8.5px; letter-spacing: .04em; text-transform: uppercase; color: var(--accent); }
 .play-nowbar span:last-child { color: var(--text); font-weight: 700; white-space: nowrap; }
 .play-grid-wrap { --play-pad-h: clamp(40px, 11.4vw, 52px); }
-.play-ruler, .play-lane { display: grid; grid-template-columns: 46px 24px repeat(8, minmax(0, 1fr)); gap: 3px; align-items: center; }
+.play-ruler, .play-lane { display: grid; grid-template-columns: 54px 26px repeat(8, minmax(0, 1fr)); gap: 3px; align-items: center; }
 .play-ruler { margin-bottom: 5px; }
 .play-ruler .ruler-num { font-size: 10px; padding: 0; }
 .play-lanes { display: flex; flex-direction: column; gap: 4px; }
@@ -776,8 +776,8 @@ button:focus-visible { outline: 2px dashed #fff; outline-offset: 2px; }
 .play-lane.selected { box-shadow: inset 2px 0 0 var(--accent); }
 .play-lane-head { height: var(--play-pad-h); border: 1px solid transparent; border-radius: 7px; background: transparent; color: var(--text); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding: 0 1px; cursor: pointer; min-width: 0; }
 .play-lane-head:hover { background: var(--surface-2); }
-.play-lane-head .pl-name { max-width: 100%; font-family: 'Barlow Condensed', sans-serif; font-size: 10.5px; font-weight: 700; line-height: 1.02; letter-spacing: .03em; text-transform: uppercase; color: var(--text); text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.play-lane-head .pl-type { width: 14px; height: 2px; border-radius: 1px; background: var(--dim); opacity: .6; }
+.play-lane-head .pl-name { max-width: 100%; font-family: 'Barlow Condensed', sans-serif; font-size: 12.5px; font-weight: 700; line-height: 1.05; letter-spacing: .025em; text-transform: uppercase; color: var(--text); text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.play-lane-head .pl-type { width: 16px; height: 2px; border-radius: 1px; background: var(--dim); opacity: .8; }
 .play-lane.synth .pl-type { background: var(--gate); opacity: .85; }
 .play-lane.selected .play-lane-head .pl-name { color: var(--accent); }
 .play-lane .mute-btn { height: var(--play-pad-h); width: 100%; min-width: 24px; }
@@ -843,24 +843,26 @@ button:focus-visible { outline: 2px dashed #fff; outline-offset: 2px; }
 
 /* P0 usability: thumb-friendly pads, overlay mute, scroll-safe grid */
 @media (max-width: 560px) {
-  .play-body { padding-left: calc(6px + env(safe-area-inset-left)); padding-right: calc(6px + env(safe-area-inset-right)); }
+  .play-body { padding-left: calc(5px + env(safe-area-inset-left)); padding-right: calc(5px + env(safe-area-inset-right)); }
   .play-grid-wrap { --play-pad-h: clamp(40px, 12vw, 52px); }
-  .play-ruler, .play-lane { grid-template-columns: 36px repeat(8, minmax(0, 1fr)); gap: 2px; }
+  .play-ruler, .play-lane { grid-template-columns: 44px repeat(8, minmax(0, 1fr)); gap: 2px; }
   .play-ruler > span:nth-child(2) { display: none; }
   .play-lane { position: relative; }
   .play-lane .mute-btn { position: absolute; left: 1px; bottom: 1px; width: 24px; height: 24px; min-width: 24px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); z-index: 3; }
   .play-lane .mute-btn svg { width: 12px; height: 12px; }
   .play-lane-head { padding: 2px 1px 10px; }
-  .play-lane-head .pl-name { font-size: 9.5px; }
-  .view { padding-left: calc(8px + env(safe-area-inset-left)); padding-right: calc(8px + env(safe-area-inset-right)); }
-  .ruler, .lane { grid-template-columns: 34px repeat(8, minmax(0, 1fr)); gap: 2px; }
+  .play-lane-head .pl-name { font-size: 11.5px; letter-spacing: .01em; }
+  .play-lane-head .pl-type { width: 12px; }
+  .play-lane-head { padding: 2px 0 9px; }
+  .view { padding-left: calc(6px + env(safe-area-inset-left)); padding-right: calc(6px + env(safe-area-inset-right)); }
+  .ruler, .lane { grid-template-columns: 42px repeat(8, minmax(0, 1fr)); gap: 2px; }
   .ruler > span:nth-child(2) { display: none; }
   .lane { position: relative; }
   .lane .mute-btn { position: absolute; left: 1px; bottom: 2px; width: 24px; height: 24px; min-width: 24px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); z-index: 3; }
   .lane .mute-btn svg { width: 13px; height: 13px; }
   .lane-head { padding: 2px 0 10px; }
-  .lane-head .lh-name { font-size: 9px; }
-  .lane-head .lh-loop { font-size: 7.5px; }
+  .lane-head .lh-name { font-size: 11.5px; }
+  .lane-head .lh-loop { font-size: 9px; }
   .seq-wrap { --pad-h: clamp(38px, 11.5vw, 48px); }
   .out-btn { gap: 4px; padding: 2px 2px; }
   .out-btn .out-ic { width: 20px; }
@@ -881,7 +883,7 @@ button:focus-visible { outline: 2px dashed #fff; outline-offset: 2px; }
   .sound-filter { padding: 0 8px; }
   .bpm-val { min-width: 30px; font-size: 12.5px; }
   .icon-btn { width: 36px; }
-  .ruler, .lane { grid-template-columns: 32px repeat(8, minmax(0, 1fr)); gap: 2px; }
+  .ruler, .lane { grid-template-columns: 38px repeat(8, minmax(0, 1fr)); gap: 2px; }
   .lane-head .lh-name { font-size: 9px; }
   .lane-head .lh-loop { font-size: 8px; }
   .mute-btn svg { width: 13px; height: 13px; }
@@ -911,7 +913,7 @@ button:focus-visible { outline: 2px dashed #fff; outline-offset: 2px; }
   .play-top .transport { padding: 0 10px; }
   .mode-btn { padding: 0 8px; font-size: 9px; }
   .play-grid-wrap { --play-pad-h: clamp(38px, 11.8vw, 44px); }
-  .play-ruler, .play-lane { grid-template-columns: 34px repeat(8, minmax(0, 1fr)); gap: 2px; }
+  .play-ruler, .play-lane { grid-template-columns: 40px repeat(8, minmax(0, 1fr)); gap: 2px; }
   .play-lane-head .pl-name { font-size: 10px; white-space: normal; overflow-wrap: normal; text-overflow: clip; }
   .play-legend.pinned .legend { display: none; }
   .play-footer { padding-top: 6px; padding-bottom: calc(8px + env(safe-area-inset-bottom)); }
@@ -3605,7 +3607,7 @@ function triggerStepSounds() {
   if (!state.playing || !audioCtx) return;
   const stepMs = 60000 / clampBpm(state.bpm) / 4;
   const stepSec = stepMs / 1000;
-  const lead = 0.06; // schedule-ahead window; hides UI/frame jitter and negative swing
+  const lead = 0.045; // schedule-ahead window; hides frame jitter and negative swing
   if (!audioGrid.active || Math.abs(stepSec - audioGrid.stepSec) > 1e-6) {
     audioGrid.active = true;
     audioGrid.stepSec = stepSec;
@@ -3613,9 +3615,10 @@ function triggerStepSounds() {
   }
   let base = audioGrid.nextTime;
   audioGrid.nextTime = base + stepSec;
-  if (base < audioCtx.currentTime + 0.002) {
-    // A long main-thread stall (background tab / heavy render) put the grid
-    // in the past: re-anchor cleanly instead of bunching missed notes.
+  if (base < audioCtx.currentTime - stepSec) {
+    // Background tab / long stall: re-anchor once. A small frame-boundary
+    // latency deliberately keeps the existing grid spacing (no 60 ms gap
+    // that made Track changes feel like a drag).
     base = audioCtx.currentTime + lead;
     audioGrid.nextTime = base + stepSec;
   }
@@ -3966,6 +3969,7 @@ function onPatternCycleComplete() {
       state.playGroup = pn.g;
       state.playPreset = pn.p;
     }
+    updatePlayTrackDom();
     updatePlayPlayingPages();
     return;
   }
@@ -3982,7 +3986,10 @@ function onPatternCycleComplete() {
   const stop = state.route[state.routeIndex];
   state.routePlayed++;
   if (state.routePlayed < stop.repeat) {
-    if (firedMsg || state.tab === 'route' || state.tab === 'actions') renderTab();
+    // Pass progress only: patch the visible progress, never rebuild the grid
+    // right before the next step's audio is scheduled.
+    if (state.tab === 'route') updateTrackTabProgress();
+    else if (state.tab === 'actions') renderTab();
     else if (state.tab === 'sequence') refreshVisibleLaneLines();
     if (firedMsg) toast(firedMsg);
     return;
@@ -4014,12 +4021,19 @@ function onPatternCycleComplete() {
   const playChanged = next.g !== state.playGroup || next.p !== state.playPreset;
   state.playGroup = next.g;
   state.playPreset = next.p;
+  const prevEditG = state.group, prevEditP = state.preset;
   if (state.followRoute) {
     if (state.group !== next.g || state.preset !== next.p) closeLaneSheetIfOpen();
     state.group = next.g;
     state.preset = next.p;
   }
-  renderTab();
+  const editChanged = prevEditG !== state.group || prevEditP !== state.preset;
+  if (state.tab === 'route') updateTrackTabProgress();
+  else if (state.tab === 'actions') renderTab();
+  else {
+    if (editChanged && state.tab === 'sequence') refreshVisibleLaneLines();
+    updateContext();
+  }
   if (firedMsg) toast(firedMsg);
   else if (playChanged) toast(`▶ Playing ${routePartFull(next.g, next.p)}${state.followRoute ? ' · Lanes follows' : ''}`);
 }
