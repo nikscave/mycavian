@@ -20,7 +20,7 @@
 <td width="70%" valign="top">
   <img src="assets/studio-demo.png" width="320" alt="Cavian Studio web UI screenshot — 8x8 lane grid and synth controls">
   <br>
-  <sub><b>Cavian Studio</b> — drag-paint 8×8 grid, 8 lane voices, swing, loops, Track builder, the bundled **Iron Bells** drum-forward factory techno demo and synth controls. Try it <a href="https://nikscave.github.io/mycavian/studio.html">live in your browser</a>.</sub>
+  <sub><b>Cavian Studio</b> — drag-paint 8×8 grid, 8 lane voices, swing, loops, Track builder, the bundled **Iron Bells** drum-forward factory techno demo, the **Aurora Circuit** future/ambient starter and synth controls. Try it <a href="https://nikscave.github.io/mycavian/studio.html">live in your browser</a>.</sub>
 </td>
 </tr>
 </table>
@@ -46,7 +46,7 @@
 </table>
 
 - **Timing:** dedicated core-1 sequencer with a hardware wake timer; 20–600 BPM, 10 ms trigger pulses, gates hold for the step, 2 ms master clock pulse.
-- **Audio:** PCM5102A I²S DAC at 44.1 kHz / 16-bit, 8 hosted synth lanes across two stereo buses, 35 voice types plus custom one-shot WAV samples.
+- **Audio:** PCM5102A I²S DAC at 44.1 kHz / 16-bit, 8 hosted synth lanes across two stereo buses, 45 voice types plus custom one-shot WAV samples.
 - **Patterns:** 8 banks × 8 patterns stored on LittleFS, device-authoritative live state, named device snapshots and autosave on stop.
 - **Control:** Wi-Fi station/hotspot with mDNS and failsafe AP, HTTP + WebSocket host API, USB-C programming with CH340C auto-reset.
 
@@ -67,7 +67,7 @@ Cavian LaneShift is also a **full native 24 HP VCV Rack module** under the **You
 [![Cavian LaneShift 24 HP VCV Rack module preview](assets/vcv-module-preview.png)](https://nikscave.github.io/Cavian-LaneShift/)
 
 - **Dense 24 HP panel:** 8×8 drag-paint grid, lane gutter with mute, status display and dual output patch bay. LaneShift hardware L3 styling — Barlow Condensed labels, IBM Plex Mono telemetry, two-bar mark, connected pill labels, twin-trace braid, custom dark knobs, illuminated Run button, dark screws and color-coded metal jack nuts (clock in coral, reset in yellow, clock out cyan, reset out green, gates amber, OUT 1 lime, OUT 2 blue). The legacy Group/Preset knobs are replaced by a **BANK · PATTERN** matrix selector.
-- **Editable sounds on the panel:** per-lane **VOICE** menu (35 voices across Drums, Synth & Keys, FX and Custom), **MUTE**, **AUDITION**, and an 8-step vertical **NOTE** pitch strip.
+- **Editable sounds on the panel:** per-lane **VOICE** menu (45 voices across Drums, Synth & Keys, FX and Custom Sample), **MUTE**, **AUDITION**, and an 8-step vertical **NOTE** pitch strip.
 - **OUT 1 / OUT 2 sends:** every lane has independent SEND 1 / SEND 2 levels (default split CH1–4 → OUT 1, CH5–8 → OUT 2) with live output meters.
 - **Interactive preview:** <https://nikscave.github.io/Cavian-LaneShift/>
 - **Source and builds:** <https://github.com/nikscave/Cavian-LaneShift>

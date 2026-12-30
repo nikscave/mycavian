@@ -1171,10 +1171,20 @@ const VOICES = [
   { id: 'riser', name: 'Riser', group: 'FX' },
   { id: 'impact', name: 'Impact', group: 'FX' },
   { id: 'downlift', name: 'Downlifter', group: 'FX' },
+  { id: 'hypersaw', name: 'Hyper Saw', group: 'Synth' },
+  { id: 'neonpluck', name: 'Neon Pluck', group: 'Synth' },
+  { id: 'glassbell', name: 'Glass Bell', group: 'Synth' },
+  { id: 'oracle', name: 'Oracle Pad', group: 'Synth' },
+  { id: 'reactorbass', name: 'Reactor Bass', group: 'Synth' },
+  { id: 'prismpad', name: 'Prism Pad', group: 'Synth' },
+  { id: 'halochoir', name: 'Halo Choir', group: 'Synth' },
+  { id: 'shimmer', name: 'Shimmer', group: 'Synth' },
+  { id: 'airwash', name: 'Air Wash', group: 'FX' },
+  { id: 'ionzap', name: 'Ion Zap', group: 'FX' },
   { id: 'sample', name: 'Custom Sample', group: 'Custom' }
 ];
 const VOICE_BY_ID = Object.fromEntries(VOICES.map(v => [v.id, v]));
-const VOICE_SHORT = { kick: 'Kick', snare: 'Snare', ghost: 'Ghost', clap: 'Clap', rim: 'Rim', chat: 'Hat', ohat: 'Open Hat', crash: 'Crash', shaker: 'Shaker', tamb: 'Tamb', ride: 'Ride', hibell: 'Hi Bell', lobell: 'Lo Bell', tom: 'Tom', bongolo: 'Lo Bongo', bongohi: 'Hi Bongo', cowbell: 'Bell', zap: 'Zap', sub: 'Sub', acid: 'Acid', reese: 'Reese', pluck: 'Pluck', piano: 'Piano', pianochord: 'Piano Ch', epiano: 'EPiano', epianochord: 'EP Ch', organ: 'Organ', strings: 'Strings', brass: 'Brass', choir: 'Choir', lead: 'Lead', chord: 'Chord', riser: 'Riser', impact: 'Impact', downlift: 'Downlift', sample: 'Sample' };
+const VOICE_SHORT = { kick: 'Kick', snare: 'Snare', ghost: 'Ghost', clap: 'Clap', rim: 'Rim', chat: 'Hat', ohat: 'Open Hat', crash: 'Crash', shaker: 'Shaker', tamb: 'Tamb', ride: 'Ride', hibell: 'Hi Bell', lobell: 'Lo Bell', tom: 'Tom', bongolo: 'Lo Bongo', bongohi: 'Hi Bongo', cowbell: 'Bell', zap: 'Zap', sub: 'Sub', acid: 'Acid', reese: 'Reese', pluck: 'Pluck', piano: 'Piano', pianochord: 'Piano Ch', epiano: 'EPiano', epianochord: 'EP Ch', organ: 'Organ', strings: 'Strings', brass: 'Brass', choir: 'Choir', lead: 'Lead', chord: 'Chord', riser: 'Riser', impact: 'Impact', downlift: 'Downlift', hypersaw: 'Hyper Saw', neonpluck: 'Neon Pluck', glassbell: 'Glass Bell', oracle: 'Oracle', reactorbass: 'Reactor', prismpad: 'Prism Pad', halochoir: 'Halo Choir', shimmer: 'Shimmer', airwash: 'Air Wash', ionzap: 'Ion Zap', sample: 'Sample' };
 
 const SCALES = {
   minor: { name: 'Minor', steps: [0, 2, 3, 5, 7, 8, 10] },
@@ -1211,7 +1221,7 @@ function applyState(snap) {
   }
   closeSheet();
   renderTab();
-  restartTimer();
+  restartTimer(state.playing);
 }
 function pushUndo(label, where) {
   state.undo = { label, where, snap: captureState() };
@@ -2628,7 +2638,7 @@ function loadPlayPack(id, opts = {}) {
   applyOutputAudio();
   if (state.playing) ensureAudio();
   renderTab();
-  restartTimer();
+  restartTimer(state.playing);
   if (auto) syncHostTransport(true);
   else if (wasPlaying) syncHostTransport(false);
   if (opts.fromUser) toast(auto ? `▶ ${pack.name} · ${pack.bpm} BPM` : (pack.patterns.length ? `${pack.name} loaded` : `${pack.name} · tap pads to start`));
@@ -2703,7 +2713,7 @@ function togglePlayback() {
   // browser reload/tab close can't accidentally pause the ESP32.
   syncHostTransport(state.playing);
   updateTransportUI();
-  restartTimer();
+  restartTimer(state.playing);
   refreshLaneSheetLive();
   renderTab();
   updatePlayPlayingPages();
@@ -2732,6 +2742,10 @@ let audioCtx = null, masterGain = null, noiseBuffer = null;
 let drumBus = null, bassBus = null, musicBus = null, fxBus = null;
 let revSend = null, dlySend = null, dlyNode = null;
 let currentBus = null;
+// Local Web Audio step grid (AudioContext time): notes are scheduled on an
+// exact grid rather than "currentTime + fixed lookahead" from a jittery UI
+// timer, so offline/browser playback stays rhythmically locked.
+var audioGrid = { active: false, nextTime: 0, stepSec: 0 };
 const FX_DEFAULT = { rev: 0.16, dly: 0.08, pump: 0 };
 let fxPreset = { ...FX_DEFAULT };
 
@@ -2924,7 +2938,7 @@ function playVoiceById(ctx, t, id, gate, note, origin) {
   const vmeta = VOICE_BY_ID[id];
   const group = vmeta ? vmeta.group : 'Drums';
   const prevBus = currentBus;
-  currentBus = (id === 'sub' || id === 'acid' || id === 'reese') ? (bassBus || masterGain)
+  currentBus = (id === 'sub' || id === 'acid' || id === 'reese' || id === 'reactorbass') ? (bassBus || masterGain)
     : (group === 'FX' || id === 'crash') ? (fxBus || masterGain)
     : (group === 'Synth') ? (musicBus || masterGain)
     : (drumBus || masterGain);
@@ -3255,6 +3269,210 @@ function playVoiceById(ctx, t, id, gate, note, origin) {
       });
       break;
     }
+    /* ---- futuristic / ambient pack ---- */
+    case 'hypersaw': {
+      const f = midiToFreq(note);
+      const dur = gate ? 0.62 : 0.36;
+      const out = ctx.createGain(); out.gain.value = 0.78; out.connect(fxDest());
+      const filt = ctx.createBiquadFilter(); filt.type = 'lowpass'; filt.Q.value = 1.1;
+      filt.frequency.setValueAtTime(gate ? 3800 : 2600, t);
+      filt.frequency.exponentialRampToValueAtTime(720, t + dur);
+      const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 190;
+      const env = ctx.createGain();
+      env.gain.setValueAtTime(0.0001, t);
+      env.gain.exponentialRampToValueAtTime(0.34, t + 0.008);
+      env.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      [-9, 0, 9].forEach((d, i) => {
+        const o = ctx.createOscillator(); o.type = 'sawtooth';
+        o.frequency.value = f; o.detune.value = d;
+        const g = ctx.createGain(); g.gain.value = i === 1 ? 0.36 : 0.28;
+        o.connect(g); g.connect(filt); o.start(t); o.stop(t + dur + 0.05);
+      });
+      filt.connect(hp); hp.connect(env); env.connect(out);
+      break;
+    }
+    case 'neonpluck': {
+      const f = midiToFreq(note);
+      const dur = gate ? 0.42 : 0.24;
+      const out = ctx.createGain(); out.gain.value = 0.85; out.connect(fxDest());
+      const filt = ctx.createBiquadFilter(); filt.type = 'lowpass'; filt.Q.value = 4.5;
+      filt.frequency.setValueAtTime(4200, t);
+      filt.frequency.exponentialRampToValueAtTime(560, t + dur);
+      const env = ctx.createGain();
+      env.gain.setValueAtTime(0.0001, t);
+      env.gain.exponentialRampToValueAtTime(0.36, t + 0.003);
+      env.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      [[f, 'sawtooth', 0.34], [f * 2, 'square', 0.10], [f * 0.5, 'triangle', 0.14]].forEach(([fr, type, amp]) => {
+        const o = ctx.createOscillator(); o.type = type; o.frequency.value = fr;
+        const g = ctx.createGain(); g.gain.value = amp;
+        o.connect(g); g.connect(filt); o.start(t); o.stop(t + dur + 0.04);
+      });
+      filt.connect(env); env.connect(out);
+      noiseBurst(ctx, t, 0.012, 0.08, 'highpass', 5200, 0.8, 0.001);
+      break;
+    }
+    case 'glassbell': {
+      const f = midiToFreq(note);
+      const dur = gate ? 1.5 : 0.85;
+      const out = ctx.createGain(); out.gain.value = 0.9; out.connect(fxDest());
+      [[1, 0.24, 1], [2.76, 0.13, 0.78], [5.4, 0.075, 0.55], [8.93, 0.035, 0.36]].forEach(([m, amp, dm]) => {
+        const o = ctx.createOscillator(); o.type = 'sine';
+        o.frequency.value = f * m;
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(amp, t + 0.003);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + dur * dm);
+        o.connect(g); g.connect(out); o.start(t); o.stop(t + dur * dm + 0.08);
+      });
+      noiseBurst(ctx, t, 0.018, 0.06, 'highpass', 7800, 0.8, 0.001);
+      break;
+    }
+    case 'oracle': {
+      const dur = gate ? 1.6 : 1.0;
+      const out = ctx.createGain(); out.gain.value = 0.9; out.connect(fxDest());
+      const filt = ctx.createBiquadFilter(); filt.type = 'lowpass'; filt.Q.value = 3.2;
+      filt.frequency.setValueAtTime(920, t);
+      const lfo = ctx.createOscillator(); lfo.type = 'sine'; lfo.frequency.value = 0.35;
+      const lg = ctx.createGain(); lg.gain.value = 620;
+      lfo.connect(lg); lg.connect(filt.frequency); lfo.start(t); lfo.stop(t + dur + 0.1);
+      const env = ctx.createGain();
+      env.gain.setValueAtTime(0.0001, t);
+      env.gain.linearRampToValueAtTime(0.32, t + 0.09);
+      env.gain.setValueAtTime(0.32, t + dur * 0.58);
+      env.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      [1, 1.2599, 1.4983].forEach((m, i) => {
+        const o = ctx.createOscillator(); o.type = i === 0 ? 'sawtooth' : (i === 1 ? 'triangle' : 'sine');
+        o.frequency.value = midiToFreq(note) * m; o.detune.value = i === 0 ? -5 : 6;
+        const g = ctx.createGain(); g.gain.value = i === 0 ? 0.22 : 0.16;
+        o.connect(g); g.connect(filt); o.start(t); o.stop(t + dur + 0.08);
+      });
+      filt.connect(env); env.connect(out);
+      break;
+    }
+    case 'reactorbass': {
+      const f = midiToFreq(note);
+      const dur = gate ? 0.55 : 0.30;
+      const out = ctx.createGain(); out.gain.value = 0.9; out.connect(fxDest());
+      const filt = ctx.createBiquadFilter(); filt.type = 'lowpass'; filt.Q.value = 6.5;
+      filt.frequency.setValueAtTime(1500, t);
+      filt.frequency.exponentialRampToValueAtTime(160, t + dur);
+      const env = ctx.createGain();
+      env.gain.setValueAtTime(0.0001, t);
+      env.gain.exponentialRampToValueAtTime(0.42, t + 0.005);
+      env.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      [[f * 0.5, 'sawtooth', 0.16, 0], [f, 'sawtooth', 0.24, -7], [f, 'sawtooth', 0.20, 7], [f * 0.5, 'sine', 0.22, 0]].forEach(([fr, type, amp, det]) => {
+        const o = ctx.createOscillator(); o.type = type; o.frequency.value = fr; o.detune.value = det;
+        const g = ctx.createGain(); g.gain.value = amp;
+        o.connect(g); g.connect(filt); o.start(t); o.stop(t + dur + 0.05);
+      });
+      filt.connect(env); env.connect(out);
+      break;
+    }
+    case 'prismpad': {
+      const dur = gate ? 1.9 : 1.15;
+      const out = ctx.createGain(); out.gain.value = 0.85; out.connect(fxDest());
+      const filt = ctx.createBiquadFilter(); filt.type = 'lowpass'; filt.Q.value = 1.2;
+      filt.frequency.setValueAtTime(1500, t);
+      filt.frequency.exponentialRampToValueAtTime(480, t + dur);
+      const env = ctx.createGain();
+      env.gain.setValueAtTime(0.0001, t);
+      env.gain.linearRampToValueAtTime(0.30, t + 0.12);
+      env.gain.setValueAtTime(0.30, t + dur * 0.62);
+      env.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      [[1, 'triangle', 0.22], [1.25, 'sawtooth', 0.16], [1.5, 'sine', 0.18]].forEach(([m, type, amp], i) => {
+        const o = ctx.createOscillator(); o.type = type;
+        o.frequency.value = midiToFreq(note) * m; o.detune.value = i === 0 ? -4 : 5;
+        const g = ctx.createGain(); g.gain.value = amp;
+        o.connect(g); g.connect(filt); o.start(t); o.stop(t + dur + 0.1);
+      });
+      filt.connect(env); env.connect(out);
+      break;
+    }
+    case 'halochoir': {
+      const dur = gate ? 1.7 : 1.05;
+      const out = ctx.createGain(); out.gain.value = 0.9; out.connect(fxDest());
+      const filt = ctx.createBiquadFilter(); filt.type = 'lowpass'; filt.Q.value = 0.8; filt.frequency.value = 1900;
+      const env = ctx.createGain();
+      env.gain.setValueAtTime(0.0001, t);
+      env.gain.linearRampToValueAtTime(0.28, t + 0.11);
+      env.gain.setValueAtTime(0.28, t + dur * 0.58);
+      env.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      const trem = ctx.createOscillator(); trem.type = 'sine'; trem.frequency.value = 0.74;
+      const tg = ctx.createGain(); tg.gain.value = 0.035;
+      trem.connect(tg); tg.connect(env.gain); trem.start(t); trem.stop(t + dur + 0.1);
+      [[1, 'triangle', 0.20, -8], [1.006, 'sine', 0.24, 8], [1.5, 'sawtooth', 0.08, 0]].forEach(([m, type, amp, det]) => {
+        const o = ctx.createOscillator(); o.type = type;
+        o.frequency.value = midiToFreq(note) * m; o.detune.value = det;
+        const g = ctx.createGain(); g.gain.value = amp;
+        o.connect(g); g.connect(filt); o.start(t); o.stop(t + dur + 0.1);
+      });
+      filt.connect(env); env.connect(out);
+      break;
+    }
+    case 'shimmer': {
+      const dur = gate ? 1.9 : 1.2;
+      const out = ctx.createGain(); out.gain.value = 0.9; out.connect(fxDest());
+      const filt = ctx.createBiquadFilter(); filt.type = 'lowpass'; filt.Q.value = 1.8;
+      filt.frequency.setValueAtTime(5200, t);
+      filt.frequency.exponentialRampToValueAtTime(900, t + dur);
+      const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 300;
+      const env = ctx.createGain();
+      env.gain.setValueAtTime(0.0001, t);
+      env.gain.linearRampToValueAtTime(0.26, t + 0.14);
+      env.gain.setValueAtTime(0.26, t + dur * 0.58);
+      env.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      const trem = ctx.createOscillator(); trem.type = 'sine'; trem.frequency.value = 0.55;
+      const tg = ctx.createGain(); tg.gain.value = 0.035;
+      trem.connect(tg); tg.connect(env.gain); trem.start(t); trem.stop(t + dur + 0.1);
+      [[1, 'sawtooth', 0.18], [2, 'triangle', 0.16], [3, 'sine', 0.09]].forEach(([m, type, amp], i) => {
+        const o = ctx.createOscillator(); o.type = type;
+        o.frequency.value = midiToFreq(note) * m; o.detune.value = i === 1 ? 7 : (i === 2 ? -6 : 0);
+        const g = ctx.createGain(); g.gain.value = amp;
+        o.connect(g); g.connect(filt); o.start(t); o.stop(t + dur + 0.1);
+      });
+      const src = ctx.createBufferSource(); src.buffer = noiseBuffer; src.loop = true;
+      const nf = ctx.createBiquadFilter(); nf.type = 'bandpass'; nf.frequency.value = 4600; nf.Q.value = 1.1;
+      const ng = ctx.createGain(); ng.gain.value = 0.08;
+      src.connect(nf); nf.connect(ng); ng.connect(filt); src.start(t); src.stop(t + dur + 0.1);
+      filt.connect(hp); hp.connect(env); env.connect(out);
+      break;
+    }
+    case 'airwash': {
+      const dur = gate ? 1.6 : 1.0;
+      const out = ctx.createGain(); out.gain.value = 0.9; out.connect(fxDest());
+      const src = ctx.createBufferSource(); src.buffer = noiseBuffer; src.loop = true;
+      const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 1.25;
+      bp.frequency.setValueAtTime(340, t);
+      bp.frequency.exponentialRampToValueAtTime(5400, t + dur * 0.7);
+      const env = ctx.createGain();
+      env.gain.setValueAtTime(0.0001, t);
+      env.gain.linearRampToValueAtTime(0.30, t + 0.15);
+      env.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      src.connect(bp); bp.connect(env); env.connect(out); src.start(t, Math.random() * 0.3); src.stop(t + dur + 0.08);
+      break;
+    }
+    case 'ionzap': {
+      const dur = gate ? 0.30 : 0.16;
+      const out = ctx.createGain(); out.gain.value = 0.9; out.connect(fxDest());
+      const filt = ctx.createBiquadFilter(); filt.type = 'lowpass'; filt.Q.value = 5.5;
+      filt.frequency.setValueAtTime(4200, t);
+      filt.frequency.exponentialRampToValueAtTime(650, t + dur);
+      const env = ctx.createGain();
+      env.gain.setValueAtTime(0.0001, t);
+      env.gain.exponentialRampToValueAtTime(0.34, t + 0.002);
+      env.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      const o = ctx.createOscillator(); o.type = 'sawtooth';
+      o.frequency.setValueAtTime(1750, t);
+      o.frequency.exponentialRampToValueAtTime(180, t + Math.min(0.14, dur));
+      const g = ctx.createGain(); g.gain.value = 0.34;
+      o.connect(g); g.connect(filt); o.start(t); o.stop(t + dur + 0.04);
+      const sub = ctx.createOscillator(); sub.type = 'sine'; sub.frequency.value = 180;
+      const sg = ctx.createGain(); sg.gain.value = 0.18;
+      sub.connect(sg); sg.connect(filt); sub.start(t); sub.stop(t + dur + 0.04);
+      filt.connect(env); env.connect(out);
+      noiseBurst(ctx, t, 0.014, 0.10, 'highpass', 6000, 0.8, 0.001);
+      break;
+    }
     case 'crash': {
       const dur = gate ? 1.6 : 1.0;
       noiseBurst(ctx, t, dur, 0.42, 'highpass', 5200, 0.6, 0.004);
@@ -3311,10 +3529,24 @@ function playVoiceById(ctx, t, id, gate, note, origin) {
 
 function triggerStepSounds() {
   if (isHostedAudio()) return;
-  if (!state.playing || !state.soundOn || !audioCtx || !soundActive()) return;
-  const stepMs = 60000 / state.bpm / 4;
-  const lookahead = 0.05; // seconds: lets negative swing fire "early" relative to the grid
+  if (!state.playing || !audioCtx) return;
+  const stepMs = 60000 / clampBpm(state.bpm) / 4;
   const stepSec = stepMs / 1000;
+  const lead = 0.06; // schedule-ahead window; hides UI/frame jitter and negative swing
+  if (!audioGrid.active || Math.abs(stepSec - audioGrid.stepSec) > 1e-6) {
+    audioGrid.active = true;
+    audioGrid.stepSec = stepSec;
+    audioGrid.nextTime = audioCtx.currentTime + lead;
+  }
+  let base = audioGrid.nextTime;
+  audioGrid.nextTime = base + stepSec;
+  if (base < audioCtx.currentTime + 0.002) {
+    // A long main-thread stall (background tab / heavy render) put the grid
+    // in the past: re-anchor cleanly instead of bunching missed notes.
+    base = audioCtx.currentTime + lead;
+    audioGrid.nextTime = base + stepSec;
+  }
+  if (!state.soundOn || !soundActive()) return;
   const pg = state.playGroup, pp = state.playPreset;
   for (let c = 0; c < 8; c++) {
     if (state.muted[c]) continue;
@@ -3323,7 +3555,7 @@ function triggerStepSounds() {
     if (v !== 1 && v !== 9) continue;
     const sw = state.swing[pg][pp][c][state.currentStep] || 0;
     const offset = (sw / 100) * stepSec; // ±50% swing = ±half a step
-    const when = audioCtx.currentTime + lookahead + offset;
+    const when = Math.max(audioCtx.currentTime + 0.002, base + offset);
     playVoice(c, v === 9, state.notes[pg][pp][c][state.currentStep], when);
   }
 }
@@ -3390,11 +3622,12 @@ function uiClockOnFrame() {
   if (now - uiClock.nextEdgePerf > uiClock.stepMs) uiClock.nextEdgePerf = now + uiClock.stepMs;
   scheduleUiTimer();
 }
-function restartTimer() {
+function restartTimer(fireCurrent) {
   clearUiTimer();
   updateFxDelay();
   uiClock.active = false;
   uiClock.gen++;
+  audioGrid.active = false;
   if (!state.playing) return;
   const now = performance.now();
   uiClock.active = true;
@@ -3402,6 +3635,9 @@ function restartTimer() {
   uiClock.anchorPerf = now;
   uiClock.nextEdgePerf = now + uiClock.stepMs;
   scheduleUiTimer();
+  // Starting local Web Audio playback must include the current step (usually
+  // the downbeat); advancing only at nextEdgePerf used to skip step 0.
+  if (fireCurrent && !isHostedAudio()) triggerStepSounds();
 }
 function applyUiClockTouchpoint(hostStep) {
   if (typeof hostStep !== 'number' || !isFinite(hostStep)) return;
@@ -3569,7 +3805,7 @@ function executeActionNow(a, slot, fromBoundary) {
         state.queuedAction = null;
       }
       syncHostTransport(state.playing);
-      restartTimer();
+      restartTimer(state.playing);
       updateTransportUI();
       return { msg: `${a.name} — ${target ? 'playing' : 'stopped'}`, boundaryHandled: target === false && handled };
     }
@@ -5655,10 +5891,11 @@ const PLAY_SOUND_GROUPS = [
   { cat: 'piano', title: 'Piano breaks & DAW kits', blurb: 'Original piano-led breaks and DAW-style kits: piano house, rave piano, deep Rhodes, disco strings, lo-fi keys and a dusty piano break — built with the new Piano, EPiano, Strings, Brass, Choir and FX voices.' },
   { cat: 'grooves', title: 'Genre grooves', blurb: 'Four genre templates from the sheet plus the club grooves, all built out into full-band eight-lane mixes.' },
   { cat: 'afro', title: 'Afro-Cuban rhythms', blurb: 'Clave, rumba, bossa, soukous, gahu and shiko from the sheet, set over sub, chords, plucks and acid.' },
+  { cat: 'future', title: 'Future & ambient', blurb: 'Original futuristic pad/lead/bass voices and long-tail ambient washes — Hyper Saw, Neon Pluck, Glass Bell, Oracle Pad, Reactor Bass, Prism Pad, Halo Choir, Shimmer, Air Wash and Ion Zap — with an Aurora Circuit starter track.' },
   { cat: 'fresh', title: 'Start fresh', blurb: '' }
 ];
 const PLAY_SOUND_FILTERS = [
-  { id: 'all', label: 'All' }, { id: 'demo', label: 'Demo' }, { id: 'breaks', label: 'Breaks' }, { id: 'piano', label: 'Piano' }, { id: 'grooves', label: 'Grooves' }, { id: 'afro', label: 'Afro-Cuban' }, { id: 'fresh', label: 'Blank' }
+  { id: 'all', label: 'All' }, { id: 'demo', label: 'Demo' }, { id: 'breaks', label: 'Breaks' }, { id: 'piano', label: 'Piano' }, { id: 'grooves', label: 'Grooves' }, { id: 'afro', label: 'Afro-Cuban' }, { id: 'future', label: 'Future' }, { id: 'fresh', label: 'Blank' }
 ];
 
 const STATIC_FACTORY_DEMO = {"id":"play-iron-bells","cat":"demo","kicker":"Factory demo · original drum-forward techno","name":"Iron Bells","credit":"Original A-minor peak-time / hardgroove techno — 8 patterns, 48-part Track, 130 BPM, 2:11 loop. Six drum lanes + acid + chord.","desc":"Drum-forward original techno built around the kick: 4/4 lockstep with tom bounce and a 3-step rim cycle, a rolling-pickup groove with syncopated open hats, a drop with kick+clap stutter and offbeat F/G stabs, and a tom/clap-roll fill + kickless pad/arpeggio break. Swung 16th hats, three-kick patterns across the kit, stereo bus.","bpm":130,"rootPc":9,"scaleId":"minor","voices":["kick","clap","rim","chat","ohat","tom","acid","chord"],"patterns":[{"lines":[[1,0,0,0,1,0,0,0],[0,0,0,0,0,0,0,0],[0,0,0,1,0,0,1,0],[1,1,1,1,1,1,1,1],[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0],[0,0,1,0,0,0,1,0],[0,0,0,0,0,0,0,0]],"notes":{"0":["A2","A2","A2","A2","A2","A2","A2","A2"],"1":["A2","A2","A2","A2","A2","A2","A2","A2"],"2":["A2","A2","A2","A2","A2","A2","A2","A2"],"3":["A2","A2","A2","A2","A2","A2","A2","A2"],"4":["A2","A2","A2","A2","A2","A2","A2","A2"],"5":["A1","A1","A1","A1","A1","A1","C2","G1"],"6":["E3","E3","A2","E3","E3","E3","A2","A3"],"7":["A2","A2","A2","A2","A2","A2","A2","A2"]}},{"lines":[[1,0,0,0,1,0,0,0],[0,0,0,0,9,0,0,0],[1,0,0,1,0,0,1,0],[1,1,1,1,1,1,1,1],[0,0,1,0,0,0,1,0],[0,1,0,0,0,1,0,0],[0,0,1,0,0,0,1,0],[0,0,0,0,0,0,0,0]],"notes":{"0":["A2","A2","A2","A2","A2","A2","A2","A2"],"1":["A2","A2","A2","A2","A2","A2","A2","A2"],"2":["A2","A2","A2","A2","A2","A2","A2","A2"],"3":["A2","A2","A2","A2","A2","A2","A2","A2"],"4":["A2","A2","A2","A2","A2","A2","A2","A2"],"5":["A1","A1","A1","A1","A1","C2","G1","A1"],"6":["E3","E3","A2","E3","E3","E3","A2","C4"],"7":["A2","A2","A2","A2","A2","A2","A2","A2"]}},{"lines":[[1,0,0,1,1,0,0,0],[0,0,0,0,9,0,0,0],[0,1,0,0,1,0,0,1],[1,1,1,1,1,1,1,1],[0,0,1,0,0,0,1,0],[0,1,0,0,0,1,0,0],[0,0,1,0,0,0,1,0],[0,0,0,0,0,0,0,0]],"notes":{"0":["A2","A2","A2","A2","A2","A2","A2","A2"],"1":["A2","A2","A2","A2","A2","A2","A2","A2"],"2":["A2","A2","A2","A2","A2","A2","A2","A2"],"3":["A2","A2","A2","A2","A2","A2","A2","A2"],"4":["A2","A2","A2","A2","A2","A2","A2","A2"],"5":["A2","A2","A2","A2","A2","A2","A2","A2"],"6":["A2","A2","C3","A2","A2","A2","A2","A2"],"7":["A2","A2","A2","A2","A2","A2","A2","A2"]}},{"lines":[[1,0,0,1,1,0,0,1],[0,0,0,0,9,0,0,1],[1,0,0,1,0,0,1,0],[1,1,1,1,1,1,1,1],[0,0,1,0,0,1,0,0],[0,1,0,0,0,1,0,0],[0,0,1,0,0,1,1,0],[0,0,0,0,0,0,1,0]],"notes":{"0":["A2","A2","A2","A2","A2","A2","A2","A2"],"1":["A2","A2","A2","A2","A2","A2","A2","A2"],"2":["A2","A2","A2","A2","A2","A2","A2","A2"],"3":["A2","A2","A2","A2","A2","A2","A2","A2"],"4":["A2","A2","A2","A2","A2","A2","A2","A2"],"5":["A2","A2","A2","A2","A2","A2","A2","A2"],"6":["A2","A2","A2","A2","A2","C3","D3","A2"],"7":["A2","A2","A2","A2","A2","A2","F3","A2"]}},{"lines":[[1,0,0,1,1,0,0,1],[0,0,0,0,9,0,0,1],[0,1,0,0,1,0,0,1],[1,1,1,1,1,1,1,1],[0,0,1,0,0,1,0,0],[0,1,0,0,0,1,0,0],[0,0,1,0,0,1,1,0],[0,0,0,0,0,0,1,0]],"notes":{"0":["A2","A2","A2","A2","A2","A2","A2","A2"],"1":["A2","A2","A2","A2","A2","A2","A2","A2"],"2":["A2","A2","A2","A2","A2","A2","A2","A2"],"3":["A2","A2","A2","A2","A2","A2","A2","A2"],"4":["A2","A2","A2","A2","A2","A2","A2","A2"],"5":["A2","A2","A2","A2","A2","A2","A2","A2"],"6":["A2","A2","A2","A2","A2","E3","D3","A2"],"7":["A2","A2","A2","A2","A2","A2","G3","A2"]}},{"lines":[[1,0,0,0,1,0,1,1],[0,0,0,0,9,0,1,1],[0,1,0,0,1,0,0,1],[1,1,1,1,1,1,1,1],[0,0,1,0,0,1,0,0],[0,1,0,0,0,1,0,0],[0,0,1,1,0,1,9,0],[0,0,1,0,0,0,1,0]],"notes":{"0":["A2","A2","A2","A2","A2","A2","A2","A2"],"1":["A2","A2","A2","A2","A2","A2","A2","A2"],"2":["A2","A2","A2","A2","A2","A2","A2","A2"],"3":["A2","A2","A2","A2","A2","A2","A2","A2"],"4":["A2","A2","A2","A2","A2","A2","A2","A2"],"5":["A2","A2","A2","A2","A2","A2","A2","A2"],"6":["A2","A2","A2","C3","A2","A2","E3","A2"],"7":["A2","A2","F3","A2","A2","A2","G3","A2"]}},{"lines":[[1,0,0,0,1,0,0,0],[0,0,0,0,1,1,1,1],[1,0,0,1,0,0,1,0],[1,1,1,1,1,1,1,1],[0,0,1,0,0,0,1,0],[0,1,1,1,1,1,1,1],[9,0,0,0,9,0,0,1],[0,0,0,0,0,0,0,0]],"notes":{"0":["A2","A2","A2","A2","A2","A2","A2","A2"],"1":["A2","A2","A2","A2","A2","A2","A2","A2"],"2":["A2","A2","A2","A2","A2","A2","A2","A2"],"3":["A2","A2","A2","A2","A2","A2","A2","A2"],"4":["A2","A2","A2","A2","A2","A2","A2","A2"],"5":["A2","A2","A2","A2","A2","A2","A2","A2"],"6":["A2","A2","A2","A2","A2","A2","A2","E3"],"7":["A2","A2","A2","A2","A2","A2","A2","A2"]}},{"lines":[[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0],[1,0,0,1,0,0,1,0],[0,0,1,0,0,0,1,0],[0,0,0,0,0,0,0,0],[9,0,0,0,9,0,0,0],[9,1,1,1,9,1,1,1],[9,0,0,0,9,0,0,0]],"notes":{"0":["A2","A2","A2","A2","A2","A2","A2","A2"],"1":["A2","A2","A2","A2","A2","A2","A2","A2"],"2":["A2","A2","A2","A2","A2","A2","A2","A2"],"3":["A2","A2","A2","A2","A2","A2","A2","A2"],"4":["A2","A2","A2","A2","A2","A2","A2","A2"],"5":["A2","A2","A2","A2","A2","A2","A2","A2"],"6":["A2","C3","F3","A3","B2","D3","G3","B3"],"7":["F3","A2","A2","A2","G3","A2","A2","A2"]}}],"swing":[[[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0],[0,20,0,20,0,20,0,20],[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0],[0,0,10,0,0,0,10,0],[0,0,0,0,0,0,0,0]],[[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0],[0,20,0,20,0,20,0,20],[0,0,10,0,0,0,10,0],[0,10,0,0,0,10,0,0],[0,0,10,0,0,0,10,0],[0,0,0,0,0,0,0,0]],[[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0],[0,20,0,20,0,20,0,20],[0,0,10,0,0,0,10,0],[0,10,0,0,0,10,0,0],[0,0,10,0,0,0,10,0],[0,0,0,0,0,0,0,0]],[[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,10],[0,0,0,0,0,0,0,0],[0,25,0,25,0,25,0,25],[0,0,10,0,0,15,0,0],[0,10,0,0,0,10,0,0],[0,0,10,0,0,10,15,0],[0,0,0,0,0,0,10,0]],[[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,10],[0,0,0,0,0,0,0,0],[0,25,0,25,0,25,0,25],[0,0,10,0,0,15,0,0],[0,10,0,0,0,10,0,0],[0,0,10,0,0,10,15,0],[0,0,0,0,0,0,10,0]],[[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,10,15],[0,0,0,0,0,0,0,0],[0,25,0,25,0,25,0,25],[0,0,10,0,0,15,0,0],[0,10,0,0,0,10,0,0],[0,0,10,10,0,10,15,0],[0,0,10,0,0,0,15,0]],[[0,0,0,0,0,0,0,0],[0,0,0,0,0,15,0,15],[0,0,0,0,0,0,0,0],[0,25,0,25,0,25,0,25],[0,0,15,0,0,0,15,0],[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0]],[[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0],[0,0,15,0,0,0,15,0],[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0],[0,10,0,10,0,10,0,10],[0,0,0,0,0,0,0,0]]],"muted":[false,false,false,false,false,false,false,false],"actions":[{"name":"Drums Only","type":"mute-scene","when":"tap","params":{"mask":[0,0,0,0,0,0,1,1]}},{"name":"Full Mix","type":"unmute-all","when":"tap","params":{}},{"name":"Play / Stop","type":"transport","when":"tap","params":{"mode":"toggle"}},{"name":"Next Pattern","type":"pattern-next","when":"tap","params":{"skipEmpty":true}},{"name":"Load B1·P2","type":"pattern-load","when":"boundary","params":{"g":0,"p":1}},{"name":"Play Track","type":"route-mode","when":"tap","params":{"mode":"route"}},null,null],"route":[{"g":0,"p":0,"repeat":4},{"g":0,"p":1,"repeat":2},{"g":0,"p":2,"repeat":2},{"g":0,"p":1,"repeat":2},{"g":0,"p":2,"repeat":2},{"g":0,"p":1,"repeat":2},{"g":0,"p":2,"repeat":2},{"g":0,"p":1,"repeat":2},{"g":0,"p":2,"repeat":2},{"g":0,"p":1,"repeat":2},{"g":0,"p":2,"repeat":2},{"g":0,"p":1,"repeat":2},{"g":0,"p":2,"repeat":2},{"g":0,"p":3,"repeat":4},{"g":0,"p":4,"repeat":4},{"g":0,"p":3,"repeat":4},{"g":0,"p":4,"repeat":4},{"g":0,"p":3,"repeat":4},{"g":0,"p":4,"repeat":4},{"g":0,"p":3,"repeat":4},{"g":0,"p":4,"repeat":4},{"g":0,"p":7,"repeat":8},{"g":0,"p":6,"repeat":4},{"g":0,"p":5,"repeat":7},{"g":0,"p":6,"repeat":1},{"g":0,"p":5,"repeat":7},{"g":0,"p":6,"repeat":1},{"g":0,"p":5,"repeat":7},{"g":0,"p":6,"repeat":1},{"g":0,"p":5,"repeat":7},{"g":0,"p":6,"repeat":1},{"g":0,"p":7,"repeat":4},{"g":0,"p":6,"repeat":2},{"g":0,"p":5,"repeat":7},{"g":0,"p":6,"repeat":1},{"g":0,"p":5,"repeat":7},{"g":0,"p":6,"repeat":1},{"g":0,"p":5,"repeat":1},{"g":0,"p":6,"repeat":1},{"g":0,"p":5,"repeat":1},{"g":0,"p":6,"repeat":1},{"g":0,"p":5,"repeat":1},{"g":0,"p":6,"repeat":1},{"g":0,"p":5,"repeat":1},{"g":0,"p":6,"repeat":1},{"g":0,"p":1,"repeat":2},{"g":0,"p":2,"repeat":2},{"g":0,"p":0,"repeat":4}],"routeLoopAll":true,"outputs":"both","bus":"stereo","fx":{"rev":0.14,"dly":0.06,"pump":0.18},"pages":[{"g":0,"p":0,"label":"P1"},{"g":0,"p":1,"label":"P2"},{"g":0,"p":2,"label":"P3"},{"g":0,"p":3,"label":"P4"},{"g":0,"p":4,"label":"P5"},{"g":0,"p":5,"label":"P6"},{"g":0,"p":6,"label":"P7"},{"g":0,"p":7,"label":"P8"}],"meta":"2:11 track · 8 patterns · 48 parts · A minor · 6 drum lanes"};
@@ -5684,7 +5921,7 @@ const PLAY_PACKS = (() => {
   const packs = [];
   const breakBase = id => BREAK_STYLES.find(x => x.id === 'break-' + id);
   const styleBase = id => STYLES.find(x => x.id === id);
-  const SYNTH_VOICES = new Set(['sub', 'acid', 'reese', 'pluck', 'piano', 'pianochord', 'epiano', 'epianochord', 'organ', 'strings', 'brass', 'choir', 'lead', 'chord']);
+  const SYNTH_VOICES = new Set(['sub', 'acid', 'reese', 'pluck', 'piano', 'pianochord', 'epiano', 'epianochord', 'organ', 'strings', 'brass', 'choir', 'lead', 'chord', 'hypersaw', 'neonpluck', 'glassbell', 'oracle', 'reactorbass', 'prismpad', 'halochoir', 'shimmer']);
 
   function sheetPack(spec) {
     const src = spec.src ? PLAY_SRC[spec.src] : null;
@@ -6235,6 +6472,106 @@ const PLAY_PACKS = (() => {
       L('shaker', { line: '.x.x.x.x.x.x.x.x' }),
     ]
   });
+  // Future / ambient starter — showcases the futuristic + long-tail voices.
+  packs.push({
+    id: 'play-aurora', cat: 'future',
+    kicker: 'Future / ambient starter · original',
+    name: 'Aurora Circuit',
+    credit: 'Original A-minor future-groove starter with Reactor Bass, Hyper Saw, Glass Bell, Prism Pad, Halo Choir, Shimmer and Air-style ambience.',
+    desc: 'Four patterns in a short Track: pulsing Reactor Bass, Hyper Saw stabs, Glass Bell sparkles, Prism Pad and Halo Choir beds, Shimmer tails and a stripped-back breakdown. Try Neon Pluck, Oracle Pad, Air Wash and Ion Zap in the voice picker too.',
+    bpm: 124, rootPc: 9, scaleId: 'minor',
+    voices: ['kick', 'chat', 'reactorbass', 'hypersaw', 'glassbell', 'prismpad', 'halochoir', 'shimmer'],
+    patterns: [
+      {
+        lines: [
+          [1,0,0,0,1,0,0,0],
+          [0,0,1,0,0,0,1,0],
+          [1,0,0,1,0,0,1,0],
+          [0,0,1,0,0,0,1,0],
+          [0,0,0,0,1,0,0,0],
+          [9,0,0,0,0,0,0,0],
+          [0,0,0,0,9,0,0,0],
+          [0,0,0,0,0,1,0,0]
+        ],
+        notes: {
+          2: ['A1','A1','C2','A1','E2','A1','C2','G1'],
+          3: ['A3','A3','C4','A3','E4','A3','G3','C4'],
+          4: ['E5','E5','A5','E5','E5','E5','E5','E5'],
+          5: ['A2','A2','A2','A2','A2','A2','A2','A2'],
+          6: ['E3','E3','E3','E3','E3','E3','E3','E3'],
+          7: ['A4','A4','E5','A4','E5','E5','A4','A4']
+        }
+      },
+      {
+        lines: [
+          [1,0,0,0,1,0,0,1],
+          [0,1,0,1,0,1,0,1],
+          [1,0,1,0,0,1,0,1],
+          [1,0,0,1,0,0,1,0],
+          [0,0,1,0,0,0,0,1],
+          [0,0,0,0,9,0,0,0],
+          [9,0,0,0,0,0,0,0],
+          [0,0,0,0,0,0,1,0]
+        ],
+        notes: {
+          2: ['A1','A1','C2','A1','E2','G1','C2','A1'],
+          3: ['A3','A3','C4','E4','A3','A3','G3','A3'],
+          4: ['E5','E5','A5','E5','E5','E5','E5','C6'],
+          5: ['F2','F2','F2','F2','F2','F2','F2','F2'],
+          6: ['C3','C3','C3','C3','C3','C3','C3','C3'],
+          7: ['A4','A4','E5','A4','E5','E5','E5','A4']
+        }
+      },
+      {
+        lines: [
+          [0,0,0,0,0,0,0,0],
+          [0,0,1,0,0,0,1,0],
+          [0,0,0,0,1,0,0,0],
+          [0,0,0,1,0,0,0,1],
+          [1,0,0,0,0,0,1,0],
+          [9,0,0,0,0,0,0,0],
+          [0,0,0,0,9,0,0,0],
+          [0,0,1,0,0,0,0,1]
+        ],
+        notes: {
+          2: ['A1','A1','A1','A1','E2','A1','A1','A1'],
+          3: ['A3','A3','A3','C4','A3','A3','E4','A3'],
+          4: ['A4','A4','E5','A4','C6','A4','E5','A4'],
+          5: ['A2','A2','A2','A2','A2','A2','A2','A2'],
+          6: ['E3','E3','E3','E3','E3','E3','E3','E3'],
+          7: ['E5','E5','A4','E5','A4','E5','E5','A4']
+        }
+      },
+      {
+        lines: [
+          [1,0,0,0,1,0,0,0],
+          [0,1,0,1,0,1,0,1],
+          [1,0,0,1,0,0,1,1],
+          [1,0,1,0,0,1,0,1],
+          [0,0,0,0,1,0,1,0],
+          [9,0,0,0,0,0,0,0],
+          [0,0,0,0,9,0,0,0],
+          [0,0,0,1,0,0,0,1]
+        ],
+        notes: {
+          2: ['A1','A1','C2','A1','E2','A1','C2','G1'],
+          3: ['A3','A3','C4','E4','A4','E4','C4','E4'],
+          4: ['E5','E5','A5','E5','E5','E5','A5','E5'],
+          5: ['A2','A2','A2','A2','A2','A2','A2','A2'],
+          6: ['E3','E3','E3','E3','E3','E3','E3','E3'],
+          7: ['A4','A4','E5','A4','E5','A4','A4','E5']
+        }
+      }
+    ],
+    route: [{ g: 0, p: 0, repeat: 2 }, { g: 0, p: 1, repeat: 2 }, { g: 0, p: 2, repeat: 1 }, { g: 0, p: 3, repeat: 2 }],
+    routeLoopAll: true,
+    muted: [false, false, false, false, false, false, false, false],
+    outputs: 'both', bus: 'stereo',
+    fx: { rev: 0.34, dly: 0.18, pump: 0.12 },
+    pages: pagesFor(4, 'letters'),
+    meta: '4 patterns · 4-part Track · future pads + groove',
+    baseStyleId: null
+  });
   // Factory demo — original full-length track bundled with every install.
   packs.push(STATIC_FACTORY_DEMO);
   return packs;
@@ -6311,7 +6648,7 @@ function loadStyle(id, fromUser = true) {
   state.currentPack = null;
   state.actions = st.id === 'blank' ? Array(8).fill(null) : starterActions(st.voices);
   renderTab();
-  restartTimer();
+  restartTimer(state.playing);
   if (st.id === 'blank') toast('Blank canvas loaded');
   else if (st.kind === 'break') toast(`Break: ${st.name} · ${st.bpm} BPM · ${st.route.length} Patterns`);
   else toast(`Style: ${st.name} · ${st.bpm} BPM`);
@@ -6719,7 +7056,7 @@ function finishStudioBoot() {
   updateModeDom();
   updateTransportUI();
   if (state.mode === 'play') renderPlay(); else renderTab();
-  restartTimer();
+  restartTimer(false);
   const bootToast = document.getElementById('toast');
   if (bootToast) bootToast.classList.remove('show');
 }
