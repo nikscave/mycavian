@@ -6278,9 +6278,12 @@ function encodeLivePatternBytes() {
   const push16 = v => out.push((v >> 8) & 255, v & 255);
   const g4 = g => Math.max(0, Math.min(7, Number.isInteger(g) ? g : 0));
   const flags = state._deviceFlags || {};
-  const pg = g4(state.playGroup ?? state.group);
-  const pp = g4(state.playPreset ?? state.preset);
-  push8(2); push8(pg); push8(pp); push8(g4(state.channel));
+  // In Track mode the device owns the active Bank·Pattern, so keep the header
+  // stable (edits/playback part changes must not cause redundant pattern PUTs).
+  const trackOwned = !!(state.routeEnabled && Array.isArray(state.route) && state.route.length);
+  const pg = trackOwned ? 0 : g4(state.playGroup ?? state.group);
+  const pp = trackOwned ? 0 : g4(state.playPreset ?? state.preset);
+  push8(2); push8(pg); push8(pp); push8(trackOwned ? 0 : g4(state.channel));
   const bpm = clampBpm(state.bpm);
   push16(bpm); push8(flags.beatSync ? 1 : 0);
   push8(flags.groupLoopsEnabled ? 1 : 0);
@@ -6323,6 +6326,33 @@ function encodeLivePatternBytes() {
   push16(0); // grooveDisabled
   push16(0); // grooveChannel
   return new Uint8Array(out);
+}
+function encodeNotesBytes() {
+  const out = new Uint8Array(4096);
+  let i = 0;
+  for (let g = 0; g < 8; g++) {
+    for (let p = 0; p < 8; p++) {
+      for (let c = 0; c < 8; c++) {
+        for (let s = 0; s < 8; s++) {
+          const v = state.notes && state.notes[g] && state.notes[g][p] && state.notes[g][p][c] ? state.notes[g][p][c][s] : 60;
+          out[i++] = Math.max(0, Math.min(127, Math.round(Number(v) || 0)));
+        }
+      }
+    }
+  }
+  return out;
+}
+function decodeNotesBytes(input) {
+  const buf = input instanceof Uint8Array ? input : new Uint8Array(input);
+  if (buf.length !== 4096) return false;
+  const next = Array.from({ length: 8 }, () => Array.from({ length: 8 }, () =>
+    Array.from({ length: 8 }, () => Array(8).fill(60))));
+  let i = 0;
+  for (let g = 0; g < 8; g++) for (let p = 0; p < 8; p++) for (let c = 0; c < 8; c++) for (let s = 0; s < 8; s++) {
+    next[g][p][c][s] = Math.min(127, buf[i++]);
+  }
+  state.notes = next;
+  return true;
 }
 function resetDeviceUiExtras() {
   state.notes = Array.from({ length: 8 }, () => Array.from({ length: 8 }, () =>
@@ -6465,14 +6495,15 @@ function applyDeviceTrack(t) {
   return result;
 }
 async function hydrateFromDevice(status) {
-  const [live, patBuf, uiDoc, trackDoc] = await Promise.all([
+  const [live, patBuf, uiDoc, trackDoc, notesBuf] = await Promise.all([
     fetch('/api/host/state', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null),
     fetch('/api/host/pattern/live', { cache: 'no-store' }).then(r => r.ok ? r.arrayBuffer() : null).catch(() => null),
     fetch('/api/host/ui-state', { cache: 'no-store' }).then(async r => {
       if (!r.ok) return null;
       try { return await r.json(); } catch (e) { return null; }
     }).catch(() => null),
-    fetch('/api/host/track', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null)
+    fetch('/api/host/track', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null),
+    fetch('/api/host/notes', { cache: 'no-store' }).then(r => r.ok ? r.arrayBuffer() : null).catch(() => null)
   ]);
   const decoded = patBuf ? decodeLivePatternBuffer(patBuf) : null;
   if (!decoded) return false;
@@ -6496,6 +6527,7 @@ async function hydrateFromDevice(status) {
   state.hostTrackRefreshPending = false;
   state.hostTrackPosOverride = null;
   state.hostNoTrackEndpoint = false;
+  state.hostNoNotesEndpoint = false;
   if (Array.isArray(state.route)) {
     state.routeIndex = Math.max(0, Math.min(Math.max(0, state.route.length - 1), state.routeIndex || 0));
   }
@@ -6505,6 +6537,8 @@ async function hydrateFromDevice(status) {
     if (typeof seq.running === 'boolean') state.playing = seq.running;
     if (typeof seq.bpm === 'number') state.bpm = clampBpm(seq.bpm);
   }
+  // Device per-pattern notes matrix is authoritative when present.
+  if (notesBuf) decodeNotesBytes(notesBuf);
   state.hostHydrated = true;
   state.hostOfflineLocal = false;
   state.hostLastUiState = JSON.stringify(buildUiStateDoc());
@@ -6600,29 +6634,10 @@ bootStudio().catch(function (e) {
   }
 
   function buildHostSession() {
-    var pg = Number.isInteger(state.playGroup) ? state.playGroup : state.group;
-    var pp = Number.isInteger(state.playPreset) ? state.playPreset : state.preset;
-    var cave = (state.cave[pg] && state.cave[pg][pp]) || [];
-    var notes = (state.notes[pg] && state.notes[pg][pp]) || [];
-    var grid = [];
-    var noteRows = [];
-    for (var c = 0; c < 8; c++) {
-      var row = cave[c] || [];
-      var out = [];
-      for (var s = 0; s < 8; s++) {
-        var v = row[s];
-        out.push(v === 9 ? 9 : (v ? 1 : 0));
-      }
-      grid.push(out);
-      var nr = notes[c] || [];
-      var nout = [];
-      for (var n = 0; n < 8; n++) {
-        var m = Math.round(Number(nr[n]));
-        if (!isFinite(m)) m = 60;
-        nout.push(Math.max(0, Math.min(127, m)));
-      }
-      noteRows.push(nout);
-    }
+    // Lean, playback-stable session: the full sequence/swing lives in
+    // /api/host/pattern/live and per-pattern notes in /api/host/notes. Keeping
+    // active/grid out of this payload means Track part changes do not trigger
+    // mid-playback session/pattern resyncs (which caused audible jitter).
     var voices = [];
     for (var ch = 0; ch < 8; ch++) {
       var id = state.voices[ch];
@@ -6630,28 +6645,10 @@ bootStudio().catch(function (e) {
     }
     var muted = [];
     for (var mch = 0; mch < 8; mch++) muted.push(!!state.muted[mch]);
-    var swing = [];
-    var srcSwing = (state.swing[pg] && state.swing[pg][pp]) || [];
-    for (var sch = 0; sch < 8; sch++) {
-      var srow = srcSwing[sch] || [];
-      var sout = [];
-      for (var ss = 0; ss < 8; ss++) {
-        var sv = Math.round(Number(srow[ss]) || 0);
-        sout.push(Math.max(-50, Math.min(50, sv)));
-      }
-      swing.push(sout);
-    }
-    // Deliberately no `playing` key: transport is controlled only by explicit
-    // /api/host/transport calls. A refresh/auto-sync must never pause or start
-    // the ESP32 sequencer as a side effect.
     return {
       bpm: state.bpm,
-      active: { group: pg, preset: pp },
-      grid: grid,
-      swing: swing,
       muted: muted,
       voices: voices,
-      notes: noteRows,
       outputs: { gates: gatesActive(), sound: soundActive(), bus: state.bus === 'stereo' ? 'stereo' : 'split' }
     };
   }
@@ -6730,6 +6727,7 @@ bootStudio().catch(function (e) {
   }
 
   var lastPatternBytes = null;
+  var lastNotesBytes = null;
   function sameBytes(a, b) {
     if (a === b) return true;
     if (!a || !b || a.length !== b.length) return false;
@@ -6743,6 +6741,8 @@ bootStudio().catch(function (e) {
     if (!state.hostHydrated) return Promise.resolve(false);
     var patternBytes = encodeLivePatternBytes();
     var patternChanged = !lastPatternBytes || !sameBytes(lastPatternBytes, patternBytes);
+    var notesBytes = encodeNotesBytes();
+    var notesChanged = !state.hostNoNotesEndpoint && (force || !lastNotesBytes || !sameBytes(lastNotesBytes, notesBytes));
     var payload = buildHostSession();
     var key = JSON.stringify(payload);
     var sessionChanged = force || key !== state.hostLastSyncKey;
@@ -6753,12 +6753,14 @@ bootStudio().catch(function (e) {
       : trackBasePayload;
     var trackKey = trackConfigKey(trackPayload);
     var trackChanged = !state.hostNoTrackEndpoint && (force || trackKey !== state.hostLastTrackKey || !!posOverride);
-    if (!sessionChanged && !patternChanged && !trackChanged) return Promise.resolve(false);
+    if (!sessionChanged && !patternChanged && !trackChanged && !notesChanged) return Promise.resolve(false);
     var prevKey = state.hostLastSyncKey;
     var prevBytes = lastPatternBytes;
+    var prevNotesBytes = lastNotesBytes;
     var prevTrackKey = state.hostLastTrackKey;
     state.hostLastSyncKey = key;
     lastPatternBytes = patternBytes;
+    if (notesChanged) lastNotesBytes = notesBytes;
     state.hostLastTrackKey = trackKey;
     var tasks = [];
     if (patternChanged || force) {
@@ -6778,6 +6780,26 @@ bootStudio().catch(function (e) {
       tasks.push(window.CavianHost.post('/api/host/session', payload).then(function (status) {
         window.__cavianHostLastSession = { at: Date.now(), key: key, payload: payload, status: status };
         return status;
+      }));
+    }
+    if (notesChanged) {
+      tasks.push(fetch('/api/host/notes', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/octet-stream' },
+        body: notesBytes
+      }).then(function (r) {
+        if (r.status === 404) {
+          state.hostNoNotesEndpoint = true;
+          return null;
+        }
+        return r.json().catch(function () { return {}; }).then(function (j) {
+          if (!r.ok || (j && j.ok === false)) throw new Error((j && j.error) || ('HTTP ' + r.status));
+          window.__cavianHostLastNotes = { at: Date.now(), bytes: notesBytes.length, response: j };
+          return j;
+        });
+      }).catch(function (err) {
+        lastNotesBytes = prevNotesBytes;
+        throw err;
       }));
     }
     if (trackChanged) {
@@ -6842,6 +6864,7 @@ bootStudio().catch(function (e) {
     }).catch(function (err) {
       state.hostLastSyncKey = prevKey;
       lastPatternBytes = prevBytes;
+      lastNotesBytes = prevNotesBytes;
       state.hostLastTrackKey = prevTrackKey;
       window.__cavianHostLastSyncError = String(err && err.message || err);
       return false;
@@ -6901,6 +6924,8 @@ bootStudio().catch(function (e) {
     state.hostLastTrackKey = null;
     state.hostTrackSyncedKey = null;
     state.hostNoTrackEndpoint = false;
+    state.hostNoNotesEndpoint = false;
+    lastNotesBytes = null;
     applyOutputAudio();
     restartTimer();
     syncNow(true);
@@ -6917,6 +6942,7 @@ bootStudio().catch(function (e) {
     state.hostLastSyncKey = '';
     state.hostLastTrackKey = null;
     state.hostTrackSyncedKey = null;
+    lastNotesBytes = null;
     if (hostOnline()) {
       window.CavianHost.post('/api/host/audio', { enabled: false, sound: false }).catch(function () {});
     }
