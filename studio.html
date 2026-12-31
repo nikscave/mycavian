@@ -684,7 +684,7 @@ button:focus-visible { outline: 2px dashed #fff; outline-offset: 2px; }
 
 /* ---------- tab bar ---------- */
 .tabbar {
-  position: sticky; bottom: 0; display: grid; grid-template-columns: repeat(4, 1fr);
+  position: sticky; bottom: 0; display: grid; grid-template-columns: repeat(5, 1fr);
   background: var(--app-bg);
   border-top: 1px solid var(--line);
   padding: 0 calc(4px + env(safe-area-inset-right)) calc(4px + env(safe-area-inset-bottom)) calc(4px + env(safe-area-inset-left));
@@ -836,6 +836,24 @@ button:focus-visible { outline: 2px dashed #fff; outline-offset: 2px; }
 .aura-opt b { display: block; font-family: 'Barlow', sans-serif; font-size: 12px; font-weight: 700; }
 .aura-opt small { display: block; margin-top: 2px; color: var(--muted); font-size: 10px; line-height: 1.25; }
 .aura-opt.active small { color: var(--text); opacity: .75; }
+.fx-wrap { display: flex; flex-direction: column; gap: 10px; }
+.fx-presets { display: flex; flex-wrap: wrap; gap: 5px; }
+.fx-preset { height: 32px; padding: 0 11px; border-radius: 999px; border: 1px solid var(--line); background: var(--well); color: var(--muted); font-family: 'Barlow', sans-serif; font-size: 10px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; cursor: pointer; }
+.fx-preset:hover { border-color: var(--line-strong); color: var(--text); }
+.fx-preset.active { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+.fx-buses { display: grid; grid-template-columns: 1fr; gap: 10px; }
+@media (min-width: 620px) { .fx-buses { grid-template-columns: 1fr 1fr; } }
+.fx-bus { border: 1px solid var(--line-soft); border-radius: 10px; background: var(--surface); padding: 10px 12px; }
+.fx-bus-head { display: flex; align-items: center; gap: 7px; margin-bottom: 4px; }
+.fx-bus-head h3 { margin: 0; font-family: 'Barlow Condensed', sans-serif; font-size: 19px; font-weight: 700; letter-spacing: .08em; color: var(--text); }
+.fx-bus-head span:last-child { margin-left: auto; color: var(--dim); font-family: 'IBM Plex Mono', monospace; font-size: 8px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
+.fx-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); flex: none; }
+.fx-dot.sub { background: var(--gate); }
+.fx-ctl { margin: 9px 0 0; }
+.fx-ctl-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1px; }
+.fx-ctl-head label { font-family: 'IBM Plex Mono', monospace; font-size: 9px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.fx-ctl-head span { font-family: 'IBM Plex Mono', monospace; font-size: 9px; font-weight: 600; color: var(--text); }
+.fx-slider { width: 100%; height: 30px; margin: 0; accent-color: var(--accent); cursor: pointer; touch-action: pan-y; }
 .play-save-note { text-align: center; margin-top: 4px; font-family: 'IBM Plex Mono', monospace; font-size: 8px; font-weight: 500; letter-spacing: .08em; text-transform: uppercase; color: var(--dim); }
 .song-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px; }
 .song-actions .btn { height: 40px; font-size: 11px; letter-spacing: .05em; padding: 0 10px; }
@@ -873,6 +891,8 @@ button:focus-visible { outline: 2px dashed #fff; outline-offset: 2px; }
 .page-btn.slot-pages-btn { flex: 0 0 42px; min-width: 42px; padding: 0; display: flex; align-items: center; justify-content: center; color: var(--muted); }
 .page-btn.slot-pages-btn:hover { color: var(--accent); }
 .page-btn.slot-pages-btn svg { width: 15px; height: 15px; display: block; }
+.page-btn.fx-pages-btn { flex: 0 0 42px; min-width: 42px; padding: 0; display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 9px; letter-spacing: .04em; }
+.page-btn.fx-pages-btn:hover { color: var(--accent); }
 
 /* Play / Sounds sheet */
 .pack-group { margin-top: 14px; }
@@ -1086,6 +1106,10 @@ button:focus-visible { outline: 2px dashed #fff; outline-offset: 2px; }
     <button data-action="set-tab" data-tab="route">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19C13 19 11 5 19 5"/><circle cx="5" cy="19" r="2" fill="currentColor" stroke="none"/><circle cx="19" cy="5" r="2" fill="currentColor" stroke="none"/></svg>
       Track
+    </button>
+    <button data-action="set-tab" data-tab="fx">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>
+      FX
     </button>
     <button data-action="set-tab" data-tab="swing">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 12c2.5-8 5-8 7.5 0s5 8 7.5 0 3-5 3-5"/></svg>
@@ -1317,6 +1341,27 @@ const AURA_MODES = [
 const AURA_BY_ID = Object.fromEntries(AURA_MODES.map(m => [m.id, m]));
 function auraMode(id) { return AURA_BY_ID[id] || AURA_MODES[0]; }
 function normalizeAura(id) { return typeof id === 'string' && AURA_BY_ID[id] ? id : 'clean'; }
+const OUT_FX_DEFAULTS = { vcoCutoff: 100, vcoReso: 0, vcoChorus: 0, vcoReverb: 0, subCutoff: 100, subReso: 0, subDrive: 0, subReverb: 0 };
+const OUT_FX_PRESETS = [
+  { id: 'dry', name: 'Dry', fx: { ...OUT_FX_DEFAULTS } },
+  { id: 'neon', name: 'Neon', fx: { vcoCutoff: 78, vcoReso: 30, vcoChorus: 45, vcoReverb: 35, subCutoff: 82, subReso: 20, subDrive: 18, subReverb: 8 } },
+  { id: 'cathedral', name: 'Cathedral', fx: { vcoCutoff: 72, vcoReso: 15, vcoChorus: 25, vcoReverb: 85, subCutoff: 70, subReso: 10, subDrive: 5, subReverb: 35 } },
+  { id: 'acid', name: 'Acid', fx: { vcoCutoff: 45, vcoReso: 72, vcoChorus: 15, vcoReverb: 25, subCutoff: 55, subReso: 65, subDrive: 60, subReverb: 8 } },
+  { id: 'deep', name: 'Deep Space', fx: { vcoCutoff: 55, vcoReso: 50, vcoChorus: 70, vcoReverb: 80, subCutoff: 48, subReso: 25, subDrive: 35, subReverb: 45 } }
+];
+function normalizeOutFx(src) {
+  const out = { ...OUT_FX_DEFAULTS };
+  if (src && typeof src === 'object') Object.keys(OUT_FX_DEFAULTS).forEach(k => {
+    const n = Math.round(Number(src[k]));
+    if (Number.isFinite(n)) out[k] = Math.max(0, Math.min(100, n));
+  });
+  return out;
+}
+function activeOutFxPreset() {
+  const f = normalizeOutFx(state.outFx);
+  const p = OUT_FX_PRESETS.find(p => Object.keys(OUT_FX_DEFAULTS).every(k => p.fx[k] === f[k]));
+  return p ? p.id : '';
+}
 const VOICE_SHORT = { kick: 'Kick', snare: 'Snare', ghost: 'Ghost', clap: 'Clap', rim: 'Rim', chat: 'Hat', ohat: 'Open Hat', crash: 'Crash', shaker: 'Shaker', tamb: 'Tamb', ride: 'Ride', hibell: 'Hi Bell', lobell: 'Lo Bell', tom: 'Tom', bongolo: 'Lo Bongo', bongohi: 'Hi Bongo', cowbell: 'Bell', zap: 'Zap', sub: 'Sub', acid: 'Acid', reese: 'Reese', pluck: 'Pluck', piano: 'Piano', pianochord: 'Piano Ch', epiano: 'EPiano', epianochord: 'EP Ch', organ: 'Organ', strings: 'Strings', brass: 'Brass', choir: 'Choir', lead: 'Lead', chord: 'Chord', riser: 'Riser', impact: 'Impact', downlift: 'Downlift', hypersaw: 'Hyper Saw', neonpluck: 'Neon Pluck', glassbell: 'Glass Bell', oracle: 'Oracle', reactorbass: 'Reactor', prismpad: 'Prism Pad', halochoir: 'Halo Choir', shimmer: 'Shimmer', airwash: 'Air Wash', ionzap: 'Ion Zap', sample: 'Sample' };
 
 function uiIcon(name) {
@@ -1357,7 +1402,7 @@ const SCALES = {
   pentatonicMinor: { name: 'Minor Pentatonic', steps: [0, 3, 5, 7, 10] }
 };
 const NOTE_NAMES = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
-const STATE_KEYS = ['cave', 'notes', 'laneLoops', 'presetLoops', 'groupLoops', 'swing', 'route', 'routeEnabled', 'routeLoopAll', 'routeIndex', 'routePlayed', 'cycleIndex', 'bpm', 'rootPc', 'scaleId', 'voices', 'muted', 'group', 'preset', 'channel', 'currentStyle', 'currentStep', 'playGroup', 'playPreset', 'followRoute', 'actions', 'bus', 'aura'];
+const STATE_KEYS = ['cave', 'notes', 'laneLoops', 'presetLoops', 'groupLoops', 'swing', 'route', 'routeEnabled', 'routeLoopAll', 'routeIndex', 'routePlayed', 'cycleIndex', 'bpm', 'rootPc', 'scaleId', 'voices', 'muted', 'group', 'preset', 'channel', 'currentStyle', 'currentStep', 'playGroup', 'playPreset', 'followRoute', 'actions', 'bus', 'aura', 'outFx'];
 function captureState() {
   const out = {};
   STATE_KEYS.forEach(k => { out[k] = deepCopy(state[k]); });
@@ -1430,6 +1475,7 @@ const state = {
   outputs: 'sound',
   bus: 'split',
   aura: 'clean',
+  outFx: { vcoCutoff: 100, vcoReso: 0, vcoChorus: 0, vcoReverb: 0, subCutoff: 100, subReso: 0, subDrive: 0, subReverb: 0 },
   rigLinked: false,
   hostedAudio: false,
   hostOnline: false,
@@ -2925,7 +2971,7 @@ function renderPlay() {
     const sel = pg.g === state.group && pg.p === state.preset;
     const playingPg = state.playing && pg.g === state.playGroup && pg.p === state.playPreset;
     return `<button class="page-btn ${sel ? 'selected' : ''} ${playingPg ? 'playing' : ''}" data-action="play-select-page" data-g="${pg.g}" data-p="${pg.p}" aria-pressed="${sel}" aria-label="Edit ${escHtml(pg.label)}${playingPg ? ', playing now' : ''}">${escHtml(pg.label)}</button>`;
-  }).join('') + `<button class="page-btn slot-pages-btn" data-action="open-slot-picker" aria-label="Choose one of 64 Patterns" title="64 Patterns"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.4"/><rect x="14" y="3" width="7" height="7" rx="1.4"/><rect x="3" y="14" width="7" height="7" rx="1.4"/><rect x="14" y="14" width="7" height="7" rx="1.4"/></svg></button></div>`;
+  }).join('') + `<button class="page-btn fx-pages-btn" data-action="open-fx" aria-label="Open Output FX" title="Output FX">FX</button><button class="page-btn slot-pages-btn" data-action="open-slot-picker" aria-label="Choose one of 64 Patterns" title="64 Patterns"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.4"/><rect x="14" y="3" width="7" height="7" rx="1.4"/><rect x="3" y="14" width="7" height="7" rx="1.4"/><rect x="14" y="14" width="7" height="7" rx="1.4"/></svg></button></div>`;
   let ruler = `<div class="play-ruler" aria-hidden="true"><span></span><span></span>`;
   for (let s = 0; s < 8; s++) ruler += `<span class="ruler-num ${state.playing && s === state.currentStep ? 'active' : ''}" data-ruler="${s}">${stepRulerLabel(s)}</span>`;
   ruler += `</div>`;
@@ -3232,6 +3278,7 @@ function renderTab() {
   if (state.tab === 'sequence') view.innerHTML = renderSequence();
   else if (state.tab === 'banks') view.innerHTML = renderBanks();
   else if (state.tab === 'route') view.innerHTML = renderRoute();
+  else if (state.tab === 'fx') view.innerHTML = renderFx();
   else if (state.tab === 'swing') view.innerHTML = renderSwing();
   else view.innerHTML = renderActions();
 
@@ -3318,6 +3365,8 @@ function updateTransportUI() {
 /* ---------- mock audio engine (Web Audio, synthesised — no samples) ---------- */
 let audioCtx = null, masterGain = null, noiseBuffer = null;
 let auraNodes = null;
+let vcoIn = null, vcoFilter = null, vcoChorusDelay = null, vcoChorusWet = null, vcoChorusLfo = null, vcoChorusLfoGain = null, vcoOut = null;
+let subFilter = null, subDriveGain = null, subShaper = null, subOut = null, subRevSend = null;
 let drumBus = null, bassBus = null, musicBus = null, fxBus = null;
 let revSend = null, dlySend = null, dlyNode = null;
 let currentBus = null;
@@ -3397,7 +3446,28 @@ function buildAuraGraph(ctx, src) {
   auraNodes = nodes;
   applyBrowserAura();
 }
+function applyBrowserOutFx() {
+  if (!audioCtx || !vcoFilter) return;
+  const f = normalizeOutFx(state.outFx);
+  const t = audioCtx.currentTime;
+  const set = (param, value, tau = 0.03) => {
+    try { param.setTargetAtTime(value, t, tau); } catch (e) { try { param.value = value; } catch (e2) {} }
+  };
+  const vcoHz = f.vcoCutoff >= 100 ? 20000 : Math.min(18000, 80 * Math.pow(150, f.vcoCutoff / 99));
+  set(vcoFilter.frequency, vcoHz);
+  set(vcoFilter.Q, 0.7 + (f.vcoReso / 100) * 10);
+  set(vcoChorusWet.gain, (f.vcoChorus / 100) * 0.65);
+  const subHz = f.subCutoff >= 100 ? 20000 : Math.min(16000, 40 * Math.pow(75, f.subCutoff / 99));
+  set(subFilter.frequency, subHz);
+  set(subFilter.Q, 0.7 + (f.subReso / 100) * 10);
+  const drv = f.subDrive / 100;
+  set(subDriveGain.gain, 1 + drv * 3.5);
+  set(subOut.gain, 1 / (1 + drv * 1.8));
+  if (revSend) set(revSend.gain, fxPreset.rev + (f.vcoReverb / 100) * 0.45);
+  if (subRevSend) set(subRevSend.gain, (f.subReverb / 100) * 0.40);
+}
 function applyBrowserAura() {
+  applyBrowserOutFx();
   if (!audioCtx || !auraNodes) return;
   const mode = normalizeAura(state.aura);
   const t = audioCtx.currentTime;
@@ -3455,11 +3525,35 @@ function ensureAudio() {
       comp.threshold.value = -14; comp.knee.value = 18; comp.ratio.value = 4; comp.attack.value = 0.003; comp.release.value = 0.18;
       masterGain.connect(comp);
       buildAuraGraph(audioCtx, comp);
-      // voice buses: drums & bass stay dry; music and FX feed reverb + tempo delay sends
+      // voice buses: drums stay dry; VCO and Sub pass through Output FX
       drumBus = audioCtx.createGain(); drumBus.gain.value = 1; drumBus.connect(masterGain);
-      bassBus = audioCtx.createGain(); bassBus.gain.value = 1; bassBus.connect(masterGain);
-      musicBus = audioCtx.createGain(); musicBus.gain.value = 1; musicBus.connect(masterGain);
-      fxBus = audioCtx.createGain(); fxBus.gain.value = 0.9; fxBus.connect(masterGain);
+      bassBus = audioCtx.createGain(); bassBus.gain.value = 1;
+      musicBus = audioCtx.createGain(); musicBus.gain.value = 1;
+      fxBus = audioCtx.createGain(); fxBus.gain.value = 0.9;
+      // VCO / synth bus: filter + chorus + reverb/delay sends
+      vcoIn = audioCtx.createGain(); vcoIn.gain.value = 1;
+      musicBus.connect(vcoIn); fxBus.connect(vcoIn);
+      vcoFilter = audioCtx.createBiquadFilter(); vcoFilter.type = 'lowpass'; vcoFilter.frequency.value = 20000; vcoFilter.Q.value = 0.7;
+      vcoIn.connect(vcoFilter);
+      vcoOut = audioCtx.createGain(); vcoOut.gain.value = 1;
+      vcoFilter.connect(vcoOut);
+      vcoChorusDelay = audioCtx.createDelay(0.05); vcoChorusDelay.delayTime.value = 0.012;
+      vcoChorusLfo = audioCtx.createOscillator(); vcoChorusLfo.type = 'sine'; vcoChorusLfo.frequency.value = 0.35;
+      vcoChorusLfoGain = audioCtx.createGain(); vcoChorusLfoGain.gain.value = 0.0025;
+      vcoChorusLfo.connect(vcoChorusLfoGain); vcoChorusLfoGain.connect(vcoChorusDelay.delayTime); vcoChorusLfo.start();
+      vcoChorusWet = audioCtx.createGain(); vcoChorusWet.gain.value = 0;
+      vcoFilter.connect(vcoChorusDelay); vcoChorusDelay.connect(vcoChorusWet); vcoChorusWet.connect(vcoOut);
+      vcoOut.connect(masterGain);
+      // Sub / bass bus: low-pass filter + drive + optional reverb
+      subFilter = audioCtx.createBiquadFilter(); subFilter.type = 'lowpass'; subFilter.frequency.value = 20000; subFilter.Q.value = 0.7;
+      bassBus.connect(subFilter);
+      subDriveGain = audioCtx.createGain(); subDriveGain.gain.value = 1; subFilter.connect(subDriveGain);
+      subShaper = audioCtx.createWaveShaper(); subShaper.oversample = '2x';
+      const driveCurve = new Float32Array(1024);
+      for (let i = 0; i < 1024; i++) { const x = (i / 1023) * 2 - 1; driveCurve[i] = Math.tanh(x * 1.8); }
+      subShaper.curve = driveCurve;
+      subDriveGain.connect(subShaper);
+      subOut = audioCtx.createGain(); subOut.gain.value = 1; subShaper.connect(subOut); subOut.connect(masterGain);
       // reverb: generated stereo impulse tail, filtered before the convolver
       const revLen = Math.floor(audioCtx.sampleRate * 2.4);
       const revBuf = audioCtx.createBuffer(2, revLen, audioCtx.sampleRate);
@@ -3475,8 +3569,9 @@ function ensureAudio() {
       const revHP = audioCtx.createBiquadFilter(); revHP.type = 'highpass'; revHP.frequency.value = 280;
       const revLP = audioCtx.createBiquadFilter(); revLP.type = 'lowpass'; revLP.frequency.value = 6200;
       const revReturn = audioCtx.createGain(); revReturn.gain.value = 0.95;
-      [musicBus, fxBus].forEach(b => { b.connect(revSend); });
-      revSend.connect(revHP); revHP.connect(revLP); revLP.connect(conv); conv.connect(revReturn); revReturn.connect(masterGain);
+      vcoOut.connect(revSend);
+      subRevSend = audioCtx.createGain(); subRevSend.gain.value = 0; subOut.connect(subRevSend);
+      revSend.connect(revHP); subRevSend.connect(revHP); revHP.connect(revLP); revLP.connect(conv); conv.connect(revReturn); revReturn.connect(masterGain);
       // tempo-synced dotted-8th delay
       dlySend = audioCtx.createGain(); dlySend.gain.value = 0;
       dlyNode = audioCtx.createDelay(1.6);
@@ -3484,7 +3579,7 @@ function ensureAudio() {
       const dlyHP = audioCtx.createBiquadFilter(); dlyHP.type = 'highpass'; dlyHP.frequency.value = 380;
       const dlyLP = audioCtx.createBiquadFilter(); dlyLP.type = 'lowpass'; dlyLP.frequency.value = 3600;
       const dlyReturn = audioCtx.createGain(); dlyReturn.gain.value = 0.9;
-      [musicBus, fxBus].forEach(b => { b.connect(dlySend); });
+      vcoOut.connect(dlySend);
       dlySend.connect(dlyHP); dlyHP.connect(dlyNode); dlyNode.connect(dlyFb); dlyFb.connect(dlyNode); dlyNode.connect(dlyLP); dlyLP.connect(dlyReturn); dlyReturn.connect(masterGain);
       revSend.gain.value = fxPreset.rev; dlySend.gain.value = fxPreset.dly;
       const len = Math.floor(audioCtx.sampleRate * 1);
@@ -4764,6 +4859,7 @@ function openInfoSheet() {
     <ul class="info-list">
       <li><b>Outputs, not modes:</b> the deck below the slot bar chooses <b>Gates</b>, <b>Sound</b> or <b>Both</b> for the same 8×8 Pattern. <b>Gates</b> fires the 8 trigger/gate outputs; <b>Sound</b> plays 8 voices on two buses (<b>Out 1/L = CH1–4</b>, <b>Out 2/R = CH5–8</b>); <b>Both</b> runs them together. Transport, BPM, loops, mute, swing and Track are shared.</li>
       <li><b>Aura:</b> stereo color on the DAC output — Clean (dry), Glass (bright resonant comb), Haze (warm chorus bloom) or Pulse (tempo-synced filter gate). It works on every voice and Pattern; saved with the session.</li>
+      <li><b>Output FX:</b> dedicated bus effects before Aura. VCO/synth bus: cutoff, resonance, chorus and reverb. Sub/bass bus: cutoff, resonance, drive and reverb. Drums stay dry. Presets: Dry, Neon, Cathedral, Acid and Deep Space.</li>
       <li><b>Offline sketch ↔ live rig:</b> <b>Rig offline</b> means this page is a local sketch. <b>Send to rig</b> copies the Pattern (pads, voices/notes, loops/Fill, mutes, swing, BPM, outputs) to the module; the button then shows <b>On rig ✓</b> or <b>Update rig</b>, and Pattern tiles/Track parts get RIG marks. On the device this page is served from the board, so linking is automatic.</li>
       <li><b>Play / Studio:</b> the <b>Play</b> button beside the slot bar opens the simpler Play view — voice-named lanes, one 8×8 grid, half-bar pages and the Songs &amp; starters library (35 ready-made songs and starters plus a blank grid). Tap <b>Studio</b> in Play to return with the same Pattern loaded.</li>
       <li><b>Lanes:</b> all 8 channels × 8 steps on one screen, always <b>CH1–CH8</b> — the same grid and voice/note settings work with any output selection. Live monitor strips above the grid show gate LEDs when Gates is on and the two sound buses when Sound is on. Tap any step to edit; the lane you last touched gets the slim accent bar. Tap the speaker to mute. <b>Space</b> toggles Play/Stop (outside dialogs).</li>
@@ -5332,6 +5428,42 @@ async function loadSnapshotState(key, snap) {
 }
 
 /* ---------- custom samples sheet ---------- */
+function fxControlsHtml() {
+  const f = normalizeOutFx(state.outFx);
+  const activePreset = activeOutFxPreset();
+  const presets = OUT_FX_PRESETS.map(p => `<button class="fx-preset ${activePreset === p.id ? 'active' : ''}" data-action="set-fx-preset" data-preset="${p.id}" aria-pressed="${activePreset === p.id}">${escHtml(p.name)}</button>`).join('');
+  const ctl = (key, label) => `<div class="fx-ctl"><div class="fx-ctl-head"><label for="fx_${key}">${label}</label><span data-fx-val="${key}">${f[key]}%</span></div><input id="fx_${key}" class="fx-slider" type="range" min="0" max="100" step="1" value="${f[key]}" data-fx="${key}" aria-label="${label}"></div>`;
+  return `<div class="fx-presets" role="group" aria-label="Output FX presets">${presets}</div>
+    <div class="fx-buses">
+      <section class="fx-bus">
+        <div class="fx-bus-head"><span class="fx-dot"></span><h3>VCO</h3><span>Synth bus</span></div>
+        ${ctl('vcoCutoff', 'Cutoff')}${ctl('vcoReso', 'Resonance')}${ctl('vcoChorus', 'Chorus')}${ctl('vcoReverb', 'Reverb')}
+      </section>
+      <section class="fx-bus">
+        <div class="fx-bus-head"><span class="fx-dot sub"></span><h3>SUB</h3><span>Bass bus</span></div>
+        ${ctl('subCutoff', 'Cutoff')}${ctl('subReso', 'Resonance')}${ctl('subDrive', 'Drive')}${ctl('subReverb', 'Reverb')}
+      </section>
+    </div>`;
+}
+function renderFx() {
+  return `<section class="fx-wrap">
+    <div class="bank-head"><div><div class="view-title">Output FX</div><div class="bank-sub">Bus effects before Aura. Cutoff 100% is open. Drums stay dry.</div></div></div>
+    ${fxControlsHtml()}
+  </section>`;
+}
+function openFxSheet() {
+  openSheet(`<h3 class="sheet-title">Output FX</h3>
+    <p class="sheet-sub">VCO and Sub bus effects before the Aura color. Drums stay dry; 100% cutoff is fully open.</p>
+    ${fxControlsHtml()}
+    <div class="swing-actions" style="margin-top:12px;grid-template-columns:1fr"><button class="btn primary" data-action="close-sheet">Done</button></div>`);
+}
+function refreshFxUI() {
+  applyBrowserOutFx();
+  if (state.mode === 'studio' && state.tab === 'fx') renderTab();
+  else if (state.mode === 'play') renderPlay();
+  const title = sheetBackdrop.classList.contains('open') ? sheet.querySelector('.sheet-title') : null;
+  if (title && title.textContent.trim() === 'Output FX') openFxSheet();
+}
 function openAuraSheet() {
   const opts = AURA_MODES.map(m => `<button class="aura-opt ${m.id === state.aura ? 'active' : ''}" data-action="set-aura" data-aura="${m.id}" aria-pressed="${m.id === state.aura}"><span><b>${escHtml(m.name)}</b><small>${escHtml(m.sub)}</small></span></button>`).join('');
   openSheet(`<h3 class="sheet-title">Aura</h3>
@@ -6201,6 +6333,17 @@ function doAction(action, el) {
     case 'open-aura':
       openAuraSheet();
       break;
+    case 'open-fx':
+      openFxSheet();
+      break;
+    case 'set-fx-preset': {
+      const preset = OUT_FX_PRESETS.find(p => p.id === el.dataset.preset);
+      if (!preset) break;
+      state.outFx = { ...preset.fx };
+      refreshFxUI();
+      toast(`Output FX: ${preset.name}`);
+      break;
+    }
     case 'set-aura': {
       const id = normalizeAura(el.dataset.aura);
       if (id === state.aura) break;
@@ -6621,6 +6764,20 @@ document.addEventListener('wheel', (e) => {
   e.preventDefault();
   applyBpmValue(state.bpm + (e.deltaY < 0 ? 1 : -1), { schedule: true });
 }, { passive: false });
+
+document.addEventListener('input', (e) => {
+  const el = e.target && e.target.closest ? e.target.closest('input[data-fx]') : null;
+  if (!el) return;
+  const key = el.dataset.fx;
+  if (!Object.prototype.hasOwnProperty.call(OUT_FX_DEFAULTS, key)) return;
+  const v = Math.max(0, Math.min(100, Math.round(Number(el.value) || 0)));
+  state.outFx[key] = v;
+  document.querySelectorAll(`[data-fx-val="${key}"]`).forEach(s => { s.textContent = v + '%'; });
+  document.querySelectorAll(`input[data-fx="${key}"]`).forEach(i => { if (i !== el) i.value = v; });
+  document.querySelectorAll('.fx-preset').forEach(b => { b.classList.remove('active'); b.setAttribute('aria-pressed', 'false'); });
+  applyBrowserOutFx();
+  if (window.CavianStudio && window.CavianStudio.scheduleSync) window.CavianStudio.scheduleSync(120);
+});
 
 document.addEventListener('click', (e) => {
   if (e.target === sheetBackdrop) { closeSheet(); return; }
@@ -7937,6 +8094,7 @@ function resetDeviceUiExtras() {
   state.currentPack = null;
   state.bus = 'split';
   state.aura = 'clean';
+  state.outFx = { ...OUT_FX_DEFAULTS };
   state.playPages = [];
   state.followRoute = true;
   state.noteEditStep = 0;
@@ -7978,6 +8136,7 @@ function mergeUiStateDoc(doc) {
   if (typeof doc.outputs === 'string') state.outputs = doc.outputs;
   if (typeof doc.bus === 'string') state.bus = doc.bus === 'stereo' ? 'stereo' : 'split';
   if (typeof doc.aura === 'string') state.aura = normalizeAura(doc.aura);
+  if (doc.outFx && typeof doc.outFx === 'object') state.outFx = normalizeOutFx(doc.outFx);
   if (typeof doc.soundOn === 'boolean') state.soundOn = doc.soundOn;
   if (doc.fx) setFxPreset(doc.fx);
   if (typeof doc.currentPack === 'string' || doc.currentPack === null) state.currentPack = doc.currentPack;
@@ -8034,6 +8193,9 @@ function applyLiveState(live) {
   }
   if (live.audio && typeof live.audio === 'object' && typeof live.audio.color === 'string') {
     state.aura = normalizeAura(live.audio.color);
+  }
+  if (live.audio && typeof live.audio === 'object' && live.audio.busFx && typeof live.audio.busFx === 'object') {
+    state.outFx = normalizeOutFx(live.audio.busFx);
   }
   if (Array.isArray(live.notes) && live.notes.length === 8) {
     const pg = state.playGroup, pp = state.playPreset;
@@ -8185,6 +8347,7 @@ function buildHostUiStateDoc() {
   const doc = { format: 'cavian-host-ui-v2' };
   doc.actions = deepCopy(state.actions);
   doc.aura = state.aura;
+  doc.outFx = deepCopy(state.outFx);
   doc.currentStyle = state.currentStyle === undefined ? null : state.currentStyle;
   if (typeof state.followRoute === 'boolean') doc.followRoute = state.followRoute;
   if (typeof state.soundOn === 'boolean') doc.soundOn = state.soundOn;
@@ -8317,7 +8480,8 @@ bootStudio().catch(function (e) {
         sound: state.hostedAudio ? soundActive() : false,
         bus: state.bus === 'stereo' ? 'stereo' : 'split',
         color: state.aura
-      }
+      },
+      busFx: { ...normalizeOutFx(state.outFx) }
     };
   }
 
