@@ -6105,6 +6105,7 @@ function toggleGridDragCell(cell) {
 
 let bpmDrag = null;
 let gridDrag = null;
+let gridTouchPending = null;
 let bpmHoldTimer = null, bpmHoldRepeat = null, bpmHeld = false;
 function stopBpmHold() {
   if (bpmHoldTimer) { clearTimeout(bpmHoldTimer); bpmHoldTimer = null; }
@@ -6137,9 +6138,11 @@ document.addEventListener('pointerdown', (e) => {
   const surface = closestGridSurface(cell);
   if (!surface) return;
   if (e.pointerType && e.pointerType !== 'mouse') {
-    // Touch/pen: leave the gesture to the browser so vertical swipes scroll.
-    // Taps are handled as clicks (below) without drag-painting.
+    // Touch/pen: wait briefly to tell a horizontal paint-swipe apart from a
+    // vertical page scroll. Taps still arrive as normal clicks (below).
     window.__cavianGridPointerAt = 0;
+    gridDrag = null;
+    gridTouchPending = { id: e.pointerId, cell, surface, startX: e.clientX, startY: e.clientY };
     return;
   }
   e.preventDefault();
@@ -6160,6 +6163,28 @@ document.addEventListener('pointermove', (e) => {
     // Horizontal right or vertical up raises BPM; 1 px = 1 BPM.
     applyBpmValue(bpmDrag.startBpm + Math.round(dx - dy), { schedule: true });
     return;
+  }
+  if (gridTouchPending && e.pointerId === gridTouchPending.id) {
+    const pending = gridTouchPending;
+    const dx = e.clientX - pending.startX;
+    const dy = e.clientY - pending.startY;
+    const adx = Math.abs(dx), ady = Math.abs(dy);
+    if (!gridDrag) {
+      if (ady > 10 && ady >= adx) {
+        // Vertical intent: abandon paint and let the browser scroll.
+        gridTouchPending = null;
+        return;
+      }
+      if (adx < 8 || adx < ady * 1.15) return;
+      // Horizontal swipe: start painting from the initial pad, then the pad
+      // under the finger. Capture keeps move/up events while swiping fast.
+      gridTouchPending = null;
+      const key = `${pending.cell.dataset.ch},${pending.cell.dataset.step}`;
+      gridDrag = { id: pending.id, surface: pending.surface, visited: new Set([key]), touch: true };
+      try { pending.cell.setPointerCapture(pending.id); } catch (err) {}
+      toggleGridDragCell(pending.cell);
+      window.__cavianGridPointerAt = performance.now();
+    }
   }
   if (!gridDrag || e.pointerId !== gridDrag.id) return;
   const el = document.elementFromPoint(e.clientX, e.clientY);
@@ -6182,6 +6207,10 @@ function finishPointerDrag(e) {
       window.__cavianBpmDragEndAt = Date.now();
       if (window.CavianStudio && window.CavianStudio.scheduleSync) window.CavianStudio.scheduleSync(80);
     }
+  }
+  if (gridTouchPending && e.pointerId === gridTouchPending.id) {
+    // Not enough movement to become a paint swipe; release for normal tap/click.
+    gridTouchPending = null;
   }
   if (gridDrag && e.pointerId === gridDrag.id) {
     gridDrag = null;
