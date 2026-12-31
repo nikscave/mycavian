@@ -605,6 +605,7 @@ button:focus-visible { outline: 2px dashed #fff; outline-offset: 2px; }
 .stop-card.current .stop-progress { color: var(--accent); font-weight: 600; }
 .route-arrow { text-align: center; color: var(--dim); font-size: 8px; line-height: 1; margin: 3px 0; }
 .route-foot { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 10px; }
+.route-foot .wide { grid-column: 1 / -1; height: 36px; font-size: 11px; }
 .route-loop-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 12px; }
 .route-loop-row .hint { margin: 0; }
 .route-empty { border: 1px dashed var(--line); border-radius: 10px; padding: 20px 14px; text-align: center; color: var(--muted); font-size: 12.5px; margin-bottom: 10px; }
@@ -1764,7 +1765,7 @@ function renderBanks() {
         <p class="break-note">16-step recreations split into half-bar Patterns (each Pattern is 8 steps) and chained ×1 in the Track. No recordings — credits appear below when loaded.</p>
       </div>
       <div class="style-info" id="styleInfo">${currentStyleInfo()}</div>
-      ${state.undo && state.undo.where === 'style' ? `<button class="undo-chip" data-action="undo">↶ Undo ${state.undo.label}</button>` : ''}
+      ${state.undo && (state.undo.where === 'style' || state.undo.where === 'pattern') ? `<button class="undo-chip" data-action="undo">↶ Undo ${state.undo.label}</button>` : ''}
     </div>
     <div class="bank-grid"><div></div>`;
   const emptyBanks = [];
@@ -1794,7 +1795,12 @@ function renderBanks() {
   h += `</div>
     ${emptyBanks.length ? `<button class="btn ghost" data-action="toggle-empty-banks" style="width:100%;height:34px;margin-top:8px;font-size:11px">${state.showEmptyBanks ? 'Hide empty Banks' : `Show ${hiddenCount} empty Bank${hiddenCount === 1 ? '' : 's'}`}</button>` : ''}
     <div class="bank-actions">
-      <button class="btn primary wide" data-action="route-add-current"><svg class="btn-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add current Pattern to Track</button>
+      ${(() => {
+        const t = densityOf(state.group, state.preset) > 0 ? nextEmptyPatternInBank(state.group, state.preset) : -1;
+        const label = t >= 0 ? `Start P${t + 1} from this Pattern` : (densityOf(state.group, state.preset) > 0 ? 'Bank full — clear a Pattern' : 'Tap pads to build a Pattern first');
+        return `<button class="btn primary wide" data-action="pattern-new-from-current" ${t < 0 ? 'disabled' : ''}><svg class="btn-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>${label}</button>`;
+      })()}
+      <button class="btn ghost wide" data-action="route-add-current"><svg class="btn-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add current Pattern to Track</button>
       <button class="btn ghost" data-action="open-snapshots" data-mode="save">Save snapshot</button>
       <button class="btn ghost" data-action="open-snapshots" data-mode="load">Load snapshot</button>
     </div>
@@ -1851,7 +1857,7 @@ function renderRoute() {
         <button class="${state.followRoute ? 'active' : ''}" data-action="follow-on" aria-pressed="${state.followRoute}">Follow Lanes</button>
       </div>
     </div>`;
-  if (state.undo && (state.undo.where === 'route' || state.undo.where === 'part')) {
+  if (state.undo && (state.undo.where === 'route' || state.undo.where === 'part' || state.undo.where === 'pattern')) {
     h += `<button class="btn ghost route-undo" data-action="undo">↶ Undo ${state.undo.label}</button>`;
   }
   if (!route.length) {
@@ -1889,9 +1895,14 @@ function renderRoute() {
     </div>`;
     if (i < route.length - 1) h += `<div class="route-arrow">▼</div>`;
   });
+  const newPatTarget = densityOf(state.group, state.preset) > 0 ? nextEmptyPatternInBank(state.group, state.preset) : -1;
+  const newPatLabel = newPatTarget >= 0
+    ? `New P${newPatTarget + 1} from this Pattern`
+    : (densityOf(state.group, state.preset) > 0 ? 'Bank full — clear a Pattern to add a variation' : 'Current Pattern is empty — tap pads first');
   h += `<div class="route-foot">
       <button class="btn primary" data-action="route-add-current">+ Add current Pattern</button>
       <button class="btn ghost" data-action="route-add-open">Pick Patterns…</button>
+      <button class="btn ghost wide" data-action="route-add-new-from-current" title="Create a new editable Pattern from the current one and add it to Track" ${newPatTarget < 0 ? 'disabled' : ''}>${newPatLabel}</button>
     </div>
     <div class="route-loop-row">
       <span class="hint" style="margin:0">After the last part</span>
@@ -1904,6 +1915,40 @@ function renderRoute() {
 
   </section>`;
   return h;
+}
+
+function nextEmptyPatternInBank(g, fromP) {
+  for (let off = 1; off <= 7; off++) {
+    const p = (fromP + off) % 8;
+    if (densityOf(g, p) === 0) return p;
+  }
+  return -1;
+}
+
+function createPatternFromCurrent(addToTrack) {
+  const g = state.group;
+  const src = state.preset;
+  if (densityOf(g, src) === 0) return { ok: false, reason: 'empty-source' };
+  const target = nextEmptyPatternInBank(g, src);
+  if (target < 0) return { ok: false, reason: 'bank-full' };
+  if (addToTrack && state.route.length >= 64) return { ok: false, reason: 'track-full' };
+  pushUndo(`new P${target + 1} from P${src + 1}`, addToTrack ? 'route' : 'pattern');
+  // Independent deep copy: Pattern 2 starts as a editable variation of
+  // Pattern 1 without linking back, so edits never change the original.
+  state.cave[g][target] = deepCopy(state.cave[g][src]);
+  state.notes[g][target] = deepCopy(state.notes[g][src]);
+  state.swing[g][target] = deepCopy(state.swing[g][src]);
+  state.laneLoops[g][target] = deepCopy(state.laneLoops[g][src]);
+  state.presetLoops[g][target] = !!state.presetLoops[g][src];
+  state.group = g;
+  state.preset = target;
+  if (!state.routeEnabled) {
+    state.playGroup = g;
+    state.playPreset = target;
+    state.cycleIndex = 0;
+  }
+  if (addToTrack) addRoutePart(g, target);
+  return { ok: true, g, src, target };
 }
 
 function addRoutePart(g, p) {
@@ -4848,7 +4893,7 @@ function fitRouteRepeatForPhrase(g, p, need) {
   });
   return changed;
 }
-const EDIT_ACTIONS = new Set(['toggle-step', 'toggle-mute', 'open-lane-loop', 'fill-step', 'fill-copy-main', 'lane-forever', 'lane-phrase', 'lane-rep-dec', 'lane-rep-inc', 'note-dec', 'note-inc', 'select-channel', 'bank-cell', 'swing-template', 'swing-copy-channels', 'swing-copy-presets', 'swing-clear']);
+const EDIT_ACTIONS = new Set(['toggle-step', 'toggle-mute', 'open-lane-loop', 'fill-step', 'fill-copy-main', 'lane-forever', 'lane-phrase', 'lane-rep-dec', 'lane-rep-inc', 'note-dec', 'note-inc', 'select-channel', 'bank-cell', 'swing-template', 'swing-copy-channels', 'swing-copy-presets', 'swing-clear', 'pattern-new-from-current', 'route-add-new-from-current']);
 function doAction(action, el) {
   if (EDIT_ACTIONS.has(action) && pinEditing()) toast(editingPinToast());
   switch (action) {
@@ -5117,6 +5162,21 @@ function doAction(action, el) {
       state.tab = 'route';
       renderTab();
       refreshRoutePicker();
+      break;
+    }
+    case 'pattern-new-from-current':
+    case 'route-add-new-from-current': {
+      const addToTrack = action === 'route-add-new-from-current';
+      const res = createPatternFromCurrent(addToTrack);
+      if (!res.ok) {
+        toast(res.reason === 'empty-source' ? 'Current Pattern is empty — tap pads first'
+          : res.reason === 'bank-full' ? 'This Bank is full — clear an empty Pattern slot first'
+          : 'Track is full — max 64 parts');
+        break;
+      }
+      state.tab = 'sequence';
+      renderTab();
+      toast(`P${res.target + 1} started from P${res.src + 1}${addToTrack ? ' · added to Track' : ''} — editing P${res.target + 1}`);
       break;
     }
     case 'route-clear':
