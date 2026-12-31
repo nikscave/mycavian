@@ -1437,6 +1437,9 @@ function applyState(snap) {
   applyBrowserAura();
   renderTab();
   restartTimer(state.playing);
+  if (window.CavianStudio && typeof window.CavianStudio.scheduleSync === 'function') {
+    window.CavianStudio.scheduleSync(120);
+  }
 }
 function pushUndo(label, where) {
   state.undo = { label, where, snap: captureState() };
@@ -2394,7 +2397,7 @@ function refreshRoutePicker() {
 function renderSwing() {
   const vals = state.swing[state.group][state.preset][state.channel];
   let h = `<section class="swing-wrap">
-    <div class="seq-head"><span class="view-title">Swing</span><span class="hint" style="margin:0">Positive = late · Negative = early</span></div>
+    <div class="seq-head"><span class="view-title">Swing</span><span class="hint" style="margin:0">Templates: all lanes · bars: CH${state.channel + 1} · positive = late</span></div>
     <div class="chips" role="group" aria-label="Channels">`;
   for (let c = 0; c < 8; c++) {
     const v = voiceOf(c);
@@ -4752,7 +4755,7 @@ function onPatternCycleComplete() {
     updateContext();
   }
   if (firedMsg) toast(firedMsg);
-  else if (playChanged) toast(`▶ Playing ${routePartFull(next.g, next.p)}${state.followRoute ? ' · Lanes follows' : ''}`);
+  else if (playChanged) toast(`▶ Playing ${routePartFull(next.g, next.p)}`);
 }
 
 function routeSyncToCurrentStop() {
@@ -4799,6 +4802,9 @@ function applyGrooveValue(step, val) {
   const track = col.querySelector('.groove-track');
   if (track) track.setAttribute('aria-valuenow', val);
   renderOutputsDeck();
+  if (window.CavianStudio && typeof window.CavianStudio.scheduleSync === 'function') {
+    window.CavianStudio.scheduleSync(140);
+  }
 }
 function bindGroove() {
   document.querySelectorAll('.groove-track').forEach(track => {
@@ -4905,7 +4911,7 @@ function openInfoSheet() {
       <li><b>Track:</b> the Track is your arrangement as a list of <b>parts</b>. Each part is a Bank·Pattern plus how many times it repeats (×N). <b>Loop Pattern</b> repeats the current Pattern; <b>Play Track</b> plays each part in order, then loops or stops. On the ESP32 the Track runs on the device — close the browser and it keeps playing. <b>Add to Track</b> adds what you're editing; <b>Pick Patterns…</b> taps several in order. Tap a part name to jump playback there; lane phrase counters restart at each part. <b>✕</b> removes a part from the Track (the Pattern stays in its bank); <b>Delete</b> clears the Pattern's pads and removes its Track parts — Undo restores both.</li>
       <li><b>Editing vs playing:</b> <b>Play target</b> is what Track/transport plays; <b>Edit target</b> is what Lanes shows. Fresh starters have <b>Follow Lanes</b> on, so the editor follows the Track while you just listen — the moment you touch a pad, mute, lane sheet, Pattern cell or groove it <b>pins</b> to your edit target and Track keeps playing (a “Playing … — Edit this →” ribbon appears in Lanes). Switch between <b>Follow Lanes</b> and <b>Keep editing</b> in Track.</li>
       <li><b>Actions:</b> 8 hardware-button slots. Each is a real performance action — mute scene, mute toggle, unmute all, transport, load Pattern, next/prev Pattern, or loop mode. <b>Instant</b> fires on press; <b>End of Pattern</b> queues until the next downbeat (while paused it fires immediately). <b>▶</b> test-fires, <b>✎</b> edits, removes or assigns a slot. Performance actions change playback and mutes; they leave your edit target alone unless Follow Lanes is on.</li>
-      <li><b>Swing:</b> drag the 8 bars up/down for per-step swing, or tap a template. Scope buttons say exactly what they copy. Editing any groove pins Lanes automatically.</li>
+      <li><b>Swing:</b> tap a template to set all 8 lanes at once, or drag the 8 bars to fine-tune the selected lane. <b>Copy → all channels</b> / <b>Copy → Bank</b> copy the current lane. Editing any groove pins Lanes automatically.</li>
       <li><b>Slot bar:</b> the current Bank·Pattern pill (for example B1 · P1) opens the <b>64 Patterns</b> grid (8 Banks × 8 Patterns). Tap any Pattern to edit and loop it; the <b>‹ ›</b> arrows step between filled Patterns without leaving your view. <b>Patterns &amp; styles</b> opens the starter and snapshot controls.</li>
       <li><b>VCV Rack module preview:</b> Cavian LaneShift is a 24 HP VCV Rack module by <b>YourModulesMayVary</b> — standalone engine, gates, audio, editable voices/notes and per-lane OUT 1 / OUT 2 sends. Live ESP32 sync is planned. <a href="https://nikscave.github.io/Cavian-LaneShift/" target="_blank" rel="noopener" style="color:var(--accent);font-weight:600;text-decoration:none">Open the interactive preview ↗</a> · <a href="https://instagram.com/yourmodulesmayvary" target="_blank" rel="noopener" style="color:var(--accent);font-weight:600;text-decoration:none">@yourmodulesmayvary</a></li>
     </ul>
@@ -5413,7 +5419,8 @@ function openSnapshotsSheet(mode, skipRefresh, tabOverride) {
   } else {
     const ds = state.deviceStorage;
     const store = ds && ds.total ? ` · ESP32 storage ${(ds.used / 1024).toFixed(0)} / ${(ds.total / 1024).toFixed(0)} KB` : '';
-    h += `<p class="sheet-sub">Stored on the ESP32 LittleFS — available from any browser while connected. ${mode === 'save' ? 'Tap a slot to save the current state there.' : 'Tap a slot to load it onto the rig.'} Stop transport before writing.</p>
+    h += `<p class="sheet-sub">Stored on the ESP32 LittleFS — available from any browser while connected. ${mode === 'save' ? 'Tap a slot to save the current state there.' : 'Tap a slot to load it onto the rig.'}</p>
+      ${mode === 'save' && state.playing ? '<p class="hint" style="margin:8px 0 0;color:var(--gate)"><b>Transport is playing.</b> Stop it before saving to ESP32 — or save to <b>This device</b> now.</p>' : ''}
       <div class="snap-tools">
         <label class="btn ghost" for="snapshotImportEsp32File">Import file to ESP32<input id="snapshotImportEsp32File" type="file" accept=".json,.cavian-snapshot.json,application/json" hidden></label>
       </div>
@@ -5437,6 +5444,7 @@ function snapStateName(key, fallback) {
   return raw.trim() || fallback;
 }
 async function saveSnapshotCell(key, stateObj) {
+  if (state.playing) { toast('Stop transport before saving to ESP32'); return null; }
   const name = snapStateName(key, state.snapshots[key]?.name || `Snapshot ${key.replace('_', '·')}`);
   if (name === null) return null;
   try {
@@ -5901,7 +5909,7 @@ function doAction(action, el) {
       if (state.mode === 'play') state.playPages = buildPlayPagesFromCurrent();
       queueHostTrackPosition(0, 0);
       renderTab();
-      toast(`▶ Playing Track from part 1${state.followRoute ? ' · Lanes follows' : ''}`);
+      toast('▶ Playing Track');
       break;
     case 'route-mode-off':
       state.editingTrackPart = null;
@@ -5932,7 +5940,7 @@ function doAction(action, el) {
         state.group = st.g; state.preset = st.p;
       }
       renderTab();
-      toast(`Part ${i + 1} now playing: ${routePartFull(st.g, st.p)}${state.followRoute ? ' · Lanes follows' : ''}`);
+      toast(`Part ${i + 1} now playing: ${routePartFull(st.g, st.p)}`);
       break;
     }
     case 'edit-playing':
@@ -6334,6 +6342,7 @@ function doAction(action, el) {
     case 'snap-cell': {
       const key = el.dataset.key;
       if (state.snapshotMode === 'save') {
+        if (state.playing) { toast('Stop transport before saving to ESP32'); break; }
         const captured = buildUiStateDoc();
         saveSnapshotCell(key, captured).then(res => {
           if (!res) return;
@@ -6403,9 +6412,10 @@ function doAction(action, el) {
     case 'swing-template': {
       const idx = +el.dataset.idx;
       pushUndo('template change', 'swing');
-      state.swing[state.group][state.preset][state.channel] = [...TEMPLATES[idx]];
+      for (let c = 0; c < 8; c++) state.swing[state.group][state.preset][c] = [...TEMPLATES[idx]];
       renderTab();
-      toast(`Template: ${TEMPLATE_NAMES[idx]} · CH${state.channel + 1}`);
+      if (window.CavianStudio && typeof window.CavianStudio.scheduleSync === 'function') window.CavianStudio.scheduleSync(120);
+      toast(`Template: ${TEMPLATE_NAMES[idx]} · all 8 lanes`);
       break;
     }
     case 'swing-copy-channels': {
@@ -6413,6 +6423,7 @@ function doAction(action, el) {
       const src = [...state.swing[state.group][state.preset][state.channel]];
       for (let c = 0; c < 8; c++) state.swing[state.group][state.preset][c] = [...src];
       renderTab();
+      if (window.CavianStudio && typeof window.CavianStudio.scheduleSync === 'function') window.CavianStudio.scheduleSync(120);
       toast('Copied groove to all 8 channels');
       break;
     }
@@ -6421,6 +6432,7 @@ function doAction(action, el) {
       const src = [...state.swing[state.group][state.preset][state.channel]];
       for (let p = 0; p < 8; p++) state.swing[state.group][p][state.channel] = [...src];
       renderTab();
+      if (window.CavianStudio && typeof window.CavianStudio.scheduleSync === 'function') window.CavianStudio.scheduleSync(120);
       toast(`Copied CH${state.channel + 1} groove to all Patterns in Bank ${state.group + 1}`);
       break;
     }
@@ -6428,6 +6440,7 @@ function doAction(action, el) {
       pushUndo('clearing groove', 'swing');
       state.swing[state.group][state.preset][state.channel] = [0, 0, 0, 0, 0, 0, 0, 0];
       renderTab();
+      if (window.CavianStudio && typeof window.CavianStudio.scheduleSync === 'function') window.CavianStudio.scheduleSync(120);
       toast(`Cleared CH${state.channel + 1} groove`);
       break;
     }
@@ -8288,20 +8301,24 @@ async function hydrateFromDevice(status) {
       }
     } catch (e) {}
   }
-  const [live, patBuf, uiDoc, trackDoc, notesBuf] = await Promise.all([
-    fetch('/api/host/state', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null),
-    fetch('/api/host/pattern/live', { cache: 'no-store' }).then(r => r.ok ? r.arrayBuffer() : null).catch(() => null),
-    // Large legacy UI-state reads from LittleFS can momentarily stall the
-    // realtime audio task. While the device is playing, defer that optional
-    // Studio-extras fetch until transport stops; playback hydration only needs
-    // the compact state/pattern/notes/track payloads.
-    playingHint ? Promise.resolve(null) : fetch('/api/host/ui-state', { cache: 'no-store' }).then(async r => {
-      if (!r.ok) return null;
-      try { return await r.json(); } catch (e) { return null; }
-    }).catch(() => null),
-    fetch('/api/host/track', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null),
-    fetch('/api/host/notes', { cache: 'no-store' }).then(r => r.ok ? r.arrayBuffer() : null).catch(() => null)
-  ]);
+  // Fetch one at a time: the ESP32 AsyncWebServer/TCP stack has limited
+  // sockets/heap while streaming the large Studio page, so parallel startup
+  // requests can occasionally be dropped. Sequential reads stay reliable.
+  const getJson = async (url) => {
+    try { const r = await fetch(url, { cache: 'no-store' }); return r.ok ? await r.json() : null; } catch (e) { return null; }
+  };
+  const getBuf = async (url) => {
+    try { const r = await fetch(url, { cache: 'no-store' }); return r.ok ? await r.arrayBuffer() : null; } catch (e) { return null; }
+  };
+  const live = await getJson('/api/host/state');
+  const patBuf = await getBuf('/api/host/pattern/live');
+  // Large legacy UI-state reads from LittleFS can momentarily stall the
+  // realtime audio task. While the device is playing, defer that optional
+  // Studio-extras fetch until transport stops; playback hydration only needs
+  // the compact state/pattern/notes/track payloads.
+  const uiDoc = playingHint ? null : await getJson('/api/host/ui-state');
+  const trackDoc = await getJson('/api/host/track');
+  const notesBuf = await getBuf('/api/host/notes');
   const decoded = patBuf ? decodeLivePatternBuffer(patBuf) : null;
   if (!decoded) return false;
   resetDeviceUiExtras();
@@ -8754,10 +8771,15 @@ bootStudio().catch(function (e) {
         });
       };
     }
+    var runList = function (list) {
+      return list.reduce(function (chain, fn) {
+        return chain.then(function () { return fn(); });
+      }, Promise.resolve());
+    };
     var runAllTasks = function () {
       var combined = taskFns.slice();
       if (trackTaskFn) combined.push(trackTaskFn);
-      return Promise.all(combined.map(function (fn) { return fn(); }));
+      return runList(combined);
     };
     var syncPromise;
     if (trackTaskFn && !trackPayload.enabled && (patternChanged || force)) {
@@ -8766,7 +8788,7 @@ bootStudio().catch(function (e) {
       // while Track still owns playback. Otherwise Loop Section can keep
       // playing the old Track part while the editor shows the new section.
       syncPromise = trackTaskFn().then(function () {
-        return Promise.all(taskFns.map(function (fn) { return fn(); }));
+        return runList(taskFns);
       });
     } else {
       syncPromise = runAllTasks();
