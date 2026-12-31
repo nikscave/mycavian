@@ -347,6 +347,16 @@ button:focus-visible { outline: 2px dashed #fff; outline-offset: 2px; }
 .out-btn small { font-family: 'IBM Plex Mono', monospace; font-size: 9px; font-weight: 500; color: var(--dim); white-space: nowrap; letter-spacing: 0; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 .out-btn.active { background: var(--key-on-bg); color: var(--key-on-ink); }
 .out-btn.active small { color: var(--key-on-ink); opacity: .64; }
+.aura-row { margin-top: 5px; }
+.aura-chip { width: 100%; height: 32px; display: flex; align-items: center; gap: 6px; padding: 0 8px; border-radius: 6px; border: 1px solid var(--line-soft); background: var(--well); color: var(--muted); font-family: 'Barlow', sans-serif; font-size: 10px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; cursor: pointer; text-align: left; }
+.aura-chip:hover { border-color: var(--line); color: var(--text); }
+.aura-chip b { color: var(--text); font-weight: 700; }
+.aura-chip.on { border-color: var(--accent-border); background: var(--accent-soft); color: var(--accent); }
+.aura-chip.on b { color: var(--accent); }
+.aura-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--dim); flex: none; }
+.aura-chip.on .aura-dot { background: var(--accent); box-shadow: 0 0 8px var(--accent-border); }
+.aura-sub { margin-left: auto; font-family: 'IBM Plex Mono', monospace; font-size: 8px; font-weight: 500; letter-spacing: .02em; text-transform: none; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.aura-arrow { flex: none; font-size: 14px; color: var(--dim); }
 .rig-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-top: 5px; min-height: 30px; }
 .rig-link { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 10px; border-radius: 6px; border: 1px solid var(--line-soft); background: transparent; color: var(--muted); font-family: 'IBM Plex Mono', monospace; font-size: 9px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; cursor: pointer; white-space: nowrap; touch-action: manipulation; }
 .rig-link .rig-ic { display: inline-flex; width: 15px; height: 15px; flex: none; }
@@ -812,6 +822,20 @@ button:focus-visible { outline: 2px dashed #fff; outline-offset: 2px; }
 .play-sounds-btn .ps-main { display: flex; align-items: center; gap: 9px; font-size: 12px; font-weight: 700; letter-spacing: .11em; text-transform: uppercase; }
 .play-sounds-btn .ps-main svg { width: 17px; height: 17px; }
 .play-sounds-btn .ps-sub { font-family: 'IBM Plex Mono', monospace; font-size: 8px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; opacity: .72; }
+.play-footer-actions { display: flex; align-items: stretch; gap: 6px; }
+.play-footer-actions .play-sounds-btn { flex: 1; width: auto; min-width: 0; }
+.play-aura-btn { flex: none; width: 98px; height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 0 8px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--muted); font-family: 'Barlow', sans-serif; font-size: 9px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; cursor: pointer; }
+.play-aura-btn:hover { border-color: var(--line-strong); color: var(--text); }
+.play-aura-btn b { font-size: 10px; color: var(--text); }
+.play-aura-btn.on { border-color: var(--accent-border); background: var(--accent-soft); color: var(--accent); }
+.play-aura-btn.on b { color: var(--accent); }
+.aura-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 10px; }
+.aura-opt { display: flex; align-items: center; gap: 8px; padding: 10px; border: 1px solid var(--line-soft); border-radius: 9px; background: var(--surface); color: var(--text); cursor: pointer; text-align: left; }
+.aura-opt:hover { border-color: var(--line); }
+.aura-opt.active { border-color: var(--accent); background: var(--accent-soft); }
+.aura-opt b { display: block; font-family: 'Barlow', sans-serif; font-size: 12px; font-weight: 700; }
+.aura-opt small { display: block; margin-top: 2px; color: var(--muted); font-size: 10px; line-height: 1.25; }
+.aura-opt.active small { color: var(--text); opacity: .75; }
 .play-save-note { text-align: center; margin-top: 4px; font-family: 'IBM Plex Mono', monospace; font-size: 8px; font-weight: 500; letter-spacing: .08em; text-transform: uppercase; color: var(--dim); }
 .song-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px; }
 .song-actions .btn { height: 40px; font-size: 11px; letter-spacing: .05em; padding: 0 10px; }
@@ -961,7 +985,7 @@ button:focus-visible { outline: 2px dashed #fff; outline-offset: 2px; }
   .play-lane-head .pl-name { font-size: 11px; white-space: nowrap; }
   .play-legend.pinned .legend { display: none; }
   .play-footer { padding-top: 6px; padding-bottom: calc(8px + env(safe-area-inset-bottom)); }
-  .play-sounds-btn { height: 44px; }
+  .play-sounds-btn, .play-aura-btn { height: 44px; }
   .page-btn { height: 32px; font-size: 8px; }
 }
 
@@ -985,7 +1009,7 @@ button:focus-visible { outline: 2px dashed #fff; outline-offset: 2px; }
   .play-legend { margin-top: 4px; flex-wrap: nowrap; white-space: nowrap; overflow: hidden; }
   .play-how { overflow: hidden; text-overflow: ellipsis; }
   .play-footer { padding-top: 5px; padding-bottom: calc(5px + env(safe-area-inset-bottom)); }
-  .play-sounds-btn { height: 44px; }
+  .play-sounds-btn, .play-aura-btn { height: 44px; }
 }
 
 @supports (height: 100dvh) {
@@ -1284,6 +1308,15 @@ const VOICES = [
   { id: 'sample', name: 'Custom Sample', group: 'Custom' }
 ];
 const VOICE_BY_ID = Object.fromEntries(VOICES.map(v => [v.id, v]));
+const AURA_MODES = [
+  { id: 'clean', name: 'Clean', sub: 'Dry stereo mix' },
+  { id: 'glass', name: 'Glass', sub: 'Bright resonant comb' },
+  { id: 'haze', name: 'Haze', sub: 'Warm chorus bloom' },
+  { id: 'pulse', name: 'Pulse', sub: 'Tempo-synced filter gate' }
+];
+const AURA_BY_ID = Object.fromEntries(AURA_MODES.map(m => [m.id, m]));
+function auraMode(id) { return AURA_BY_ID[id] || AURA_MODES[0]; }
+function normalizeAura(id) { return typeof id === 'string' && AURA_BY_ID[id] ? id : 'clean'; }
 const VOICE_SHORT = { kick: 'Kick', snare: 'Snare', ghost: 'Ghost', clap: 'Clap', rim: 'Rim', chat: 'Hat', ohat: 'Open Hat', crash: 'Crash', shaker: 'Shaker', tamb: 'Tamb', ride: 'Ride', hibell: 'Hi Bell', lobell: 'Lo Bell', tom: 'Tom', bongolo: 'Lo Bongo', bongohi: 'Hi Bongo', cowbell: 'Bell', zap: 'Zap', sub: 'Sub', acid: 'Acid', reese: 'Reese', pluck: 'Pluck', piano: 'Piano', pianochord: 'Piano Ch', epiano: 'EPiano', epianochord: 'EP Ch', organ: 'Organ', strings: 'Strings', brass: 'Brass', choir: 'Choir', lead: 'Lead', chord: 'Chord', riser: 'Riser', impact: 'Impact', downlift: 'Downlift', hypersaw: 'Hyper Saw', neonpluck: 'Neon Pluck', glassbell: 'Glass Bell', oracle: 'Oracle', reactorbass: 'Reactor', prismpad: 'Prism Pad', halochoir: 'Halo Choir', shimmer: 'Shimmer', airwash: 'Air Wash', ionzap: 'Ion Zap', sample: 'Sample' };
 
 function uiIcon(name) {
@@ -1324,7 +1357,7 @@ const SCALES = {
   pentatonicMinor: { name: 'Minor Pentatonic', steps: [0, 3, 5, 7, 10] }
 };
 const NOTE_NAMES = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
-const STATE_KEYS = ['cave', 'notes', 'laneLoops', 'presetLoops', 'groupLoops', 'swing', 'route', 'routeEnabled', 'routeLoopAll', 'routeIndex', 'routePlayed', 'cycleIndex', 'bpm', 'rootPc', 'scaleId', 'voices', 'muted', 'group', 'preset', 'channel', 'currentStyle', 'currentStep', 'playGroup', 'playPreset', 'followRoute', 'actions', 'bus'];
+const STATE_KEYS = ['cave', 'notes', 'laneLoops', 'presetLoops', 'groupLoops', 'swing', 'route', 'routeEnabled', 'routeLoopAll', 'routeIndex', 'routePlayed', 'cycleIndex', 'bpm', 'rootPc', 'scaleId', 'voices', 'muted', 'group', 'preset', 'channel', 'currentStyle', 'currentStep', 'playGroup', 'playPreset', 'followRoute', 'actions', 'bus', 'aura'];
 function captureState() {
   const out = {};
   STATE_KEYS.forEach(k => { out[k] = deepCopy(state[k]); });
@@ -1349,6 +1382,7 @@ function applyState(snap) {
     state.hostTrackPosOverride = null;
   }
   closeSheet();
+  applyBrowserAura();
   renderTab();
   restartTimer(state.playing);
 }
@@ -1395,6 +1429,7 @@ const state = {
   soundOn: true,
   outputs: 'sound',
   bus: 'split',
+  aura: 'clean',
   rigLinked: false,
   hostedAudio: false,
   hostOnline: false,
@@ -1654,6 +1689,15 @@ function renderOutputsDeck() {
     <div class="rig-row">
       <button class="rig-link ${linked ? 'on' : ''}" data-action="toggle-rig-link" aria-pressed="${linked}" title="${linked ? (state.hostedAudio ? 'Host audio active on the ESP32 — tap for local browser audio' : 'Rig linked (simulated) — tap to go offline') : 'Rig offline — tap to link / send to the ESP32'}"><span class="rig-dot"></span><span class="rig-ic" aria-hidden="true">${linked ? (state.hostedAudio ? uiIcon('board') : uiIcon('link')) : uiIcon('unlink')}</span>${linked ? (state.hostedAudio ? 'Host audio · live' : 'Rig linked · live') : 'Rig offline · link'}</button>
       ${linked ? '<span class="rig-live-note">Auto-sync</span>' : `<button class="rig-send ${rig.synced ? 'synced' : (rig.stale ? 'stale' : '')}" data-action="send-rig" aria-label="${escHtml(rigAria)}" title="${escHtml(rigAria)}">${rig.synced ? 'On rig ✓' : (rig.stale ? 'Update rig' : 'Send to rig')}</button>`}
+    </div>
+    <div class="aura-row">
+      <button class="aura-chip ${state.aura !== 'clean' ? 'on' : ''}" data-action="open-aura" aria-label="Aura output color: ${escHtml(auraMode(state.aura).name)} — open settings">
+        <span class="aura-dot" aria-hidden="true"></span>
+        <span>Aura</span>
+        <b>${escHtml(auraMode(state.aura).name)}</b>
+        <span class="aura-sub">${escHtml(auraMode(state.aura).sub)}</span>
+        <span class="aura-arrow" aria-hidden="true">›</span>
+      </button>
     </div>`;
   maybeAnnounceRigStale();
 }
@@ -2914,10 +2958,15 @@ function renderPlay() {
       </div>
     </main>
     <footer class="play-footer">
-      <button class="play-sounds-btn" data-action="open-play-sounds" aria-label="Open songs and starters library">
-        <span class="ps-main"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>Songs &amp; starters</span>
-        <span class="ps-sub">${PLAY_PACKS.length - 1} ready-made + blank</span>
-      </button>
+      <div class="play-footer-actions">
+        <button class="play-sounds-btn" data-action="open-play-sounds" aria-label="Open songs and starters library">
+          <span class="ps-main"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>Songs &amp; starters</span>
+          <span class="ps-sub">${PLAY_PACKS.length - 1} ready-made + blank</span>
+        </button>
+        <button class="play-aura-btn ${state.aura !== 'clean' ? 'on' : ''}" data-action="open-aura" aria-label="Aura output color: ${escHtml(auraMode(state.aura).name)} — open settings">
+          <span>Aura</span><b>${escHtml(auraMode(state.aura).name)}</b>
+        </button>
+      </div>
       <div class="play-save-note">${state.hostOfflineLocal ? 'Auto-saved in this browser' : 'Auto-saved on the ESP32'}</div>
     </footer>`;
   el.__pagesKey = null;
@@ -3268,6 +3317,7 @@ function updateTransportUI() {
 
 /* ---------- mock audio engine (Web Audio, synthesised — no samples) ---------- */
 let audioCtx = null, masterGain = null, noiseBuffer = null;
+let auraNodes = null;
 let drumBus = null, bassBus = null, musicBus = null, fxBus = null;
 let revSend = null, dlySend = null, dlyNode = null;
 let currentBus = null;
@@ -3297,6 +3347,7 @@ function updateFxDelay() {
   if (!audioCtx || !dlyNode) return;
   const beat = 60 / clampBpm(state.bpm);
   try { dlyNode.delayTime.setTargetAtTime(Math.min(1.5, beat * 0.75), audioCtx.currentTime, 0.05); } catch (e) {}
+  applyBrowserAura();
 }
 function pumpMusic(ctx, t) {
   if (fxPreset.pump <= 0 || !musicBus || !bassBus) return;
@@ -3315,6 +3366,81 @@ function isHostedAudio() {
   return !!(state.hostedAudio && window.CavianHost && window.CavianHost.online);
 }
 
+function buildAuraGraph(ctx, src) {
+  const split = ctx.createChannelSplitter(2);
+  const merge = ctx.createChannelMerger(2);
+  const dry = ctx.createGain(); dry.gain.value = 1;
+  const wetMaster = ctx.createGain(); wetMaster.gain.value = 0;
+  src.connect(dry); dry.connect(ctx.destination);
+  src.connect(split);
+  const nodes = { dry, wetMaster, channels: [] };
+  for (let ch = 0; ch < 2; ch++) {
+    const delay = ctx.createDelay(0.25);
+    const filter = ctx.createBiquadFilter();
+    const fb = ctx.createGain(); fb.gain.value = 0;
+    const wet = ctx.createGain(); wet.gain.value = 0;
+    const lfo = ctx.createOscillator(); lfo.type = 'sine'; lfo.frequency.value = 0.25;
+    const lfoFreq = ctx.createGain(); lfoFreq.gain.value = 0;
+    const lfoDelay = ctx.createGain(); lfoDelay.gain.value = 0;
+    const lfoAmp = ctx.createGain(); lfoAmp.gain.value = 0;
+    lfo.connect(lfoFreq); lfoFreq.connect(filter.frequency);
+    lfo.connect(lfoDelay); lfoDelay.connect(delay.delayTime);
+    lfo.connect(lfoAmp); lfoAmp.connect(wet.gain);
+    lfo.start();
+    split.connect(delay, ch);
+    delay.connect(filter);
+    filter.connect(fb); fb.connect(delay);
+    filter.connect(wet); wet.connect(merge, 0, ch);
+    nodes.channels.push({ delay, filter, fb, wet, lfo, lfoFreq, lfoDelay, lfoAmp });
+  }
+  merge.connect(wetMaster); wetMaster.connect(ctx.destination);
+  auraNodes = nodes;
+  applyBrowserAura();
+}
+function applyBrowserAura() {
+  if (!audioCtx || !auraNodes) return;
+  const mode = normalizeAura(state.aura);
+  const t = audioCtx.currentTime;
+  const set = (param, value, tau = 0.03) => {
+    try { param.setTargetAtTime(value, t, tau); } catch (e) { try { param.value = value; } catch (e2) {} }
+  };
+  const bpm = clampBpm(state.bpm);
+  let dry = 1, wetMaster = 0;
+  for (let ch = 0; ch < 2; ch++) {
+    const c = auraNodes.channels[ch];
+    let delayTime = ch === 0 ? 0.0067 : 0.0101;
+    let fb = 0, fType = 'allpass', fFreq = 1000, fQ = 0.7;
+    let lfoRate = 0.25, freqDepth = 0, delayDepth = 0, ampDepth = 0, wetBase = 0;
+    if (mode === 'glass') {
+      dry = 0.72; wetMaster = 1; wetBase = 0.62; fb = 0.44;
+      fType = 'highpass'; fFreq = 220 + ch * 40; fQ = 0.7;
+      lfoRate = 0.11 + ch * 0.03;
+    } else if (mode === 'haze') {
+      dry = 0.62; wetMaster = 1; wetBase = 0.72; fb = 0.38;
+      delayTime = ch === 0 ? 0.0115 : 0.0145;
+      fType = 'lowpass'; fFreq = ch === 0 ? 1450 : 1750; fQ = 0.8;
+      lfoRate = ch === 0 ? 0.23 : 0.31; freqDepth = 220; delayDepth = 0.0025;
+    } else if (mode === 'pulse') {
+      dry = 0.42; wetMaster = 1; wetBase = 0.80; fb = 0.18;
+      delayTime = ch === 0 ? 0.004 : 0.006;
+      fType = 'bandpass'; fFreq = ch === 0 ? 720 : 980; fQ = 5.5;
+      lfoRate = Math.min(12, Math.max(0.3, (bpm / 60) * 2));
+      freqDepth = 620; ampDepth = 0.26;
+    }
+    c.filter.type = fType;
+    set(c.delay.delayTime, delayTime);
+    set(c.fb.gain, fb);
+    set(c.filter.frequency, fFreq);
+    set(c.filter.Q, fQ);
+    set(c.wet.gain, wetBase);
+    set(c.lfo.frequency, lfoRate);
+    set(c.lfoFreq.gain, freqDepth);
+    set(c.lfoDelay.gain, delayDepth);
+    set(c.lfoAmp.gain, ampDepth);
+  }
+  set(auraNodes.dry.gain, dry);
+  set(auraNodes.wetMaster.gain, wetMaster);
+}
 function ensureAudio() {
   if (!state.soundOn) return null;
   if (isHostedAudio()) return null;
@@ -3327,7 +3453,8 @@ function ensureAudio() {
       masterGain.gain.value = soundActive() ? 0.5 : 0.0001;
       const comp = audioCtx.createDynamicsCompressor();
       comp.threshold.value = -14; comp.knee.value = 18; comp.ratio.value = 4; comp.attack.value = 0.003; comp.release.value = 0.18;
-      masterGain.connect(comp); comp.connect(audioCtx.destination);
+      masterGain.connect(comp);
+      buildAuraGraph(audioCtx, comp);
       // voice buses: drums & bass stay dry; music and FX feed reverb + tempo delay sends
       drumBus = audioCtx.createGain(); drumBus.gain.value = 1; drumBus.connect(masterGain);
       bassBus = audioCtx.createGain(); bassBus.gain.value = 1; bassBus.connect(masterGain);
@@ -4636,6 +4763,7 @@ function openInfoSheet() {
     <div class="info-row"><span class="info-swatch play"></span><div><b>Playhead</b><p>Outline shows the column currently playing; its step number 1–8 lights up too.</p></div></div>
     <ul class="info-list">
       <li><b>Outputs, not modes:</b> the deck below the slot bar chooses <b>Gates</b>, <b>Sound</b> or <b>Both</b> for the same 8×8 Pattern. <b>Gates</b> fires the 8 trigger/gate outputs; <b>Sound</b> plays 8 voices on two buses (<b>Out 1/L = CH1–4</b>, <b>Out 2/R = CH5–8</b>); <b>Both</b> runs them together. Transport, BPM, loops, mute, swing and Track are shared.</li>
+      <li><b>Aura:</b> stereo color on the DAC output — Clean (dry), Glass (bright resonant comb), Haze (warm chorus bloom) or Pulse (tempo-synced filter gate). It works on every voice and Pattern; saved with the session.</li>
       <li><b>Offline sketch ↔ live rig:</b> <b>Rig offline</b> means this page is a local sketch. <b>Send to rig</b> copies the Pattern (pads, voices/notes, loops/Fill, mutes, swing, BPM, outputs) to the module; the button then shows <b>On rig ✓</b> or <b>Update rig</b>, and Pattern tiles/Track parts get RIG marks. On the device this page is served from the board, so linking is automatic.</li>
       <li><b>Play / Studio:</b> the <b>Play</b> button beside the slot bar opens the simpler Play view — voice-named lanes, one 8×8 grid, half-bar pages and the Songs &amp; starters library (35 ready-made songs and starters plus a blank grid). Tap <b>Studio</b> in Play to return with the same Pattern loaded.</li>
       <li><b>Lanes:</b> all 8 channels × 8 steps on one screen, always <b>CH1–CH8</b> — the same grid and voice/note settings work with any output selection. Live monitor strips above the grid show gate LEDs when Gates is on and the two sound buses when Sound is on. Tap any step to edit; the lane you last touched gets the slim accent bar. Tap the speaker to mute. <b>Space</b> toggles Play/Stop (outside dialogs).</li>
@@ -5204,6 +5332,19 @@ async function loadSnapshotState(key, snap) {
 }
 
 /* ---------- custom samples sheet ---------- */
+function openAuraSheet() {
+  const opts = AURA_MODES.map(m => `<button class="aura-opt ${m.id === state.aura ? 'active' : ''}" data-action="set-aura" data-aura="${m.id}" aria-pressed="${m.id === state.aura}"><span><b>${escHtml(m.name)}</b><small>${escHtml(m.sub)}</small></span></button>`).join('');
+  openSheet(`<h3 class="sheet-title">Aura</h3>
+    <p class="sheet-sub">Stereo color on the DAC output. Clean is the dry mix; every voice and Pattern runs through it.</p>
+    <div class="aura-opts" role="group" aria-label="Aura color">${opts}</div>
+    <div class="swing-actions" style="margin-top:12px;grid-template-columns:1fr"><button class="btn primary" data-action="close-sheet">Done</button></div>`);
+}
+function refreshAuraUI() {
+  applyBrowserAura();
+  if (state.mode === 'play') renderPlay(); else renderOutputsDeck();
+  const title = sheetBackdrop.classList.contains('open') ? sheet.querySelector('.sheet-title') : null;
+  if (title && title.textContent.trim() === 'Aura') openAuraSheet();
+}
 async function openSamplesSheet() {
   let d = { samples: [], active: '', usedBytes: 0, totalBytes: 0 };
   if (deviceOnline()) {
@@ -6055,6 +6196,17 @@ function doAction(action, el) {
         else if (snap.device) { loadSnapshotState(key, snap).then(finishLoad).catch(() => toast('Could not read device snapshot')); }
         else toast('Empty slot');
       }
+      break;
+    }
+    case 'open-aura':
+      openAuraSheet();
+      break;
+    case 'set-aura': {
+      const id = normalizeAura(el.dataset.aura);
+      if (id === state.aura) break;
+      state.aura = id;
+      refreshAuraUI();
+      toast(`Aura: ${auraMode(id).name}`);
       break;
     }
     case 'open-samples':
@@ -7784,6 +7936,7 @@ function resetDeviceUiExtras() {
   state.currentStyle = null;
   state.currentPack = null;
   state.bus = 'split';
+  state.aura = 'clean';
   state.playPages = [];
   state.followRoute = true;
   state.noteEditStep = 0;
@@ -7824,6 +7977,7 @@ function mergeUiStateDoc(doc) {
   if (typeof doc.followRoute === 'boolean') state.followRoute = doc.followRoute;
   if (typeof doc.outputs === 'string') state.outputs = doc.outputs;
   if (typeof doc.bus === 'string') state.bus = doc.bus === 'stereo' ? 'stereo' : 'split';
+  if (typeof doc.aura === 'string') state.aura = normalizeAura(doc.aura);
   if (typeof doc.soundOn === 'boolean') state.soundOn = doc.soundOn;
   if (doc.fx) setFxPreset(doc.fx);
   if (typeof doc.currentPack === 'string' || doc.currentPack === null) state.currentPack = doc.currentPack;
@@ -7876,6 +8030,10 @@ function applyLiveState(live) {
     const s = !!live.outputs.sound;
     state.outputs = g && s ? 'both' : (g ? 'gates' : 'sound');
     if (live.outputs.bus === 'stereo' || live.outputs.bus === 'split') state.bus = live.outputs.bus;
+    if (typeof live.outputs.color === 'string') state.aura = normalizeAura(live.outputs.color);
+  }
+  if (live.audio && typeof live.audio === 'object' && typeof live.audio.color === 'string') {
+    state.aura = normalizeAura(live.audio.color);
   }
   if (Array.isArray(live.notes) && live.notes.length === 8) {
     const pg = state.playGroup, pp = state.playPreset;
@@ -7889,6 +8047,7 @@ function applyLiveState(live) {
       }
     }
   }
+  applyBrowserAura();
 }
 function applyDeviceTrack(t) {
   const result = { changed: false, structural: false, progress: false };
@@ -7992,6 +8151,7 @@ async function hydrateFromDevice(status) {
   state.hostUiStateNeedsPersist = !!(playingHint && state.playing && !uiDoc && localHostUi);
   state.hostHydrated = true;
   state.hostOfflineLocal = false;
+  applyBrowserAura();
   state.hostLastUiState = JSON.stringify(buildHostUiStateDoc());
   state.rigLinked = !state.hostUserDisabled;
   state.snapshots = {};
@@ -8024,6 +8184,7 @@ function buildHostUiStateDoc() {
   // each save is ~1 KB instead of ~55 KB and never stalls transport requests.
   const doc = { format: 'cavian-host-ui-v2' };
   doc.actions = deepCopy(state.actions);
+  doc.aura = state.aura;
   doc.currentStyle = state.currentStyle === undefined ? null : state.currentStyle;
   if (typeof state.followRoute === 'boolean') doc.followRoute = state.followRoute;
   if (typeof state.soundOn === 'boolean') doc.soundOn = state.soundOn;
@@ -8154,7 +8315,8 @@ bootStudio().catch(function (e) {
       outputs: {
         gates: state.hostedAudio ? gatesActive() : false,
         sound: state.hostedAudio ? soundActive() : false,
-        bus: state.bus === 'stereo' ? 'stereo' : 'split'
+        bus: state.bus === 'stereo' ? 'stereo' : 'split',
+        color: state.aura
       }
     };
   }
