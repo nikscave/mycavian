@@ -7616,6 +7616,9 @@ function applyLiveState(live) {
 function applyDeviceTrack(t) {
   const result = { changed: false, structural: false, progress: false };
   if (!t || typeof t !== 'object') return result;
+  // While a Track part is pinned for editing, the editor owns the loop target;
+  // stale device ticks/status must not flip mode or edit target away from it.
+  if (state.editingTrackPart) return result;
   if (Array.isArray(t.parts)) {
     const local = (state.route || []).map(r => ({ g: r.g, p: r.p, repeat: r.repeat }));
     const remote = t.parts.map(r => ({ g: r.g | 0, p: r.p | 0, repeat: Math.max(1, Math.round(Number(r.repeat)) || 1) }));
@@ -8004,103 +8007,129 @@ bootStudio().catch(function (e) {
     lastPatternBytes = patternBytes;
     if (notesChanged) lastNotesBytes = notesBytes;
     state.hostLastTrackKey = trackKey;
-    var tasks = [];
+    var taskFns = [];
     if (patternChanged || force) {
-      tasks.push(fetch('/api/host/pattern/live', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/octet-stream' },
-        body: patternBytes
-      }).then(function (r) {
-        return r.json().catch(function () { return {}; }).then(function (j) {
-          if (!r.ok || (j && j.ok === false)) throw new Error((j && j.error) || ('HTTP ' + r.status));
-          window.__cavianHostLastPattern = { at: Date.now(), bytes: patternBytes.length, response: j };
-          return j;
+      taskFns.push(function () {
+        return fetch('/api/host/pattern/live', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/octet-stream' },
+          body: patternBytes
+        }).then(function (r) {
+          return r.json().catch(function () { return {}; }).then(function (j) {
+            if (!r.ok || (j && j.ok === false)) throw new Error((j && j.error) || ('HTTP ' + r.status));
+            window.__cavianHostLastPattern = { at: Date.now(), bytes: patternBytes.length, response: j };
+            return j;
+          });
         });
-      }));
+      });
     }
     if (sessionChanged || force) {
-      tasks.push(window.CavianHost.post('/api/host/session', payload).then(function (status) {
-        window.__cavianHostLastSession = { at: Date.now(), key: key, payload: payload, status: status };
-        return status;
-      }));
+      taskFns.push(function () {
+        return window.CavianHost.post('/api/host/session', payload).then(function (status) {
+          window.__cavianHostLastSession = { at: Date.now(), key: key, payload: payload, status: status };
+          return status;
+        });
+      });
     }
     if (notesChanged) {
-      tasks.push(fetch('/api/host/notes', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/octet-stream' },
-        body: notesBytes
-      }).then(function (r) {
-        if (r.status === 404) {
-          state.hostNoNotesEndpoint = true;
-          return null;
-        }
-        return r.json().catch(function () { return {}; }).then(function (j) {
-          if (!r.ok || (j && j.ok === false)) throw new Error((j && j.error) || ('HTTP ' + r.status));
-          window.__cavianHostLastNotes = { at: Date.now(), bytes: notesBytes.length, response: j };
-          return j;
+      taskFns.push(function () {
+        return fetch('/api/host/notes', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/octet-stream' },
+          body: notesBytes
+        }).then(function (r) {
+          if (r.status === 404) {
+            state.hostNoNotesEndpoint = true;
+            return null;
+          }
+          return r.json().catch(function () { return {}; }).then(function (j) {
+            if (!r.ok || (j && j.ok === false)) throw new Error((j && j.error) || ('HTTP ' + r.status));
+            window.__cavianHostLastNotes = { at: Date.now(), bytes: notesBytes.length, response: j };
+            return j;
+          });
+        }).catch(function (err) {
+          lastNotesBytes = prevNotesBytes;
+          throw err;
         });
-      }).catch(function (err) {
-        lastNotesBytes = prevNotesBytes;
-        throw err;
-      }));
+      });
     }
+    var trackTaskFn = null;
     if (trackChanged) {
       var sentTrackKey = trackKey;
       var sentOverride = posOverride ? { index: posOverride.index, pass: posOverride.pass } : null;
-      tasks.push(fetch('/api/host/track', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(trackPayload)
-      }).then(function (r) {
-        if (r.status === 404) {
-          state.hostNoTrackEndpoint = true;
+      trackTaskFn = function () {
+        return fetch('/api/host/track', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(trackPayload)
+        }).then(function (r) {
+          if (r.status === 404) {
+            state.hostNoTrackEndpoint = true;
+            return null;
+          }
+          return r.json().catch(function () { return {}; }).then(function (j) {
+            if (!r.ok || (j && j.ok === false)) {
+              var rej = new Error((j && j.error) || ('HTTP ' + r.status));
+              rej.status = r.status;
+              throw rej;
+            }
+            window.__cavianHostLastTrack = { at: Date.now(), payload: trackPayload, response: j };
+            if (j && j.track && Number.isInteger(j.track.configRev)) state.hostTrackConfigRev = j.track.configRev;
+            // Device accepted the Track config. Only mark the local Track clean
+            // when it still equals what we sent (the user may have edited during
+            // the request; the queued sync will send that newer config).
+            if (currentTrackKey() === sentTrackKey) {
+              state.hostTrackSyncedKey = sentTrackKey;
+            }
+            if (sentOverride && state.hostTrackPosOverride &&
+                state.hostTrackPosOverride.index === sentOverride.index &&
+                state.hostTrackPosOverride.pass === sentOverride.pass) {
+              state.hostTrackPosOverride = null;
+            }
+            return j;
+          });
+        }).catch(function (err) {
+          // Older firmware has no /api/host/track; keep the rest of hosted sync working.
+          window.__cavianHostLastTrackError = String(err && err.message || err);
+          var status = err && err.status;
+          if (status === 404) {
+            state.hostNoTrackEndpoint = true;
+            state.hostTrackPosOverride = null;
+          } else if (status >= 400 && status < 500) {
+            // Validation rejection: do not silently retry the same bad payload
+            // every 900 ms; keep the key so the next real edit retries.
+            state.hostLastTrackKey = sentTrackKey;
+            if (sentOverride && state.hostTrackPosOverride &&
+                state.hostTrackPosOverride.index === sentOverride.index &&
+                state.hostTrackPosOverride.pass === sentOverride.pass) {
+              state.hostTrackPosOverride = null;
+            }
+            try { toast('Track rejected: ' + err.message); } catch (e) {}
+          } else {
+            state.hostLastTrackKey = prevTrackKey;
+          }
           return null;
-        }
-        return r.json().catch(function () { return {}; }).then(function (j) {
-          if (!r.ok || (j && j.ok === false)) {
-            var rej = new Error((j && j.error) || ('HTTP ' + r.status));
-            rej.status = r.status;
-            throw rej;
-          }
-          window.__cavianHostLastTrack = { at: Date.now(), payload: trackPayload, response: j };
-          if (j && j.track && Number.isInteger(j.track.configRev)) state.hostTrackConfigRev = j.track.configRev;
-          // Device accepted the Track config. Only mark the local Track clean
-          // when it still equals what we sent (the user may have edited during
-          // the request; the queued sync will send that newer config).
-          if (currentTrackKey() === sentTrackKey) {
-            state.hostTrackSyncedKey = sentTrackKey;
-          }
-          if (sentOverride && state.hostTrackPosOverride &&
-              state.hostTrackPosOverride.index === sentOverride.index &&
-              state.hostTrackPosOverride.pass === sentOverride.pass) {
-            state.hostTrackPosOverride = null;
-          }
-          return j;
         });
-      }).catch(function (err) {
-        // Older firmware has no /api/host/track; keep the rest of hosted sync working.
-        window.__cavianHostLastTrackError = String(err && err.message || err);
-        var status = err && err.status;
-        if (status === 404) {
-          state.hostNoTrackEndpoint = true;
-          state.hostTrackPosOverride = null;
-        } else if (status >= 400 && status < 500) {
-          // Validation rejection: do not silently retry the same bad payload
-          // every 900 ms; keep the key so the next real edit retries.
-          state.hostLastTrackKey = sentTrackKey;
-          if (sentOverride && state.hostTrackPosOverride &&
-              state.hostTrackPosOverride.index === sentOverride.index &&
-              state.hostTrackPosOverride.pass === sentOverride.pass) {
-            state.hostTrackPosOverride = null;
-          }
-          try { toast('Track rejected: ' + err.message); } catch (e) {}
-        } else {
-          state.hostLastTrackKey = prevTrackKey;
-        }
-        return null;
-      }));
+      };
     }
-    return Promise.all(tasks).then(function () {
+    var runAllTasks = function () {
+      var combined = taskFns.slice();
+      if (trackTaskFn) combined.push(trackTaskFn);
+      return Promise.all(combined.map(function (fn) { return fn(); }));
+    };
+    var syncPromise;
+    if (trackTaskFn && !trackPayload.enabled && (patternChanged || force)) {
+      // Disabling Track must land before a pattern PUT that carries a new
+      // active Bank·Pattern: firmware ignores the pattern's active fields
+      // while Track still owns playback. Otherwise Loop Section can keep
+      // playing the old Track part while the editor shows the new section.
+      syncPromise = trackTaskFn().then(function () {
+        return Promise.all(taskFns.map(function (fn) { return fn(); }));
+      });
+    } else {
+      syncPromise = runAllTasks();
+    }
+    return syncPromise.then(function () {
       if (!state.playing) schedulePersistUiState();
       return true;
     }).catch(function (err) {
@@ -8250,8 +8279,8 @@ bootStudio().catch(function (e) {
       if (pmeta) pmeta.textContent = state.bpm + ' BPM';
       bpmChanged = true;
     }
-    if (typeof tick.activeGroup === 'number') state.playGroup = tick.activeGroup;
-    if (typeof tick.activePreset === 'number') state.playPreset = tick.activePreset;
+    if (!state.editingTrackPart && typeof tick.activeGroup === 'number') state.playGroup = tick.activeGroup;
+    if (!state.editingTrackPart && typeof tick.activePreset === 'number') state.playPreset = tick.activePreset;
     if (typeof tick.step === 'number') {
       var hs = ((Math.round(tick.step) % 8) + 8) % 8;
       if (!state.playing) {
@@ -8278,7 +8307,7 @@ bootStudio().catch(function (e) {
     if (oldStep !== state.currentStep) updatePlayhead(oldStep, state.currentStep);
     var trackPartChanged = false;
     var trackProgressChanged = false;
-    if (tick.track && typeof tick.track === 'object') {
+    if (!state.editingTrackPart && tick.track && typeof tick.track === 'object') {
       var localTickTrackKey = currentTrackKey();
       if (state.hostTrackSyncedKey && localTickTrackKey === state.hostTrackSyncedKey) {
         var revChanged = Number.isInteger(tick.track.configRev) &&
@@ -8374,7 +8403,7 @@ bootStudio().catch(function (e) {
       var statusChanged = false;
       var statusProgress = false;
       var trStatus = null;
-      if (status && status.track && typeof status.track === 'object' &&
+      if (!state.editingTrackPart && status && status.track && typeof status.track === 'object' &&
           state.hostTrackSyncedKey && currentTrackKey() === state.hostTrackSyncedKey) {
         var prevStatusIdx = state.routeIndex;
         var prevStatusEnabled = state.routeEnabled;
