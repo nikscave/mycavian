@@ -1671,9 +1671,11 @@ function updateOutputsLive() {
 /* ---------- renderers ---------- */
 function renderSequence() {
   const sameEditPlay = state.group === state.playGroup && state.preset === state.playPreset;
-  const nowRow = (state.routeEnabled && state.route.length) ? `<div class="now-row">
+  const trackNow = state.routeEnabled && state.route.length;
+  const showNow = state.playing || trackNow;
+  const nowRow = showNow ? `<div class="now-row">
       <span class="now-dot"></span>
-      <span class="now-label">${state.playing ? 'Playing' : 'Track'}</span>
+      <span class="now-label">${trackNow ? (state.playing ? 'Playing' : 'Track') : (state.playing ? 'Looping' : 'Loop')}</span>
       <span class="now-pattern">B${state.playGroup + 1} · P${state.playPreset + 1}</span>
       ${sameEditPlay ? '<span class="now-note">editing this</span>' : '<button class="now-btn" data-action="edit-playing">Edit this →</button>'}
     </div>` : '';
@@ -1942,12 +1944,26 @@ function createPatternFromCurrent(addToTrack) {
   state.presetLoops[g][target] = !!state.presetLoops[g][src];
   state.group = g;
   state.preset = target;
-  if (!state.routeEnabled) {
+  if (addToTrack) {
+    const partIdx = state.route.length;
+    addRoutePart(g, target);
+    state.routeEnabled = true;
+    state.routeIndex = partIdx;
+    state.routePlayed = 0;
+    state.cycleIndex = 0;
+    state.playGroup = g;
+    state.playPreset = target;
+    routeSyncToCurrentStop();
+    queueHostTrackJump(partIdx, 0);
+  } else {
+    state.routeEnabled = false;
+    state.routeIndex = 0;
+    state.routePlayed = 0;
     state.playGroup = g;
     state.playPreset = target;
     state.cycleIndex = 0;
+    state.hostTrackPosOverride = null;
   }
-  if (addToTrack) addRoutePart(g, target);
   return { ok: true, g, src, target };
 }
 
@@ -2877,6 +2893,7 @@ function togglePlayback() {
   // Transport is an explicit command. Session syncs never carry `playing`, so a
   // browser reload/tab close can't accidentally pause the ESP32.
   syncHostTransport(state.playing);
+  if (!state.playing) loadDeferredUiState();
   updateTransportUI();
   restartTimer(state.playing);
   refreshLaneSheetLive();
@@ -3919,23 +3936,25 @@ function refreshVisibleLaneLines() {
 }
 
 function pinEditing() {
-  if (!state.followRoute) return false;
-  state.followRoute = false;
-  return true;
+  // Keep editing target = playing pattern. Explicit Follow toggles remain
+  // available for power users, but ordinary pad edits never silently pin the
+  // view away from the loop/Track part you are hearing.
+  return false;
 }
 
 function switchPlayPattern(g, p) {
+  // Tapping a Pattern means "show me / loop this one": what you see is what
+  // you hear. Track mode is resumed deliberately with Play Track.
   state.routeEnabled = false;
   state.routeIndex = 0;
   state.routePlayed = 0;
   state.playGroup = g;
   state.playPreset = p;
   state.cycleIndex = 0;
-  if (state.followRoute) {
-    if (state.group !== g || state.preset !== p) closeLaneSheetIfOpen();
-    state.group = g;
-    state.preset = p;
-  }
+  state.hostTrackPosOverride = null;
+  if (state.group !== g || state.preset !== p) closeLaneSheetIfOpen();
+  state.group = g;
+  state.preset = p;
 }
 
 function executeActionNow(a, slot, fromBoundary) {
@@ -4676,6 +4695,13 @@ function persistUiState(force) {
   })();
   return uiStatePersistInFlight;
 }
+function slimLegacyUiState(doc) {
+  const out = { format: 'cavian-host-ui-v2' };
+  ['actions', 'currentStyle', 'followRoute', 'soundOn', 'fx', 'currentPack', 'playPages', 'rootPc', 'scaleId', 'laneLoops'].forEach(k => {
+    if (doc && doc[k] !== undefined) out[k] = doc[k];
+  });
+  return out;
+}
 async function loadDeferredUiState() {
   if (state.playing || !deviceOnline()) return;
   if (state.hostSnapshotsDeferred) {
@@ -4688,11 +4714,16 @@ async function loadDeferredUiState() {
     const r = await fetch('/api/host/ui-state', { cache: 'no-store' });
     if (!r.ok) return;
     const doc = await r.json();
-    mergeUiStateDoc(doc);
+    const legacyDoc = !doc || doc.format !== 'cavian-host-ui-v2';
+    const mergeDoc = legacyDoc ? slimLegacyUiState(doc) : doc;
+    mergeUiStateDoc(mergeDoc);
     restoreRememberedPlayPack();
     state.hostLastUiState = JSON.stringify(buildHostUiStateDoc());
     if (state.mode === 'play') { state.playPages = buildPlayPagesFromCurrent(); renderPlay(); }
     else if (state.tab === 'actions') renderTab();
+    // Compact legacy 55 KB UI-state to the slim v2 shape now that transport is
+    // stopped (deferred during playback to protect realtime audio reads).
+    if (legacyDoc && !state.playing) persistUiState(true).catch(function () {});
   } catch (e) {}
 }
 function schedulePersistUiState(delay = 650) {
@@ -4988,14 +5019,11 @@ function doAction(action, el) {
     }
     case 'play-select-page': {
       const g = +el.dataset.g, pg = +el.dataset.p;
-      state.group = g;
-      state.preset = pg;
-      state.followRoute = false;
-      if (!state.routeEnabled || !state.route.length) {
-        state.playGroup = g; state.playPreset = pg; // no Route: the selected page is what loops
-      }
+      const wasTrack = state.routeEnabled;
+      switchPlayPattern(g, pg);
       renderPlay();
       updatePlayPlayingPages();
+      if (wasTrack) toast(`Looping ${playPageLabel(g, pg)} — Track off`);
       const btn = document.querySelector(`#playApp .page-btn[data-g="${g}"][data-p="${pg}"]`);
       if (btn) { try { btn.focus({ preventScroll: true }); } catch (e) {} }
       break;
@@ -5176,7 +5204,9 @@ function doAction(action, el) {
       }
       state.tab = 'sequence';
       renderTab();
-      toast(`P${res.target + 1} started from P${res.src + 1}${addToTrack ? ' · added to Track' : ''} — editing P${res.target + 1}`);
+      toast(addToTrack
+        ? `P${res.target + 1} started from P${res.src + 1} · Track part ${state.route.length} — editing P${res.target + 1}`
+        : `P${res.target + 1} started from P${res.src + 1} — looping P${res.target + 1}`);
       break;
     }
     case 'route-clear':
@@ -5378,17 +5408,12 @@ function doAction(action, el) {
         renderTab();
         toast(`B${g + 1} · P${p + 1} loop ${state.presetLoops[g][p] ? 'ON' : 'OFF'}`);
       } else {
+        const wasTrack = state.routeEnabled;
         closeLaneSheetIfOpen();
-        state.group = g; state.preset = p; state.tab = 'sequence';
-        if (!state.routeEnabled) {
-          state.playGroup = g; state.playPreset = p; state.cycleIndex = 0;
-        }
+        switchPlayPattern(g, p);
+        state.tab = 'sequence';
         renderTab();
-        const routeOn = state.routeEnabled && state.route.length;
-        const differs = routeOn && (state.playGroup !== g || state.playPreset !== p);
-        toast(differs
-          ? `Editing B${g + 1} · P${p + 1} — playback continues on B${state.playGroup + 1}·P${state.playPreset + 1}`
-          : `Editing B${g + 1} · P${p + 1}`);
+        toast(wasTrack ? `Looping B${g + 1} · P${p + 1} — Track off` : `Looping B${g + 1} · P${p + 1}`);
       }
       break;
     }
@@ -7796,6 +7821,7 @@ bootStudio().catch(function (e) {
         // response; defer the heavier UI-state PUT so an immediate restart is
         // not queued behind flash writes. Skipped automatically if playback
         // resumes first.
+        loadDeferredUiState();
         schedulePersistUiState(250);
       }
       return true;
