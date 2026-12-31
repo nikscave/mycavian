@@ -48,7 +48,7 @@
 - **Timing:** dedicated core-1 sequencer with a hardware wake timer; 20–600 BPM, 10 ms trigger pulses, gates hold for the step, 2 ms master clock pulse.
 - **Audio:** PCM5102A I²S DAC at 44.1 kHz / 16-bit, 8 hosted synth lanes across two stereo buses, 45 voices plus custom one-shot WAV samples.
 - **Patterns:** 8 banks × 8 patterns stored on LittleFS, device-authoritative live state, named device snapshots and autosave on stop.
-- **Control:** Wi-Fi station/hotspot with mDNS and failsafe AP, HTTP + WebSocket host API, USB-C programming with CH340C auto-reset.
+- **Control:** Wi-Fi station/hotspot with mDNS and failsafe AP (saved credentials are mirrored in NVS so reflashes keep the main Wi-Fi), HTTP + WebSocket host API, USB-C programming with CH340C auto-reset.
 
 ## First launch
 
@@ -79,8 +79,8 @@ Cavian LaneShift is also a **full native 24 HP VCV Rack module** under the **You
 End users can install or update the ESP32 from a normal desktop browser — no toolchain needed:
 
 - **Installer & device portal:** <https://nikscave.github.io/mycavian/install.html>
-- **Fresh install (new board or reset):** writes bootloader, partition table, app and a default LittleFS image (erases existing data); this is the recommended first install for a blank ESP32.
-- **Update existing board:** writes bootloader, partition table, boot_app0 and app but leaves LittleFS at `0x210000` untouched; keeps Wi-Fi settings, patterns, Track, UI state and uploaded WAV samples.
+- **Fresh install (new board or reset):** writes bootloader, partition table, app and a default LittleFS image (replaces patterns, Track, settings and samples); recommended first install for a blank ESP32. From 2.0.0-alpha.8, Wi-Fi credentials are also mirrored in ESP32 NVS so a reflash keeps reconnecting to the main Wi-Fi (a first install from older firmware starts on `Cavian-Setup`).
+- **Update existing board:** writes bootloader, partition table, boot_app0 and app but leaves LittleFS at `0x210000` untouched; keeps Wi-Fi settings, patterns, Track, UI state and uploaded WAV samples. The Studio and web pages live in LittleFS, so Update keeps the existing on-board Studio version.
 - **WAV upload portal:** after the module is on Wi-Fi (or in setup hotspot mode), open `http://mycavian.local/samples.html` (fallback `http://192.168.4.1/samples.html`) to drag & drop WAV files straight to the ESP32. It is embedded in the app firmware, so a firmware update adds it without touching user data. On a PC you can browse a mounted network share from the file picker.
 
 The firmware manifests and compiled binaries live under [`firmware/`](firmware/) in this public repo. The **Cavian2 source stays private**; a private release script (`firmware/cavian_host/scripts/export_public_firmware.py`) exports only the compiled app/LittleFS/bootloader/partition images, ESP Web Tools manifests and checksums into `firmware/`. Build public releases **without `--persist`** so no local Wi-Fi or patterns are included.

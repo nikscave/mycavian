@@ -90,13 +90,13 @@ footer{border-top:1px solid var(--line-soft);margin-top:34px;padding:22px 0 40px
         </esp-web-install-button>
       </div>
       <div class="steps"><span class="step"><i>1</i> Connect USB</span><span class="step"><i>2</i> Fresh install</span><span class="step"><i>3</i> Pick the serial port</span><span class="step"><i>4</i> Wait for 100% / reboot</span></div>
-      <div class="warn"><span>⚠</span><span><b>Erases all user data</b> — patterns, Track, Wi-Fi credentials, settings and uploaded WAV samples are wiped, and the module returns to the <b>Cavian-Setup</b> hotspot.</span></div>
+      <div class="warn"><span>⚠</span><span><b>Resets patterns and setup</b> — patterns, Track, settings and uploaded WAV samples are replaced with the default image. From firmware <b>2.0.0-alpha.8</b>, saved Wi-Fi credentials are also mirrored in ESP32 NVS, so a reflash keeps reconnecting to your main Wi-Fi instead of dropping to <b>Cavian-Setup</b>. (A first install from older firmware or a blank board still starts on the setup hotspot.)</span></div>
     </section>
 
     <section class="card">
       <div class="eyebrow">Existing Cavian board · keeps your work</div>
       <h2>Update firmware</h2>
-      <p>For a module already running Cavian LaneShift. Writes bootloader, partition table, boot selector and app, but leaves the LittleFS partition at <code>0x210000</code> untouched. Keeps Wi-Fi settings, patterns, Track, UI state and uploaded WAV samples, and updates the bundled Studio and <b>/samples.html</b> WAV portal.</p>
+      <p>For a module already running Cavian LaneShift. Writes bootloader, partition table, boot selector and app, but leaves the LittleFS partition at <code>0x210000</code> untouched. Keeps Wi-Fi settings, patterns, Track, UI state and uploaded WAV samples. Studio and the web pages live in LittleFS, so Update keeps the Studio already on the board; use Fresh install to replace them (after 2.0.0-alpha.8 your saved Wi-Fi reconnects through NVS).</p>
       <div class="install-slot">
         <esp-web-install-button manifest="firmware/manifest-update.json">
           <button slot="activate" class="btn">Update existing board</button>
