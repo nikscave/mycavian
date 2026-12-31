@@ -2893,7 +2893,6 @@ function togglePlayback() {
   // Transport is an explicit command. Session syncs never carry `playing`, so a
   // browser reload/tab close can't accidentally pause the ESP32.
   syncHostTransport(state.playing);
-  if (!state.playing) loadDeferredUiState();
   updateTransportUI();
   restartTimer(state.playing);
   refreshLaneSheetLive();
@@ -4665,7 +4664,7 @@ let uiStatePersistTimer = null;
 let uiStatePersistInFlight = null;
 let uiStatePersistQueued = false;
 function persistUiState(force) {
-  if (!deviceOnline() || !state.hostHydrated || !state.hostedAudio) return Promise.resolve(false);
+  if (!deviceOnline() || !state.hostHydrated) return Promise.resolve(false);
   if (state.playing) return Promise.resolve(false); // LittleFS writes are blocked during realtime transport
   if (uiStatePersistInFlight) {
     if (force) uiStatePersistQueued = true;
@@ -4708,6 +4707,10 @@ async function loadDeferredUiState() {
     state.hostSnapshotsDeferred = false;
     refreshDeviceSnapshots(false);
   }
+  if (state.hostUiStateNeedsPersist) {
+    state.hostUiStateNeedsPersist = false;
+    persistUiState(true).catch(function () { state.hostUiStateNeedsPersist = true; });
+  }
   if (!state.hostUiStateDeferred) return;
   state.hostUiStateDeferred = false;
   try {
@@ -4727,6 +4730,7 @@ async function loadDeferredUiState() {
   } catch (e) {}
 }
 function schedulePersistUiState(delay = 650) {
+  mirrorHostUiState();
   if (uiStatePersistTimer) clearTimeout(uiStatePersistTimer);
   uiStatePersistTimer = setTimeout(() => {
     uiStatePersistTimer = null;
@@ -7253,7 +7257,7 @@ function mergeUiStateDoc(doc) {
   if (doc.fx) setFxPreset(doc.fx);
   if (typeof doc.currentPack === 'string' || doc.currentPack === null) state.currentPack = doc.currentPack;
   if (Array.isArray(doc.playPages)) state.playPages = deepCopy(doc.playPages);
-  if (typeof doc.routeEnabled !== 'boolean' && state.route.length) state.routeEnabled = true;
+  if (typeof doc.routeEnabled !== 'boolean' && Array.isArray(doc.route) && doc.route.length) state.routeEnabled = true;
   state.routeIndex = Math.max(0, Math.min(Math.max(0, state.route.length - 1), state.routeIndex));
 }
 function applyDecodedPattern(decoded) {
@@ -7343,6 +7347,16 @@ function applyDeviceTrack(t) {
 }
 async function hydrateFromDevice(status) {
   const playingHint = !!(status && status.sequencer && status.sequencer.running);
+  let localHostUi = null;
+  if (playingHint) {
+    try {
+      const raw = localStorage.getItem('cavian.hostUiState.v1');
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && parsed.format === 'cavian-host-ui-v2') localHostUi = parsed;
+      }
+    } catch (e) {}
+  }
   const [live, patBuf, uiDoc, trackDoc, notesBuf] = await Promise.all([
     fetch('/api/host/state', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null),
     fetch('/api/host/pattern/live', { cache: 'no-store' }).then(r => r.ok ? r.arrayBuffer() : null).catch(() => null),
@@ -7391,11 +7405,17 @@ async function hydrateFromDevice(status) {
   }
   // Device per-pattern notes matrix is authoritative when present.
   if (notesBuf) decodeNotesBytes(notesBuf);
+  // Refresh while playing: restore Studio extras (FX, actions, lane loops,
+  // Play pack/pages) from the browser mirror instead of reading the large
+  // LittleFS UI-state file and risking realtime audio stalls. The device
+  // gets the slim state written once transport stops.
+  if (localHostUi) mergeUiStateDoc(localHostUi);
   // While playing, Studio does not write UI state to LittleFS, so the last
   // Play pack id is remembered in localStorage. Restore its presentation
   // metadata after a refresh without touching the device pattern/transport.
   restoreRememberedPlayPack();
-  state.hostUiStateDeferred = !!(playingHint && state.playing && !uiDoc);
+  state.hostUiStateDeferred = !!(playingHint && state.playing && !uiDoc && !localHostUi);
+  state.hostUiStateNeedsPersist = !!(playingHint && state.playing && !uiDoc && localHostUi);
   state.hostHydrated = true;
   state.hostOfflineLocal = false;
   state.hostLastUiState = JSON.stringify(buildHostUiStateDoc());
@@ -7405,6 +7425,12 @@ async function hydrateFromDevice(status) {
   state.hostSnapshotsDeferred = !!state.playing;
   if (!state.hostSnapshotsDeferred) refreshDeviceSnapshots(false);
   return true;
+}
+function mirrorHostUiState() {
+  if (!state.hostHydrated || state.hostOfflineLocal) return;
+  try {
+    localStorage.setItem('cavian.hostUiState.v1', JSON.stringify(buildHostUiStateDoc()));
+  } catch (e) {}
 }
 function buildUiStateDoc() {
   // Full snapshot shape used by local/device snapshots, export/import and
@@ -7456,7 +7482,12 @@ function finishStudioBoot() {
   updateModeDom();
   updateTransportUI();
   if (state.mode === 'play') renderPlay(); else renderTab();
-  restartTimer(false);
+  if (state.playing && state.hostUserDisabled) {
+    ensureAudio();
+    restartTimer(true);
+  } else {
+    restartTimer(false);
+  }
   const bootToast = document.getElementById('toast');
   if (bootToast) bootToast.classList.remove('show');
 }
@@ -7544,7 +7575,13 @@ bootStudio().catch(function (e) {
       bpm: state.bpm,
       muted: muted,
       voices: voices,
-      outputs: { gates: gatesActive(), sound: soundActive(), bus: state.bus === 'stereo' ? 'stereo' : 'split' }
+      // Browser-local audio keeps the ESP32 transport/state in sync but
+      // silences the device DAC/gates so the two outputs never double-play.
+      outputs: {
+        gates: state.hostedAudio ? gatesActive() : false,
+        sound: state.hostedAudio ? soundActive() : false,
+        bus: state.bus === 'stereo' ? 'stereo' : 'split'
+      }
     };
   }
 
@@ -7579,9 +7616,9 @@ bootStudio().catch(function (e) {
   }
   var syncChain = Promise.resolve();
   function jumpTrack(index, pass) {
-    if (!hostOnline() || !state.hostedAudio || !state.hostHydrated) return Promise.resolve(false);
+    if (!hostOnline() || !state.hostHydrated) return Promise.resolve(false);
     var run = syncChain.then(function () {
-      if (!hostOnline() || !state.hostedAudio || !state.hostHydrated) return false;
+      if (!hostOnline() || !state.hostHydrated) return false;
       return fetch('/api/host/track', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -7600,13 +7637,13 @@ bootStudio().catch(function (e) {
     return run;
   }
   function refreshDeviceTrack() {
-    if (!hostOnline() || !state.hostedAudio || !state.hostHydrated) {
+    if (!hostOnline() || !state.hostHydrated) {
       state.hostTrackRefreshPending = false;
       return Promise.resolve(false);
     }
     state.hostTrackRefreshPending = true;
     var run = syncChain.then(function () {
-      if (!hostOnline() || !state.hostedAudio || !state.hostHydrated) return false;
+      if (!hostOnline() || !state.hostHydrated) return false;
       var expectedKey = state.hostTrackSyncedKey;
       if (!expectedKey || currentTrackKey() !== expectedKey) return false;
       var snapIdx = state.routeIndex;
@@ -7647,7 +7684,7 @@ bootStudio().catch(function (e) {
   }
 
   function doSyncNow(force) {
-    if (!hostOnline() || !state.hostedAudio) return Promise.resolve(false);
+    if (!hostOnline()) return Promise.resolve(false);
     if (window.__cavianBootState && window.__cavianBootState.pending) return Promise.resolve(false);
     if (!state.hostHydrated) return Promise.resolve(false);
     var patternBytes = encodeLivePatternBytes();
@@ -7785,7 +7822,7 @@ bootStudio().catch(function (e) {
   // Serialize hosted syncs: a clear/add or transport start must never race an
   // older in-flight sync whose response could overwrite newer local edits.
   function syncNow(force) {
-    if (!hostOnline() || !state.hostedAudio) return Promise.resolve(false);
+    if (!hostOnline()) return Promise.resolve(false);
     if (window.__cavianBootState && window.__cavianBootState.pending) return Promise.resolve(false);
     if (!state.hostHydrated) return Promise.resolve(false);
     var run = syncChain.then(function () {
@@ -7796,7 +7833,10 @@ bootStudio().catch(function (e) {
   }
 
   function scheduleSync(delay) {
-    if (!hostOnline() || !state.hostedAudio) {
+    if (hostOnline() && state.hostHydrated) mirrorHostUiState();
+    // Host-offline/static page: keep the local browser backup. When the ESP32
+    // is online always sync state, even if audio monitoring is browser-local.
+    if (!hostOnline() || !state.hostHydrated) {
       if (state.hostOfflineLocal) {
         clearTimeout(localSaveTimer);
         localSaveTimer = setTimeout(function () { writeLocalStateNow(false); }, delay === undefined ? 350 : Math.max(180, delay));
@@ -7808,7 +7848,7 @@ bootStudio().catch(function (e) {
   }
 
   function setHostTransport(playing) {
-    if (!hostOnline() || !state.hostedAudio || !state.hostHydrated) return Promise.resolve(false);
+    if (!hostOnline() || !state.hostHydrated) return Promise.resolve(false);
     window.__cavianHostTransportHoldUntil = Date.now() + 1200;
     if (syncTimer) { clearTimeout(syncTimer); syncTimer = null; }
     // Flush only actually-dirty state (usually nothing), never force-reupload
@@ -8024,11 +8064,18 @@ bootStudio().catch(function (e) {
       return;
     }
     if (!state.playing) loadDeferredUiState();
+    if (!state.hostedAudio && state.hostUserDisabled && !window.__cavianLocalSyncMarked) {
+      // Browser-audio mode still mirrors state to the ESP32. A fresh page
+      // hydration already matches the device, so adopt it as the sync baseline
+      // and avoid redundant writes immediately after refresh.
+      window.__cavianLocalSyncMarked = true;
+      markSyncedFromDevice();
+    }
     var ready = !!(status.audio && status.audio.ready);
     if (ready && !state.hostedAudio && !state.hostUserDisabled && !window.__cavianAutoLinkAttempted) {
       window.__cavianAutoLinkAttempted = true;
       enableHosted(true);
-    } else if (state.hostedAudio) {
+    } else if (state.hostHydrated) {
       var statusChanged = false;
       var statusProgress = false;
       var trStatus = null;
@@ -8124,7 +8171,7 @@ bootStudio().catch(function (e) {
   window.addEventListener('cavianhost:tick', function (e) { applyHostTick(e.detail); });
   setInterval(function () {
     if (state.hostOfflineLocal) { writeLocalStateNow(false); return; }
-    if (!hostOnline() || !state.hostedAudio) return;
+    if (!hostOnline() || !state.hostHydrated) return;
     syncNow(false);
   }, 900);
   window.addEventListener('beforeunload', function () { if (state.hostOfflineLocal) writeLocalStateNow(false); });
