@@ -5232,6 +5232,17 @@ function firstFreeDeviceSlot() {
   }
   return null;
 }
+async function encodeSnapshotPayload(stateObj) {
+  const json = JSON.stringify(stateObj);
+  if (typeof CompressionStream === 'function' && typeof Blob !== 'undefined' && Blob.prototype.stream) {
+    try {
+      const stream = new Blob([json], { type: 'application/json' }).stream().pipeThrough(new CompressionStream('gzip'));
+      const body = await new Response(stream).arrayBuffer();
+      return { body, gzip: true };
+    } catch (e) {}
+  }
+  return { body: json, gzip: false };
+}
 async function uploadSnapshotToDevice(name, stateObj, preferredKey, allowOverwrite) {
   if (!deviceOnline()) return { ok: false, error: 'ESP32 not connected' };
   let key = null;
@@ -5241,11 +5252,14 @@ async function uploadSnapshotToDevice(name, stateObj, preferredKey, allowOverwri
     key = firstFreeDeviceSlot();
   }
   if (!key) return { ok: false, error: 'ESP32 snapshot slots are full' };
+  const payload = await encodeSnapshotPayload(stateObj);
   await deviceFetch(`/api/snapshots?id=${encodeURIComponent(key)}&name=${encodeURIComponent(name)}`, {
-    method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(stateObj)
+    method: 'PUT',
+    headers: { 'Content-Type': payload.gzip ? 'application/gzip' : 'application/json' },
+    body: payload.body
   });
   state.snapshots[key] = { name, state: stateObj, device: true };
-  return { ok: true, key };
+  return { ok: true, key, compact: payload.gzip };
 }
 async function parseSnapshotFile(file) {
   if (!file) return null;
