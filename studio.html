@@ -405,7 +405,6 @@ button:focus-visible { outline: 2px dashed #fff; outline-offset: 2px; }
 .ruler { margin-bottom: 4px; }
 .ruler-num { text-align: center; font-family: 'IBM Plex Mono', monospace; font-size: 10px; font-weight: 500; color: var(--muted); font-variant-numeric: tabular-nums; padding-bottom: 2px; }
 .ruler-num.active { color: var(--accent); font-weight: 600; text-shadow: 0 0 10px var(--accent-border); }
-.ruler-num.offbeat { color: var(--dim); font-size: 9px; opacity: .75; }
 .lane { padding: 2px; margin-bottom: 2px; border-radius: 8px; border: 1px solid transparent; transition: background .15s, border-color .15s; }
 .lane.selected { background: transparent; border-color: transparent; box-shadow: inset 2px 0 0 var(--accent); }
 .lane.fillpass { border-color: var(--accent); }
@@ -1737,7 +1736,7 @@ function renderSequence() {
     ${nowRow}
     ${laneMonitorHtml()}
     <div class="ruler" aria-hidden="true"><span></span><span></span>`;
-  for (let s = 0; s < 8; s++) h += `<span class="ruler-num ${s % 2 === 1 ? 'offbeat' : ''} ${state.playing && s === state.currentStep ? 'active' : ''}" data-ruler="${s}">${stepRulerLabel(s)}</span>`;
+  for (let s = 0; s < 8; s++) h += `<span class="ruler-num ${state.playing && s === state.currentStep ? 'active' : ''}" data-ruler="${s}">${stepRulerLabel(s)}</span>`;
   h += `</div>`;
   for (let c = 0; c < 8; c++) {
     const sel = c === state.channel;
@@ -2629,7 +2628,7 @@ function sectionName(g, p) {
   return g === 0 ? `Section ${letter}` : `Bank ${g + 1} · Section ${letter}`;
 }
 function sectionShort(g, p) { return g === 0 ? sectionName(g, p) : `B${g + 1}·${'ABCDEFGH'[p] || `P${p + 1}`}`; }
-function stepRulerLabel(s) { return s % 2 === 0 ? String(s / 2 + 1) : '&'; }
+function stepRulerLabel(s) { return String(s + 1); }
 function playPageLabel(g, p) {
   const found = (state.playPages || []).find(pg => pg.g === g && pg.p === p);
   if (found) return found.label;
@@ -2884,7 +2883,7 @@ function renderPlay() {
     return `<button class="page-btn ${sel ? 'selected' : ''} ${playingPg ? 'playing' : ''}" data-action="play-select-page" data-g="${pg.g}" data-p="${pg.p}" aria-pressed="${sel}" aria-label="Edit ${escHtml(pg.label)}${playingPg ? ', playing now' : ''}">${escHtml(pg.label)}</button>`;
   }).join('') + `<button class="page-btn slot-pages-btn" data-action="open-slot-picker" aria-label="Choose one of 64 bank slots" title="64 bank slots"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.4"/><rect x="14" y="3" width="7" height="7" rx="1.4"/><rect x="3" y="14" width="7" height="7" rx="1.4"/><rect x="14" y="14" width="7" height="7" rx="1.4"/></svg></button></div>`;
   let ruler = `<div class="play-ruler" aria-hidden="true"><span></span><span></span>`;
-  for (let s = 0; s < 8; s++) ruler += `<span class="ruler-num ${s % 2 === 1 ? 'offbeat' : ''} ${state.playing && s === state.currentStep ? 'active' : ''}" data-ruler="${s}">${stepRulerLabel(s)}</span>`;
+  for (let s = 0; s < 8; s++) ruler += `<span class="ruler-num ${state.playing && s === state.currentStep ? 'active' : ''}" data-ruler="${s}">${stepRulerLabel(s)}</span>`;
   ruler += `</div>`;
   const playIcon = state.playing
     ? '<svg viewBox="0 0 10 10"><rect x="1" y="1" width="8" height="8" rx="1.5"/></svg>'
@@ -4634,7 +4633,7 @@ function openInfoSheet() {
     <div class="info-row"><span class="info-swatch trigger"></span><div><b>Trigger</b><p>A short pulse fires on this step (value 1). Tap once from Off to set.</p></div></div>
     <div class="info-row"><span class="info-swatch gate"></span><div><b>Gate</b><p>The output stays open across the step (value 9). Tap twice from Off to set.</p></div></div>
     <div class="info-row"><span class="info-swatch off"></span><div><b>Off</b><p>No trigger on this step. Tap a Trigger or Gate to return here.</p></div></div>
-    <div class="info-row"><span class="info-swatch play"></span><div><b>Playhead</b><p>Outline shows the column currently playing; the ruler digit lights up too.</p></div></div>
+    <div class="info-row"><span class="info-swatch play"></span><div><b>Playhead</b><p>Outline shows the column currently playing; its step number 1–8 lights up too.</p></div></div>
     <ul class="info-list">
       <li><b>Outputs, not modes:</b> the deck under the context pill picks <b>Gates</b>, <b>Sound</b> or <b>Both</b> for the same 8×8 pattern. <b>Gates</b> fires the 8 trigger/gate hardware outputs (CH1–CH8: Trigger = short pulse, Gate = held for the step). <b>Sound</b> plays 8 voices on two buses — <b>Out 1 (left) = CH1–CH4</b>, <b>Out 2 (right) = CH5–CH8</b> — both buses always on. <b>Both</b> runs the gate outputs and sound buses together. Transport, BPM, loops, mute, swing and the Track are shared.</li>
       <li><b>Offline sketch ↔ live rig:</b> <b>Rig offline</b> means this page is a local sketch — <b>Send to rig</b> deploys the whole Pattern (pads, voices/notes, loops/Fill, mutes, swing, BPM, outputs). The button becomes <b>On rig ✓</b>, <b>Update rig</b> when changed, and Pattern tiles/Track parts get RIG marks. Tap <b>Rig offline · link</b> to simulate a live link: edits apply instantly, the Send button disappears, and RIG marks go away. On the real device the UI is served from the board, so linking is automatic.</li>
