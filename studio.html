@@ -1822,9 +1822,9 @@ function renderBanks() {
     ${emptyBanks.length ? `<button class="btn ghost" data-action="toggle-empty-banks" style="width:100%;height:34px;margin-top:8px;font-size:11px">${state.showEmptyBanks ? 'Hide empty Banks' : `Show ${hiddenCount} empty Bank${hiddenCount === 1 ? '' : 's'}`}</button>` : ''}
     <div class="bank-actions">
       ${(() => {
-        const t = densityOf(state.group, state.preset) > 0 ? nextEmptyPatternInBank(state.group, state.preset) : -1;
-        const label = t >= 0 ? `Start ${sectionName(state.group, t)} from this` : (densityOf(state.group, state.preset) > 0 ? 'Bank full — clear a slot first' : 'Tap pads to build a section first');
-        return `<button class="btn primary wide" data-action="pattern-new-from-current" ${t < 0 ? 'disabled' : ''}><svg class="btn-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>${label}</button>`;
+        const t = densityOf(state.group, state.preset) > 0 ? nextEmptyPatternSlot(state.group, state.preset) : null;
+        const label = t ? `Start ${sectionName(t.g, t.p)} from this` : (densityOf(state.group, state.preset) > 0 ? 'All 64 Patterns full — clear one first' : 'Tap pads to build a section first');
+        return `<button class="btn primary wide" data-action="pattern-new-from-current" ${!t ? 'disabled' : ''}><svg class="btn-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>${label}</button>`;
       })()}
       <button class="btn ghost wide" data-action="route-add-current"><svg class="btn-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add this section to Song</button>
       <button class="btn ghost" data-action="open-snapshots" data-mode="save">Save snapshot</button>
@@ -1923,14 +1923,14 @@ function renderRoute() {
     </div>`;
     if (i < route.length - 1) h += `<div class="route-arrow">▼</div>`;
   });
-  const newPatTarget = densityOf(state.group, state.preset) > 0 ? nextEmptyPatternInBank(state.group, state.preset) : -1;
-  const newPatLabel = newPatTarget >= 0
-    ? `New ${sectionName(state.group, newPatTarget)} from this`
-    : (densityOf(state.group, state.preset) > 0 ? 'Bank full — clear a slot to add a variation' : 'Current section is empty — tap pads first');
+  const newPatTarget = densityOf(state.group, state.preset) > 0 ? nextEmptyPatternSlot(state.group, state.preset) : null;
+  const newPatLabel = newPatTarget
+    ? `New ${sectionName(newPatTarget.g, newPatTarget.p)} from this`
+    : (densityOf(state.group, state.preset) > 0 ? 'All 64 Patterns full — clear one first' : 'Current section is empty — tap pads first');
   h += `<div class="route-foot">
       <button class="btn primary" data-action="route-add-current">+ Add this section</button>
       <button class="btn ghost" data-action="route-add-open">Pick sections…</button>
-      <button class="btn ghost wide" data-action="route-add-new-from-current" title="Create a new editable Pattern from the current one and add it to Track" ${newPatTarget < 0 ? 'disabled' : ''}>${newPatLabel}</button>
+      <button class="btn ghost wide" data-action="route-add-new-from-current" title="Create a new editable Pattern from the current one and add it to Track" ${!newPatTarget ? 'disabled' : ''}>${newPatLabel}</button>
     </div>
     <div class="route-loop-row">
       <span class="hint" style="margin:0">After the last part</span>
@@ -1952,12 +1952,25 @@ function findRoutePartIndex(g, p) {
   return -1;
 }
 
-function nextEmptyPatternInBank(g, fromP) {
+function nextEmptyPatternSlot(g, fromP) {
+  // Prefer the next empty slot in this Bank, then any empty slot in the next
+  // Banks (64 Patterns total) — never block a variation just because one Bank
+  // was filled by a starter/demo or earlier experiments.
   for (let off = 1; off <= 7; off++) {
     const p = (fromP + off) % 8;
-    if (densityOf(g, p) === 0) return p;
+    if (densityOf(g, p) === 0) return { g, p };
   }
-  return -1;
+  for (let boff = 1; boff <= 7; boff++) {
+    const ng = (g + boff) % 8;
+    for (let p = 0; p < 8; p++) {
+      if (densityOf(ng, p) === 0) return { g: ng, p };
+    }
+  }
+  return null;
+}
+function nextEmptyPatternInBank(g, fromP) {
+  const slot = nextEmptyPatternSlot(g, fromP);
+  return slot && slot.g === g ? slot.p : -1;
 }
 
 function createPatternFromCurrent(addToTrack) {
@@ -1965,27 +1978,28 @@ function createPatternFromCurrent(addToTrack) {
   const g = state.group;
   const src = state.preset;
   if (densityOf(g, src) === 0) return { ok: false, reason: 'empty-source' };
-  const target = nextEmptyPatternInBank(g, src);
-  if (target < 0) return { ok: false, reason: 'bank-full' };
+  const slot = nextEmptyPatternSlot(g, src);
+  if (!slot) return { ok: false, reason: 'bank-full' };
   if (addToTrack && state.route.length >= 64) return { ok: false, reason: 'track-full' };
-  pushUndo(`new P${target + 1} from P${src + 1}`, addToTrack ? 'route' : 'pattern');
-  // Independent deep copy: Pattern 2 starts as a editable variation of
-  // Pattern 1 without linking back, so edits never change the original.
-  state.cave[g][target] = deepCopy(state.cave[g][src]);
-  state.notes[g][target] = deepCopy(state.notes[g][src]);
-  state.swing[g][target] = deepCopy(state.swing[g][src]);
-  state.laneLoops[g][target] = deepCopy(state.laneLoops[g][src]);
-  state.presetLoops[g][target] = !!state.presetLoops[g][src];
-  state.group = g;
+  const tg = slot.g, target = slot.p;
+  pushUndo(`new ${sectionName(tg, target)} from ${sectionName(g, src)}`, addToTrack ? 'route' : 'pattern');
+  // Independent deep copy: the new Pattern starts as an editable variation of
+  // the source without linking back, so edits never change the original.
+  state.cave[tg][target] = deepCopy(state.cave[g][src]);
+  state.notes[tg][target] = deepCopy(state.notes[g][src]);
+  state.swing[tg][target] = deepCopy(state.swing[g][src]);
+  state.laneLoops[tg][target] = deepCopy(state.laneLoops[g][src]);
+  state.presetLoops[tg][target] = !!state.presetLoops[g][src];
+  state.group = tg;
   state.preset = target;
   if (addToTrack) {
     const partIdx = state.route.length;
-    addRoutePart(g, target);
+    addRoutePart(tg, target);
     state.routeEnabled = true;
     state.routeIndex = partIdx;
     state.routePlayed = 0;
     state.cycleIndex = 0;
-    state.playGroup = g;
+    state.playGroup = tg;
     state.playPreset = target;
     routeSyncToCurrentStop();
     queueHostTrackJump(partIdx, 0);
@@ -1993,12 +2007,12 @@ function createPatternFromCurrent(addToTrack) {
     state.routeEnabled = false;
     state.routeIndex = 0;
     state.routePlayed = 0;
-    state.playGroup = g;
+    state.playGroup = tg;
     state.playPreset = target;
     state.cycleIndex = 0;
     state.hostTrackPosOverride = null;
   }
-  return { ok: true, g, src, target };
+  return { ok: true, g: tg, srcG: g, src, target };
 }
 
 function addRoutePart(g, p) {
@@ -2394,6 +2408,7 @@ function sectionName(g, p) {
   const letter = 'ABCDEFGH'[p] || `P${p + 1}`;
   return g === 0 ? `Section ${letter}` : `Bank ${g + 1} · Section ${letter}`;
 }
+function sectionShort(g, p) { return g === 0 ? sectionName(g, p) : `B${g + 1}·${'ABCDEFGH'[p] || `P${p + 1}`}`; }
 function stepRulerLabel(s) { return s % 2 === 0 ? String(s / 2 + 1) : '&'; }
 function playPageLabel(g, p) {
   const found = (state.playPages || []).find(pg => pg.g === g && pg.p === p);
@@ -2729,10 +2744,10 @@ function openPlaySoundsSheet() {
 function openPlaySongSheet() {
   const route = state.route || [];
   const full = route.length >= 64;
-  const newP = densityOf(state.group, state.preset) > 0 ? nextEmptyPatternInBank(state.group, state.preset) : -1;
-  const newLabel = newP >= 0
-    ? `New ${sectionName(state.group, newP)} from this`
-    : (densityOf(state.group, state.preset) > 0 ? 'Bank full' : 'Tap pads first');
+  const newSlot = densityOf(state.group, state.preset) > 0 ? nextEmptyPatternSlot(state.group, state.preset) : null;
+  const newLabel = newSlot
+    ? `New ${sectionShort(newSlot.g, newSlot.p)} from this`
+    : (densityOf(state.group, state.preset) > 0 ? 'All 64 Patterns full' : 'Tap pads first');
   let rows = '';
   if (!route.length) {
     rows = `<p class="hint" style="margin:6px 0 0">No sections in the song yet. Add this section, then make a variation for the next one.</p>`;
@@ -2755,7 +2770,7 @@ function openPlaySongSheet() {
       <div class="view-title">Editing · ${escHtml(sectionName(state.group, state.preset))}</div>
       <div class="song-actions">
         <button class="btn ghost" data-action="play-song-add-current" ${full ? 'disabled' : ''}>+ Add this section</button>
-        <button class="btn primary" data-action="play-song-new-section" ${newP < 0 ? 'disabled' : ''}>${newLabel}</button>
+        <button class="btn primary" data-action="play-song-new-section" ${!newSlot ? 'disabled' : ''}>${newLabel}</button>
       </div>
     </div>
     <div class="sheet-block">
@@ -5138,7 +5153,7 @@ function doAction(action, el) {
       const res = createPatternFromCurrent(true);
       if (!res.ok) {
         toast(res.reason === 'empty-source' ? 'Tap some pads first'
-          : res.reason === 'bank-full' ? 'This Bank is full — clear a Pattern slot first'
+          : res.reason === 'bank-full' ? 'All 64 Patterns are full — clear one first'
           : 'Song is full — max 64 parts');
         break;
       }
@@ -5147,7 +5162,7 @@ function doAction(action, el) {
       state.playPages = buildPlayPagesFromCurrent();
       renderPlay();
       updatePlayPlayingPages();
-      toast(`New ${sectionName(res.g, res.target)} from ${sectionName(res.g, res.src)} — edit it now`);
+      toast(`New ${sectionName(res.g, res.target)} from ${sectionName(res.srcG, res.src)} — edit it now`);
       break;
     }
     case 'play-song-rep-dec':
@@ -5471,15 +5486,15 @@ function doAction(action, el) {
       const res = createPatternFromCurrent(addToTrack);
       if (!res.ok) {
         toast(res.reason === 'empty-source' ? 'Current Pattern is empty — tap pads first'
-          : res.reason === 'bank-full' ? 'This Bank is full — clear an empty Pattern slot first'
+          : res.reason === 'bank-full' ? 'All 64 Patterns are full — clear one first'
           : 'Track is full — max 64 parts');
         break;
       }
       state.tab = 'sequence';
       renderTab();
       toast(addToTrack
-        ? `New ${sectionName(res.g, res.target)} from ${sectionName(res.g, res.src)} · song part ${state.route.length} — editing it`
-        : `New ${sectionName(res.g, res.target)} from ${sectionName(res.g, res.src)} — looping it`);
+        ? `New ${sectionName(res.g, res.target)} from ${sectionName(res.srcG, res.src)} · song part ${state.route.length} — editing it`
+        : `New ${sectionName(res.g, res.target)} from ${sectionName(res.srcG, res.src)} — looping it`);
       break;
     }
     case 'route-clear':
