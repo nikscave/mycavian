@@ -71,8 +71,8 @@ footer{border-top:1px solid var(--line-soft);margin-top:34px;padding:22px 0 40px
 
 <header class="hero"><div class="wrap">
   <div class="kicker"><span class="dot"></span> Browser firmware installer · ESP32 · Web Serial</div>
-  <h1>Update your <span>Cavian</span>.<br>Then drop in a WAV.</h1>
-  <p class="lede">Plug the ESP32 into this computer with a USB data cable, install or update straight from Chrome or Edge, then use the device's WAV portal to drag samples from your PC or mounted network share. No toolchain, no source access needed.</p>
+  <h1>Update firmware.<br>Then upload a <span>WAV</span>.</h1>
+  <p class="lede">Connect the ESP32 with a USB data cable, install or update from Chrome or Edge, then use the WAV portal to upload samples from your computer or mounted network share. No toolchain or source access needed.</p>
   <div class="meta-row"><span id="relVersion">Latest firmware</span><span id="relBuilt"></span><span>Flash layout: no_ota · 4 MB · ESP32</span></div>
 </div></header>
 
@@ -81,7 +81,7 @@ footer{border-top:1px solid var(--line-soft);margin-top:34px;padding:22px 0 40px
     <section class="card accent">
       <div class="eyebrow">New ESP32 · recommended first install</div>
       <h2>Fresh install</h2>
-      <p>Start here for a new or blank ESP32, or to factory reset a module. Writes the complete bootable stack — bootloader, partition table, boot selector, app — plus the default LittleFS: bundled Studio, factory demo <b>Iron Bells</b>, blank starter setup and the <b>/samples.html</b> WAV portal.</p>
+      <p>Start here for a new or blank ESP32, or to factory reset a module. Writes the complete bootable firmware (bootloader, partition table, boot selector, app) plus the default LittleFS: bundled Studio, <b>Iron Bells</b> factory demo, blank starter setup and the <b>/samples.html</b> WAV portal.</p>
       <div class="install-slot">
         <esp-web-install-button manifest="firmware/manifest-full.json">
           <button slot="activate" class="btn primary">Fresh install</button>
@@ -90,13 +90,13 @@ footer{border-top:1px solid var(--line-soft);margin-top:34px;padding:22px 0 40px
         </esp-web-install-button>
       </div>
       <div class="steps"><span class="step"><i>1</i> Connect USB</span><span class="step"><i>2</i> Fresh install</span><span class="step"><i>3</i> Pick the serial port</span><span class="step"><i>4</i> Wait for 100% / reboot</span></div>
-      <div class="warn"><span>⚠</span><span><b>Erases user data</b> — existing patterns, Track, Wi-Fi credentials, settings and uploaded WAV samples are wiped and the module returns to <b>Cavian-Setup</b> hotspot setup.</span></div>
+      <div class="warn"><span>⚠</span><span><b>Erases all user data</b> — patterns, Track, Wi-Fi credentials, settings and uploaded WAV samples are wiped, and the module returns to the <b>Cavian-Setup</b> hotspot.</span></div>
     </section>
 
     <section class="card">
       <div class="eyebrow">Existing Cavian board · keeps your work</div>
       <h2>Update firmware</h2>
-      <p>For a module already running Cavian LaneShift. Writes bootloader, partition table, boot selector and app, but leaves the LittleFS partition at <code>0x210000</code> untouched. Keeps your Wi-Fi settings, patterns, Track, UI state and uploaded WAV samples, and adds the latest Studio and quick <b>/samples.html</b> WAV portal.</p>
+      <p>For a module already running Cavian LaneShift. Writes bootloader, partition table, boot selector and app, but leaves the LittleFS partition at <code>0x210000</code> untouched. Keeps Wi-Fi settings, patterns, Track, UI state and uploaded WAV samples, and updates the bundled Studio and <b>/samples.html</b> WAV portal.</p>
       <div class="install-slot">
         <esp-web-install-button manifest="firmware/manifest-update.json">
           <button slot="activate" class="btn">Update existing board</button>
@@ -104,13 +104,13 @@ footer{border-top:1px solid var(--line-soft);margin-top:34px;padding:22px 0 40px
           <span slot="not-allowed">Open this page over HTTPS to use Web Serial.</span>
         </esp-web-install-button>
       </div>
-      <p style="font-size:12px;margin:0"><b>Using a new/blank ESP32 or a board with stock/other firmware?</b> Use <b>Fresh install</b> first so it gets the default Studio files and storage format; Update alone does not write the default LittleFS data.</p>
+      <p style="font-size:12px;margin:0"><b>Using a new ESP32 or a board with other firmware?</b> Run <b>Fresh install</b> first; Update does not write the default LittleFS files.</p>
     </section>
 
     <section class="card">
       <div class="eyebrow">Device portal · no Studio needed</div>
       <h2>Upload WAV samples</h2>
-      <p>After the module is on your Wi-Fi (or in setup hotspot mode), open the ESP32's WAV portal in this computer's browser. You can drag &amp; drop several WAVs at once — including files on a mounted network share.</p>
+      <p>After the module is on your Wi-Fi (or in hotspot mode), open the ESP32's WAV portal in your browser. Drag and drop several WAVs at once, including files on a mounted network share.</p>
       <div class="portal-link">
         <a class="btn primary" href="http://mycavian.local/samples.html" target="_blank" rel="noopener">Open WAV portal ↗</a>
         <a class="btn ghost small" href="http://192.168.4.1/samples.html" target="_blank" rel="noopener">Hotspot fallback: 192.168.4.1/samples.html</a>
@@ -118,8 +118,8 @@ footer{border-top:1px solid var(--line-soft);margin-top:34px;padding:22px 0 40px
       </div>
       <ul>
         <li>WAV: uncompressed 16-bit PCM, mono or stereo, 8–48 kHz, max 32 KB / 16384 frames.</li>
-        <li>The newest upload becomes <b>ACTIVE</b>; choose the <b>Custom Sample</b> voice on a lane in Studio.</li>
-        <li>On a PC, mount your network share first — the portal's file picker browses it directly.</li>
+        <li>New uploads become the <b>ACTIVE</b> sample; choose the <b>Custom Sample</b> voice on a lane in Studio.</li>
+        <li>Mount your network share first; the portal's file picker browses it directly.</li>
       </ul>
     </section>
 
@@ -137,7 +137,7 @@ footer{border-top:1px solid var(--line-soft);margin-top:34px;padding:22px 0 40px
 </main>
 
 <footer class="wrap">
-  <span>Your Modules May Vary · Cavian LaneShift</span>
+  <span>YourModulesMayVary · Cavian LaneShift</span>
   <span><a href="index.html">Home</a> · <a href="studio.html">Studio demo</a> · <a href="#top" onclick="window.scrollTo({top:0,behavior:'smooth'});return false;">Back to top ↑</a></span>
 </footer>
 

@@ -421,9 +421,9 @@ footer { border-top: 1px solid var(--line-soft); padding: 34px 0 40px; color: va
       <div class="hero-meta">
         <span>20–600 BPM</span>
         <span>8 × 8 grid</span>
-        <span>45 synth voices</span>
+        <span>45 voices</span>
         <span>Open web UI</span>
-        <span>VCV Rack · 24 HP preview available</span>
+        <span>VCV Rack · 24 HP preview</span>
       </div>
     </div>
     <div class="hero-visual">
@@ -458,12 +458,12 @@ footer { border-top: 1px solid var(--line-soft); padding: 34px 0 40px; color: va
     </div>
     <div class="demo-copy">
       <div class="kicker">The same Studio that runs on the module</div>
-      <h2>Sketch a beat at the kitchen table.</h2>
-      <p class="copy">Open the Studio demo and start shaping a loop right in the browser. Eight lanes, eight 16th-note steps per grid — tap pads on or off, then tap Track to turn sections into a song. Audio is generated locally with Web Audio — no install and no account.</p>
+      <h2>Make a beat in your browser.</h2>
+      <p class="copy">Open the Studio demo to build a loop in your browser. Tap the 8×8 grid (eight lanes × eight 16th-note steps, two beats), then use the Track tab to arrange Patterns. Audio runs locally with Web Audio; no install or account.</p>
       <ul class="checks">
-        <li><b>One-tap pads</b> — numbered 1 &amp; 2 &amp; 3 &amp; 4 &amp;; tap to add or remove a hit, drag across to paint.</li>
-        <li><b>Loop → Song</b> — tap Track, create Section B from Section A, arrange repeats and press Play song.</li>
-        <li><b>Full control</b> — voices, notes, mutes, swing, loops, Fill passes and 41 songs &amp; starters.</li>
+        <li><b>One-tap pads</b> — numbered 1–8; tap to add or remove a hit, or drag across to paint.</li>
+        <li><b>Loop → Track</b> — open Track, create Pattern B from Pattern A, set repeats and press Play Track.</li>
+        <li><b>Full control</b> — voices, notes, mutes, swing, loops, Fill passes and 35 ready-made songs and starters plus a blank grid.</li>
         <li><b>Runs anywhere</b> — the demo is a single static page; the ESP32 serves the same UI on its own Wi-Fi.</li>
       </ul>
       <div class="demo-buttons">
@@ -480,7 +480,7 @@ footer { border-top: 1px solid var(--line-soft); padding: 34px 0 40px; color: va
     <div class="sec-head">
       <div class="kicker">Cavian LaneShift · VCV Rack module · 24 HP preview</div>
       <h2>The same LaneShift, now in your Rack.</h2>
-      <p>Cavian LaneShift is a full native VCV Rack module under <b style="color:var(--ink)">YourModulesMayVary</b> — compact 24 HP, standalone, and designed to share patterns with the ESP32 and this Studio. The preview build is available now.</p>
+      <p>Cavian LaneShift is a native 24 HP VCV Rack module from <b style="color:var(--ink)">YourModulesMayVary</b>. It runs standalone and uses the same cavian-pattern-v2 format as the ESP32 and Studio. A preview build is available now.</p>
     </div>
     <div class="vcv-grid">
       <div class="vcv-shot">
@@ -489,10 +489,10 @@ footer { border-top: 1px solid var(--line-soft); padding: 34px 0 40px; color: va
       </div>
       <div class="vcv-copy">
         <ul class="checks">
-          <li><b>Dense 24 HP panel</b> — 8 banks × 8 patterns × 8 lanes × 8 steps in 121.92 mm, styled with the LaneShift hardware L3 language: Barlow Condensed labels, IBM Plex Mono telemetry, two-bar mark, connected pill labels, twin-trace braid, custom dark knobs, illuminated Run button and color-coded metal jack nuts. The legacy Group/Preset knobs are replaced by a <b>BANK · PATTERN</b> matrix selector.</li>
-          <li><b>Editable lane sounds</b> — select a lane, open the <b>VOICE</b> menu (45 voices across Drums, Synth and FX), <b>MUTE</b> or <b>AUDITION</b> it, and draw per-step notes in the vertical pitch strip.</li>
+          <li><b>24 HP panel</b> — 8 banks × 8 patterns × 8 lanes × 8 steps in 121.92 mm, with the LaneShift hardware look: Barlow Condensed labels, IBM Plex Mono readouts, custom dark knobs, illuminated Run button, color-coded jack nuts and a <b>BANK · PATTERN</b> matrix selector in place of the legacy Group/Preset knobs.</li>
+          <li><b>Editable lane sounds</b> — select a lane, open the <b>VOICE</b> menu (35 voices across Drums, Synth and FX), use <b>MUTE</b> or <b>AUDITION</b>, and draw per-step notes in the vertical pitch strip.</li>
           <li><b>OUT 1 / OUT 2 sends</b> — each lane has independent SEND 1 / SEND 2 levels, defaulting to the hardware split (CH1–4 → OUT 1, CH5–8 → OUT 2), with live output meters.</li>
-          <li><b>Shared engine &amp; format</b> — canonical <code>cavian-pattern-v2</code> and the portable audio engine; planned ESP32 sync and a local Studio → VCV bridge. A <b>YourModulesMayVary</b> module — follow <a href="https://instagram.com/yourmodulesmayvary" target="_blank" rel="noopener" style="color:var(--accent)">@yourmodulesmayvary</a>.</li>
+          <li><b>Shared engine &amp; format</b> — canonical <code>cavian-pattern-v2</code> and the portable audio engine. ESP32 sync and a local Studio → VCV bridge are planned.</li>
         </ul>
         <div class="vcv-buttons">
           <a class="btn primary arrow" href="https://nikscave.github.io/Cavian-LaneShift/" target="_blank" rel="noopener">Open interactive preview</a>
@@ -508,14 +508,14 @@ footer { border-top: 1px solid var(--line-soft); padding: 34px 0 40px; color: va
   <div class="wrap">
     <div class="sec-head">
       <div class="kicker">Under the hood</div>
-      <h2>A whole rack voice in a tiny footprint.</h2>
-      <p>An ESP32-WROOM module, a 74HCT595 shift register and a PCM5102A DAC. The hardware is deliberately simple — the character comes from how the firmware and browser Studio fit together.</p>
+      <h2>A full sequencer and synth in 6 HP.</h2>
+      <p>An ESP32-WROOM module, a 74HCT595 shift register and a PCM5102A DAC. The hardware is simple; the firmware and browser Studio do the rest.</p>
     </div>
     <div class="feature-grid">
       <article class="feature">
         <div class="num">01 / STUDIO</div>
         <h3>Browser Studio</h3>
-        <p>Pattern banks, lane loops with Fill passes, per-step swing, mutes, Track building (pattern ×N parts, saved on the device), a drag-paint 8×8 grid plus the original <b>Iron Bells</b> drum-forward factory demo track, the <b>Aurora Circuit</b> future/ambient starter and three futuristic techno tracks — <b>Laser Cathedral</b>, <b>Oracle Machine</b> and <b>Neon Foundry</b> — included in every install.</p>
+        <p>64 Patterns in 8 banks, lane loops with Fill passes, per-step swing, mutes, Track building (Pattern ×N parts, saved on the device), a drag-paint 8×8 grid and five included demos and starters: <b>Iron Bells</b>, <b>Aurora Circuit</b>, <b>Laser Cathedral</b>, <b>Oracle Machine</b> and <b>Neon Foundry</b>.</p>
         <span class="tagline">Play or Studio mode</span>
       </article>
       <article class="feature">
@@ -527,7 +527,7 @@ footer { border-top: 1px solid var(--line-soft); padding: 34px 0 40px; color: va
       <article class="feature">
         <div class="num">03 / AUDIO</div>
         <h3>Hosted PCM5102A synth</h3>
-        <p>Eight lanes of drums, basses, plucks, keys, pads and FX across two stereo buses. Pick from 45 voice types or load a short custom WAV as a one-shot sample.</p>
+        <p>Eight lanes of drums, basses, plucks, keys, pads and FX across two stereo buses. Pick from 45 voices or load a short custom WAV as a one-shot sample.</p>
         <span class="tagline">16-bit stereo I²S</span>
       </article>
       <article class="feature">
@@ -594,7 +594,7 @@ footer { border-top: 1px solid var(--line-soft); padding: 34px 0 40px; color: va
     <div class="sec-head">
       <div class="kicker">Kits · proof of concept</div>
       <h2>Build it yourself, or plug in and play.</h2>
-      <p>Two kit directions are on the bench. Final contents, pricing and availability are still being worked out — this page is a look at the intended packaging.</p>
+      <p>Two kits are planned. Final contents, pricing and availability are not set; this page shows the intended packages.</p>
     </div>
     <div class="kits-grid">
       <article class="kit">
@@ -602,7 +602,7 @@ footer { border-top: 1px solid var(--line-soft); padding: 34px 0 40px; color: va
           <h3>DIY Kit</h3>
           <span class="kit-badge">For makers</span>
         </div>
-        <p class="sub">The barebones build for people with a soldering iron, a multimeter and a free evening.</p>
+        <p class="sub">The unassembled build for makers with a soldering iron and a multimeter.</p>
         <ul>
           <li>Rev5 Main PCB and Jacks PCB pair</li>
           <li>Locked 6 HP front panel + mounting hardware</li>
@@ -647,14 +647,14 @@ footer { border-top: 1px solid var(--line-soft); padding: 34px 0 40px; color: va
   <div class="wrap">
     <div class="sec-head">
       <div class="kicker">How it fits together</div>
-      <h2>Browser sketch today. Rack rig tomorrow.</h2>
-      <p>The LaneShift firmware is its own little web host. The Studio UI is a static page you can open from the ESP32’s Wi-Fi address, shape a sequence, then let the module own the clock and sound.</p>
+      <h2>From browser to rack.</h2>
+      <p>The firmware runs a small web host. Open Studio from the ESP32’s Wi-Fi address to build a sequence; the module then takes over the clock and sound.</p>
     </div>
     <div class="feature-grid">
       <article class="feature">
         <div class="num">STEP 01</div>
         <h3>Shape it in Studio</h3>
-        <p>Tap or drag across the 8×8 grid, pick a voice for each lane, set swing and build a Track of repeated patterns — or load the bundled <b>Iron Bells</b> factory demo from Play → Sounds or Patterns. The same workflow runs in the browser demo here or on the module.</p>
+        <p>Tap or drag across the 8×8 grid, pick a voice for each lane, set swing and build a Track of repeated Patterns — or load the bundled <b>Iron Bells</b> demo from Play → Songs &amp; starters or Patterns. The same workflow runs here in the browser demo and on the module.</p>
       </article>
       <article class="feature">
         <div class="num">STEP 02</div>
@@ -664,7 +664,7 @@ footer { border-top: 1px solid var(--line-soft); padding: 34px 0 40px; color: va
       <article class="feature">
         <div class="num">STEP 03</div>
         <h3>Let the hardware drive</h3>
-        <p>Core 1 fires the 74HC595 gates and clock from a hardware timer while the host audio engine streams the voices to the PCM5102A. Press stop to autosave the sequence.</p>
+        <p>Core 1 fires the 74HCT595 gates and clock from a hardware timer while the host audio engine streams the voices to the PCM5102A. Press stop to autosave the sequence.</p>
       </article>
     </div>
   </div>

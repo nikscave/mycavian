@@ -46,7 +46,7 @@
 </table>
 
 - **Timing:** dedicated core-1 sequencer with a hardware wake timer; 20–600 BPM, 10 ms trigger pulses, gates hold for the step, 2 ms master clock pulse.
-- **Audio:** PCM5102A I²S DAC at 44.1 kHz / 16-bit, 8 hosted synth lanes across two stereo buses, 45 voice types plus custom one-shot WAV samples.
+- **Audio:** PCM5102A I²S DAC at 44.1 kHz / 16-bit, 8 hosted synth lanes across two stereo buses, 45 voices plus custom one-shot WAV samples.
 - **Patterns:** 8 banks × 8 patterns stored on LittleFS, device-authoritative live state, named device snapshots and autosave on stop.
 - **Control:** Wi-Fi station/hotspot with mDNS and failsafe AP, HTTP + WebSocket host API, USB-C programming with CH340C auto-reset.
 
@@ -67,7 +67,7 @@ Cavian LaneShift is also a **full native 24 HP VCV Rack module** under the **You
 [![Cavian LaneShift 24 HP VCV Rack module preview](assets/vcv-module-preview.png)](https://nikscave.github.io/Cavian-LaneShift/)
 
 - **Dense 24 HP panel:** 8×8 drag-paint grid, lane gutter with mute, status display and dual output patch bay. LaneShift hardware L3 styling — Barlow Condensed labels, IBM Plex Mono telemetry, two-bar mark, connected pill labels, twin-trace braid, custom dark knobs, illuminated Run button, dark screws and color-coded metal jack nuts (clock in coral, reset in yellow, clock out cyan, reset out green, gates amber, OUT 1 lime, OUT 2 blue). The legacy Group/Preset knobs are replaced by a **BANK · PATTERN** matrix selector.
-- **Editable sounds on the panel:** per-lane **VOICE** menu (45 voices across Drums, Synth & Keys, FX and Custom Sample), **MUTE**, **AUDITION**, and an 8-step vertical **NOTE** pitch strip.
+- **Editable sounds on the panel:** per-lane **VOICE** menu (35 voices across Drums, Synth and FX), **MUTE**, **AUDITION**, and an 8-step vertical **NOTE** pitch strip.
 - **OUT 1 / OUT 2 sends:** every lane has independent SEND 1 / SEND 2 levels (default split CH1–4 → OUT 1, CH5–8 → OUT 2) with live output meters.
 - **Interactive preview:** <https://nikscave.github.io/Cavian-LaneShift/>
 - **Source and builds:** <https://github.com/nikscave/Cavian-LaneShift>
@@ -90,7 +90,7 @@ The firmware manifests and compiled binaries live under [`firmware/`](firmware/)
 The **Studio demo** is a static, offline build of the web UI with browser Web Audio:
 
 - [Open Studio demo](https://nikscave.github.io/mycavian/studio.html)
-- **New here?** Tap **Songs & starters → Blank Grid**, tap KICK on **1·2·3·4** and SNARE on **2·4**, then tap **Track → New Section B from this**, edit B, and press **Play song**. Changes auto-save.
+- **New here?** Tap **Songs & starters → Blank Grid**, tap KICK on **1·2·3·4** and SNARE on **2·4**, then tap **Track → New Pattern B from this**, edit B, and press **Play Track**. Changes auto-save.
 - [Landing page](https://nikscave.github.io/mycavian/)
 - [DIY Kit and Full Kit concepts](https://nikscave.github.io/mycavian/#kits)
 

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#08090b">
-<title>Cavian · Lanes concept</title>
+<title>Cavian LaneShift · Studio</title>
 <script>try{var t=localStorage.getItem('cavian.theme');if(['graphite','midnight','oxide','paper','sorbet','forest'].indexOf(t)>=0)document.documentElement.dataset.theme=t;}catch(e){}</script>
 <style>
 /* ============================================================
@@ -1036,8 +1036,8 @@ button:focus-visible { outline: 2px dashed #fff; outline-offset: 2px; }
 
   <div class="context-row">
     <div class="slot-stepper" role="group" aria-label="Bank slot navigation">
-      <button class="slot-step" data-action="slot-prev" aria-label="Previous filled section" title="Previous filled section">‹</button>
-      <button class="context-pill" data-action="open-slot-picker" aria-label="Choose one of 64 bank slots">
+      <button class="slot-step" data-action="slot-prev" aria-label="Previous filled Pattern" title="Previous filled Pattern">‹</button>
+      <button class="context-pill" data-action="open-slot-picker" aria-label="Choose one of 64 Patterns">
         <span class="ctx-left">
           <span class="ctx-dot"></span>
           <span class="ctx-main" id="ctxMain">B1 · P1</span>
@@ -1045,9 +1045,9 @@ button:focus-visible { outline: 2px dashed #fff; outline-offset: 2px; }
         </span>
         <span class="ctx-right"><span id="ctxRightLabel">Slots</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span>
       </button>
-      <button class="slot-step" data-action="slot-next" aria-label="Next filled section" title="Next filled section">›</button>
+      <button class="slot-step" data-action="slot-next" aria-label="Next filled Pattern" title="Next filled Pattern">›</button>
     </div>
-    <button class="mode-chip" data-action="enter-play" aria-label="Switch to simple view"><span class="mode-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.6"/><rect x="14" y="3" width="7" height="7" rx="1.6"/><rect x="3" y="14" width="7" height="7" rx="1.6"/><rect x="14" y="14" width="7" height="7" rx="1.6"/></svg></span><span>Simple</span></button>
+    <button class="mode-chip" data-action="enter-play" aria-label="Switch to Play mode"><span class="mode-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.6"/><rect x="14" y="3" width="7" height="7" rx="1.6"/><rect x="3" y="14" width="7" height="7" rx="1.6"/><rect x="14" y="14" width="7" height="7" rx="1.6"/></svg></span><span>Play</span></button>
   </div>
 
   <section class="outputs-deck" id="outputsDeck" aria-label="Outputs"></section>
@@ -1118,7 +1118,7 @@ const SWING_INIT = [
 ];
 const BRANDS = [
   { name: 'Lanes', sub: 'LANES' },
-  { name: 'Laneshift', sub: 'LANESHIFT' },
+  { name: 'LaneShift', sub: 'LANESHIFT' },
   { name: 'Octolane', sub: 'OCTOLANE' },
   { name: 'Lanescape', sub: 'LANESCAPE' },
   { name: 'Laneway', sub: 'LANEWAY' },
@@ -1390,7 +1390,7 @@ function scaleLabel() { return `${NOTE_NAMES[state.rootPc]} ${(SCALES[state.scal
 
 const state = {
   tab: 'sequence',
-  brand: 'Laneshift',
+  brand: 'LaneShift',
   theme: 'graphite',
   soundOn: true,
   outputs: 'sound',
@@ -1482,7 +1482,7 @@ function updateBrand() {
   const b = currentBrand();
   const el = document.getElementById('brandSub');
   if (el) el.textContent = b.sub;
-  document.title = `Cavian ${b.name} · ${BLANK_START ? 'Blank canvas' : 'Studio lab'}`;
+  document.title = `Cavian ${b.name} · ${BLANK_START ? 'Blank canvas' : 'Studio'}`;
 }
 
 // preset loops + swing init
@@ -1843,10 +1843,10 @@ function renderBanks() {
     <div class="bank-actions">
       ${(() => {
         const t = densityOf(state.group, state.preset) > 0 ? nextEmptyPatternSlot(state.group, state.preset) : null;
-        const label = t ? `Start ${sectionName(t.g, t.p)} from this` : (densityOf(state.group, state.preset) > 0 ? 'All 64 Patterns full — clear one first' : 'Tap pads to build a section first');
+        const label = t ? `Start ${sectionName(t.g, t.p)} from this` : (densityOf(state.group, state.preset) > 0 ? 'All 64 Patterns full' : 'Tap pads to build a Pattern first');
         return `<button class="btn primary wide" data-action="pattern-new-from-current" ${!t ? 'disabled' : ''}><svg class="btn-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>${label}</button>`;
       })()}
-      <button class="btn ghost wide" data-action="route-add-current"><svg class="btn-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add this section to Song</button>
+      <button class="btn ghost wide" data-action="route-add-current"><svg class="btn-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add to Track</button>
       <button class="btn ghost" data-action="open-snapshots" data-mode="save">Save snapshot</button>
       <button class="btn ghost" data-action="open-snapshots" data-mode="load">Load snapshot</button>
     </div>
@@ -1887,14 +1887,14 @@ function renderRoute() {
     <div class="route-head">
       <div>
         <div class="view-title">Track</div>
-        <div class="bank-sub">${state.routeEnabled ? (hosted ? 'Played in order by the ESP32 — keeps running if you close the browser' : 'Playing these sections in order') : 'Loop Section — the current section repeats on its own'}</div>
+        <div class="bank-sub">${state.routeEnabled ? (hosted ? 'Played in order by the ESP32 — keeps running if you close the browser' : 'Playing these Patterns in order') : 'Loop Pattern — the current Pattern repeats on its own'}</div>
       </div>
     </div>
     ${hosted ? '<div class="track-device-note">● ESP32 OWNS THIS TRACK · edits save to the device</div>' : ''}
     ${editContextHtml()}
     <div class="seg route-modebar" role="group" aria-label="Track playback">
-      <button class="${state.routeEnabled ? '' : 'active'}" data-action="route-mode-off" aria-pressed="${!state.routeEnabled}">Loop Section</button>
-      <button class="${state.routeEnabled ? 'active' : ''}" data-action="route-mode-on" aria-pressed="${state.routeEnabled}" ${route.length ? '' : 'disabled'}>Play Song</button>
+      <button class="${state.routeEnabled ? '' : 'active'}" data-action="route-mode-off" aria-pressed="${!state.routeEnabled}">Loop Pattern</button>
+      <button class="${state.routeEnabled ? 'active' : ''}" data-action="route-mode-on" aria-pressed="${state.routeEnabled}" ${route.length ? '' : 'disabled'}>Play Track</button>
     </div>
     ${route.length ? `<div class="hint" style="margin:8px 0 0">${route.length} part${route.length === 1 ? '' : 's'} · ${totalPasses} pattern pass${totalPasses === 1 ? '' : 'es'}</div>` : ''}
     <div class="route-loop-row" style="margin-top:10px;margin-bottom:10px">
@@ -1927,7 +1927,7 @@ function renderRoute() {
         <div class="stop-btns">
           <button class="mini-btn" data-action="route-up" data-i="${i}" aria-label="Move part up" ${i === 0 ? 'disabled' : ''}>↑</button>
           <button class="mini-btn" data-action="route-down" data-i="${i}" aria-label="Move part down" ${i === route.length - 1 ? 'disabled' : ''}>↓</button>
-          <button class="mini-btn danger" data-action="route-remove" data-i="${i}" aria-label="Remove part ${i + 1} from song" title="Remove from song">✕</button>
+          <button class="mini-btn danger" data-action="route-remove" data-i="${i}" aria-label="Remove part ${i + 1} from Track" title="Remove from Track">✕</button>
         </div>
       </div>
       <div class="stop-bottom">
@@ -1936,8 +1936,8 @@ function renderRoute() {
           <span class="repeat-val">×${stop.repeat}</span>
           <button data-action="route-rep-inc" data-i="${i}" aria-label="One play more">+</button>
         </div>
-        <button class="stop-edit" data-action="edit-part" data-i="${i}" aria-label="Edit ${escHtml(sectionName(stop.g, stop.p))} from song part ${i + 1}" title="Edit this section">✎ Edit</button>
-        <button class="stop-del" data-action="route-delete-section" data-i="${i}" aria-label="Delete ${escHtml(sectionName(stop.g, stop.p))} — clears its pads and removes it from song" title="Delete section from bank"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>Delete</button>
+        <button class="stop-edit" data-action="edit-part" data-i="${i}" aria-label="Edit ${escHtml(sectionName(stop.g, stop.p))} from Track part ${i + 1}" title="Edit this Pattern">✎ Edit</button>
+        <button class="stop-del" data-action="route-delete-section" data-i="${i}" aria-label="Delete ${escHtml(sectionName(stop.g, stop.p))} — clears its pads and removes it from Track" title="Delete Pattern from bank"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>Delete</button>
         ${rig && rig.synced ? '<span class="stop-rig" title="Pattern is on the rig">ON RIG</span>' : (rig && rig.stale ? '<span class="stop-rig stale" title="Pattern changed since it was sent to the rig">UPDATE RIG</span>' : '')}
         <span class="stop-progress">${prog}</span>
       </div>
@@ -1947,10 +1947,10 @@ function renderRoute() {
   const newPatTarget = densityOf(state.group, state.preset) > 0 ? nextEmptyPatternSlot(state.group, state.preset) : null;
   const newPatLabel = newPatTarget
     ? `New ${sectionName(newPatTarget.g, newPatTarget.p)} from this`
-    : (densityOf(state.group, state.preset) > 0 ? 'All 64 Patterns full — clear one first' : 'Current section is empty — tap pads first');
+    : (densityOf(state.group, state.preset) > 0 ? 'All 64 Patterns full' : 'Current Pattern is empty — tap pads first');
   h += `<div class="route-foot">
-      <button class="btn primary" data-action="route-add-current">+ Add this section</button>
-      <button class="btn ghost" data-action="route-add-open">Pick sections…</button>
+      <button class="btn primary" data-action="route-add-current">+ Add to Track</button>
+      <button class="btn ghost" data-action="route-add-open">Pick Patterns…</button>
       <button class="btn ghost wide" data-action="route-add-new-from-current" title="Create a new editable Pattern from the current one and add it to Track" ${!newPatTarget ? 'disabled' : ''}>${newPatLabel}</button>
     </div>
     <div class="route-loop-row">
@@ -2125,7 +2125,7 @@ function deleteSectionPattern(g, p) {
   const name = sectionName(g, p);
   const uses = state.route.filter(r => r.g === g && r.p === p).length;
   const detail = uses
-    ? `Clears its pads and removes ${uses === 1 ? '1 part' : uses + ' parts'} from the Song.`
+    ? `Clears its pads and removes ${uses === 1 ? '1 part' : uses + ' parts'} from the Track.`
     : 'Clears its pads and frees its bank slot.';
   if (!window.confirm(`Delete ${name}?\n\n${detail} Undo is available.`)) return null;
 
@@ -2212,8 +2212,8 @@ function openSlotPicker() {
   const routeCounts = {};
   state.route.forEach(r => { const k = r.g + '_' + r.p; routeCounts[k] = (routeCounts[k] || 0) + 1; });
   const letters = 'ABCDEFGH';
-  let h = `<h3 class="sheet-title">64 bank slots</h3>
-    <p class="sheet-sub">Tap any slot to edit and loop it. Empty slots stay available for new sections.</p>
+  let h = `<h3 class="sheet-title">64 Patterns</h3>
+    <p class="sheet-sub">Tap any Pattern to edit and loop it. Empty Patterns can be used for new variations.</p>
     <div class="bank-grid slot-grid"><div></div>`;
   for (let p = 0; p < 8; p++) h += `<div class="bank-p">${letters[p]}</div>`;
   for (let g = 0; g < 8; g++) {
@@ -2233,7 +2233,7 @@ function openSlotPicker() {
     }
   }
   h += `</div>
-    <p class="hint" style="margin-top:8px">Prev/Next arrows beside the slot bar jump between filled sections; this grid reaches all 64 slots.</p>
+    <p class="hint" style="margin-top:8px">Prev/Next arrows beside the slot bar jump between filled Patterns; this grid shows all 64.</p>
     <div class="swing-actions" style="margin-top:12px;grid-template-columns:1fr 1fr">
       <button class="btn ghost" data-action="open-patterns-view">Patterns &amp; styles</button>
       <button class="btn primary" data-action="close-sheet">Done</button>
@@ -2243,7 +2243,7 @@ function openSlotPicker() {
 
 function openRoutePicker() {
   let h = `<h3 class="sheet-title">Pick Patterns</h3>
-    <p class="sheet-sub">Tap Patterns in the order you want them to play. Tap the same one again to come back to it.</p>
+    <p class="sheet-sub">Tap Patterns in the order you want them to play. Tap a Pattern again to add another part.</p>
     <div class="bank-grid"><div></div>`;
   const populated = [];
   for (let g = 0; g < 8; g++) if (bankHasContent(g)) populated.push(g);
@@ -2533,11 +2533,11 @@ function syncActionDraftName() {
 function updateContext() {
   const curName = sectionName(state.group, state.preset);
   document.getElementById('ctxMain').textContent = curName;
-  let sub = state.playing ? 'Looping this section' : 'Loop Pattern';
+  let sub = state.playing ? 'Looping this Pattern' : 'Loop Pattern';
   const ctxRightLabel = document.getElementById('ctxRightLabel');
   if (ctxRightLabel) ctxRightLabel.textContent = 'Slots';
   const pill = document.querySelector('.context-pill');
-  if (pill) pill.setAttribute('aria-label', `Choose one of 64 bank slots — Bank ${state.group + 1}, ${curName}`);
+  if (pill) pill.setAttribute('aria-label', `Choose one of 64 Patterns — Bank ${state.group + 1}, ${curName}`);
   const filled = [];
   for (let g = 0; g < 8; g++) for (let p = 0; p < 8; p++) {
     if (densityOf(g, p) > 0) filled.push(g * 8 + p);
@@ -2625,7 +2625,7 @@ function updateModeDom() {
 }
 function sectionName(g, p) {
   const letter = 'ABCDEFGH'[p] || `P${p + 1}`;
-  return g === 0 ? `Section ${letter}` : `Bank ${g + 1} · Section ${letter}`;
+  return g === 0 ? `Pattern ${letter}` : `Bank ${g + 1} · Pattern ${letter}`;
 }
 function sectionShort(g, p) { return g === 0 ? sectionName(g, p) : `B${g + 1}·${'ABCDEFGH'[p] || `P${p + 1}`}`; }
 function stepRulerLabel(s) { return String(s + 1); }
@@ -2680,7 +2680,7 @@ function updatePlayHint() {
   const empty = densityOf(state.group, state.preset) === 0;
   el.textContent = pinned
     ? `▶ Playing ${sectionName(state.playGroup, state.playPreset)} · editing ${sectionName(state.group, state.preset)}`
-    : (empty ? 'Empty: tap KICK on 1·2·3·4 · SNARE on 2·4' : 'Tap a pad: on / off · lane name = sound');
+    : (empty ? 'Empty: tap KICK on 1·2·3·4 · SNARE on 2·4' : 'Tap a pad on/off · tap a lane name to change its sound');
   const lg = el.closest('.play-legend');
   if (lg) lg.classList.toggle('pinned', pinned);
 }
@@ -2816,8 +2816,8 @@ function editContextHtml() {
   if (!e) return '';
   return `<div class="edit-context-bar" role="status">
     <span class="ec-badge" aria-hidden="true">✎</span>
-    <span class="ec-text"><b>Editing ${escHtml(sectionName(e.g, e.p))}</b><small>Song part ${e.index + 1} of ${state.route.length} · looping this section</small></span>
-    <button class="ec-done" data-action="edit-part-done" aria-label="Finish editing and return to song">Back to Song</button>
+    <span class="ec-text"><b>Editing ${escHtml(sectionName(e.g, e.p))}</b><small>Track part ${e.index + 1} of ${state.route.length} · looping this Pattern</small></span>
+    <button class="ec-done" data-action="edit-part-done" aria-label="Finish editing and return to Track">Back to Track</button>
   </div>`;
 }
 function editTrackPart(i) {
@@ -2881,7 +2881,7 @@ function renderPlay() {
     const sel = pg.g === state.group && pg.p === state.preset;
     const playingPg = state.playing && pg.g === state.playGroup && pg.p === state.playPreset;
     return `<button class="page-btn ${sel ? 'selected' : ''} ${playingPg ? 'playing' : ''}" data-action="play-select-page" data-g="${pg.g}" data-p="${pg.p}" aria-pressed="${sel}" aria-label="Edit ${escHtml(pg.label)}${playingPg ? ', playing now' : ''}">${escHtml(pg.label)}</button>`;
-  }).join('') + `<button class="page-btn slot-pages-btn" data-action="open-slot-picker" aria-label="Choose one of 64 bank slots" title="64 bank slots"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.4"/><rect x="14" y="3" width="7" height="7" rx="1.4"/><rect x="3" y="14" width="7" height="7" rx="1.4"/><rect x="14" y="14" width="7" height="7" rx="1.4"/></svg></button></div>`;
+  }).join('') + `<button class="page-btn slot-pages-btn" data-action="open-slot-picker" aria-label="Choose one of 64 Patterns" title="64 Patterns"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.4"/><rect x="14" y="3" width="7" height="7" rx="1.4"/><rect x="3" y="14" width="7" height="7" rx="1.4"/><rect x="14" y="14" width="7" height="7" rx="1.4"/></svg></button></div>`;
   let ruler = `<div class="play-ruler" aria-hidden="true"><span></span><span></span>`;
   for (let s = 0; s < 8; s++) ruler += `<span class="ruler-num ${state.playing && s === state.currentStep ? 'active' : ''}" data-ruler="${s}">${stepRulerLabel(s)}</span>`;
   ruler += `</div>`;
@@ -2910,13 +2910,13 @@ function renderPlay() {
       </div>
       <div class="play-legend">
         <div class="legend"><span class="lg"><i class="sw-trig"></i>Hit</span><span class="lg"><i class="sw-gate"></i>Hold</span><span class="lg"><i class="sw-off"></i>Off</span></div>
-        <span class="play-how">Tap pads · lane name = sound</span>
+        <span class="play-how">Tap pads on/off · tap a lane name to change its sound</span>
       </div>
     </main>
     <footer class="play-footer">
       <button class="play-sounds-btn" data-action="open-play-sounds" aria-label="Open songs and starters library">
         <span class="ps-main"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>Songs &amp; starters</span>
-        <span class="ps-sub">${PLAY_PACKS.length} ready-made</span>
+        <span class="ps-sub">${PLAY_PACKS.length - 1} ready-made + blank</span>
       </button>
       <div class="play-save-note">${state.hostOfflineLocal ? 'Auto-saved in this browser' : 'Auto-saved on the ESP32'}</div>
     </footer>`;
@@ -2966,7 +2966,7 @@ function openPlaySongSheet() {
     : (densityOf(state.group, state.preset) > 0 ? 'All 64 Patterns full' : 'Tap pads first');
   let rows = '';
   if (!route.length) {
-    rows = `<p class="hint" style="margin:6px 0 0">No sections in the song yet. Add this section, then make a variation for the next one.</p>`;
+    rows = `<p class="hint" style="margin:6px 0 0">No Patterns in the Track yet. Add this Pattern, then make a variation for the next one.</p>`;
   } else {
     rows = route.map((r, i) => `<div class="song-row ${state.routeEnabled && i === state.routeIndex ? 'current' : ''}">
       <span class="song-idx">${i + 1}</span>
@@ -2976,27 +2976,27 @@ function openPlaySongSheet() {
         <span class="repeat-val">×${r.repeat}</span>
         <button data-action="play-song-rep-inc" data-i="${i}" aria-label="One play more">+</button>
       </div>
-      <button class="mini-btn edit" data-action="play-song-edit" data-i="${i}" aria-label="Edit ${escHtml(sectionName(r.g, r.p))} from song part ${i + 1}" title="Edit this section">✎</button>
-      <button class="mini-btn danger" data-action="play-song-delete" data-i="${i}" aria-label="Delete ${escHtml(sectionName(r.g, r.p))} — clears its pads and removes it from song" title="Delete section from bank"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg></button>
-      <button class="mini-btn danger" data-action="play-song-remove" data-i="${i}" aria-label="Remove section ${i + 1} from song" title="Remove from song">✕</button>
+      <button class="mini-btn edit" data-action="play-song-edit" data-i="${i}" aria-label="Edit ${escHtml(sectionName(r.g, r.p))} from Track part ${i + 1}" title="Edit this Pattern">✎</button>
+      <button class="mini-btn danger" data-action="play-song-delete" data-i="${i}" aria-label="Delete ${escHtml(sectionName(r.g, r.p))} — clears its pads and removes it from Track" title="Delete Pattern from bank"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg></button>
+      <button class="mini-btn danger" data-action="play-song-remove" data-i="${i}" aria-label="Remove part ${i + 1} from Track" title="Remove from Track">✕</button>
     </div>`).join('');
   }
-  openSheet(`<h3 class="sheet-title">Song</h3>
-    <p class="sheet-sub">A song plays these sections in order. Changes save automatically.</p>
+  openSheet(`<h3 class="sheet-title">Track</h3>
+    <p class="sheet-sub">The Track plays these Patterns in order. Changes save automatically.</p>
     <div class="sheet-block">
       <div class="view-title">Editing · ${escHtml(sectionName(state.group, state.preset))}</div>
       <div class="song-actions">
-        <button class="btn ghost" data-action="play-song-add-current" ${full ? 'disabled' : ''}>+ Add this section</button>
+        <button class="btn ghost" data-action="play-song-add-current" ${full ? 'disabled' : ''}>+ Add to Track</button>
         <button class="btn primary" data-action="play-song-new-section" ${!newSlot ? 'disabled' : ''}>${newLabel}</button>
       </div>
     </div>
     <div class="sheet-block">
-      <div class="view-title">Song order · ${route.length} part${route.length === 1 ? '' : 's'}</div>
+      <div class="view-title">Track order · ${route.length} part${route.length === 1 ? '' : 's'}</div>
       <div class="song-list">${rows}</div>
     </div>
     <div class="song-actions" style="margin-top:12px">
       <button class="btn ghost" data-action="close-sheet">Done</button>
-      <button class="btn primary" data-action="play-song-start" ${!route.length ? 'disabled' : ''}>${state.playing && state.routeEnabled ? 'Playing song' : '▶ Play song'}</button>
+      <button class="btn primary" data-action="play-song-start" ${!route.length ? 'disabled' : ''}>${state.playing && state.routeEnabled ? 'Playing Track' : '▶ Play Track'}</button>
     </div>`);
 }
 
@@ -4624,40 +4624,40 @@ function closeLaneSheetIfOpen() {
 
 function openInfoSheet() {
   openSheet(`
-    <h3 class="sheet-title">How to read the lanes</h3>
-    <p class="sheet-sub">${BLANK_START ? 'Blank canvas — nothing is pre-built. Tap steps or CH# to start making a pattern.' : 'Studio experiment — styles, assignable drum & synth voices, pitch lines and VCA-style gates (mock data, browser audio).'}</p>
+    <h3 class="sheet-title">Studio guide</h3>
+    <p class="sheet-sub">${BLANK_START ? 'Blank canvas — nothing is pre-built. Tap steps or CH# to start making a Pattern.' : 'Build Patterns on an 8×8 grid: choose styles and voices, edit pitch per step and shape gates. Changes save automatically.'}</p>
     <div class="sheet-block" style="border:1px solid var(--accent-border);background:var(--accent-soft);border-radius:10px;padding:10px 12px">
-      <div class="view-title" style="font-family:'IBM Plex Mono',monospace;font-size:9.5px;font-weight:600;letter-spacing:.12em;color:var(--accent);text-transform:uppercase">Make a song in 4 steps</div>
-      <p class="hint" style="margin:5px 0 0;line-height:1.65">1. In <b>Simple</b> view, tap KICK on 1·2·3·4 and SNARE on 2·4.<br>2. Tap <b>Track → New Section B from this</b>.<br>3. Edit B, then tap <b>Track → Play song</b>.<br>4. Changes save automatically.</p>
+      <div class="view-title" style="font-family:'IBM Plex Mono',monospace;font-size:9.5px;font-weight:600;letter-spacing:.12em;color:var(--accent);text-transform:uppercase">Make a Track in 4 steps</div>
+      <p class="hint" style="margin:5px 0 0;line-height:1.65">1. In <b>Play</b>, tap KICK on 1·2·3·4 and SNARE on 2·4.<br>2. Open <b>Track</b> and tap <b>New Pattern B from this</b>.<br>3. Edit B, then tap <b>Track → Play Track</b>.<br>4. Changes save automatically.</p>
     </div>
     <div class="info-row"><span class="info-swatch trigger"></span><div><b>Trigger</b><p>A short pulse fires on this step (value 1). Tap once from Off to set.</p></div></div>
     <div class="info-row"><span class="info-swatch gate"></span><div><b>Gate</b><p>The output stays open across the step (value 9). Tap twice from Off to set.</p></div></div>
     <div class="info-row"><span class="info-swatch off"></span><div><b>Off</b><p>No trigger on this step. Tap a Trigger or Gate to return here.</p></div></div>
     <div class="info-row"><span class="info-swatch play"></span><div><b>Playhead</b><p>Outline shows the column currently playing; its step number 1–8 lights up too.</p></div></div>
     <ul class="info-list">
-      <li><b>Outputs, not modes:</b> the deck under the context pill picks <b>Gates</b>, <b>Sound</b> or <b>Both</b> for the same 8×8 pattern. <b>Gates</b> fires the 8 trigger/gate hardware outputs (CH1–CH8: Trigger = short pulse, Gate = held for the step). <b>Sound</b> plays 8 voices on two buses — <b>Out 1 (left) = CH1–CH4</b>, <b>Out 2 (right) = CH5–CH8</b> — both buses always on. <b>Both</b> runs the gate outputs and sound buses together. Transport, BPM, loops, mute, swing and the Track are shared.</li>
-      <li><b>Offline sketch ↔ live rig:</b> <b>Rig offline</b> means this page is a local sketch — <b>Send to rig</b> deploys the whole Pattern (pads, voices/notes, loops/Fill, mutes, swing, BPM, outputs). The button becomes <b>On rig ✓</b>, <b>Update rig</b> when changed, and Pattern tiles/Track parts get RIG marks. Tap <b>Rig offline · link</b> to simulate a live link: edits apply instantly, the Send button disappears, and RIG marks go away. On the real device the UI is served from the board, so linking is automatic.</li>
-      <li><b>Play / Studio:</b> the <b>Play mode</b> chip beside the context pill opens the simple <b>Play</b> surface — voice-named lanes, one 8×8 grid, half-bar pages and a 36-vibe <b>Sounds</b> library, with no routing or rig controls. Sounds are filterable (All · Breaks · Piano · Grooves · Afro-Cuban · Blank) and cover classic breakbeats, genre templates and Afro-Cuban rhythms from the public <i>drum patterns</i> sheet, six original piano breaks &amp; DAW kits (piano house, rave piano, deep house, disco strings, lo-fi keys, piano break), club grooves and a blank grid; one tap loads and plays. Tap <b>Studio</b> in Play to return here with the same pattern loaded.</li>
+      <li><b>Outputs, not modes:</b> the deck below the slot bar chooses <b>Gates</b>, <b>Sound</b> or <b>Both</b> for the same 8×8 Pattern. <b>Gates</b> fires the 8 trigger/gate outputs; <b>Sound</b> plays 8 voices on two buses (<b>Out 1/L = CH1–4</b>, <b>Out 2/R = CH5–8</b>); <b>Both</b> runs them together. Transport, BPM, loops, mute, swing and Track are shared.</li>
+      <li><b>Offline sketch ↔ live rig:</b> <b>Rig offline</b> means this page is a local sketch. <b>Send to rig</b> copies the Pattern (pads, voices/notes, loops/Fill, mutes, swing, BPM, outputs) to the module; the button then shows <b>On rig ✓</b> or <b>Update rig</b>, and Pattern tiles/Track parts get RIG marks. On the device this page is served from the board, so linking is automatic.</li>
+      <li><b>Play / Studio:</b> the <b>Play</b> button beside the slot bar opens the simpler Play view — voice-named lanes, one 8×8 grid, half-bar pages and the Songs &amp; starters library (35 ready-made songs and starters plus a blank grid). Tap <b>Studio</b> in Play to return with the same Pattern loaded.</li>
       <li><b>Lanes:</b> all 8 channels × 8 steps on one screen, always <b>CH1–CH8</b> — the same grid and voice/note settings work with any output selection. Live monitor strips above the grid show gate LEDs when Gates is on and the two sound buses when Sound is on. Tap any step to edit; the lane you last touched gets the slim accent bar. Tap the speaker to mute. <b>Space</b> toggles Play/Stop (outside dialogs).</li>
       <li><b>Styles:</b> open <b>Patterns</b> and tap a style chip — House, Techno, Acid, Electro, Trap, Drum &amp; Bass or Blank — to load a complete starter: voices, key/scale, Patterns, Track, BPM and a matching set of Actions. Then tweak anything.</li>
       <li><b>Classic breaks:</b> the same Patterns screen has a <b>classic breaks</b> strip — Amen, Funky Drummer, Think, Apache, Impeach the President, Synthetic Substitution. Each is a 16-step recreation split across half-bar Patterns (a Pattern is 8 steps), chained ×1 in Track and credited on load. No recordings or samples are included.</li>
       <li><b>Voices &amp; pitch (tap CH#):</b> reassign the lane's voice or edit the 8-step note line on synth lanes. The <b>CH1–CH8 strip at the top of the sheet</b> switches lanes while you edit without closing it. Notes snap to the current key &amp; scale and show on the active pads. This is the <b>VCO / VCA line</b> workflow: Gate holds a VCA open for a sustained note, Trigger gives a short pulse. Each lane's sheet shows its sound bus — Out 1 (L) for CH1–CH4, Out 2 (R) for CH5–CH8.</li>
       <li><b>Lane loops (tap a lane):</b> each lane can loop its 8-step line <b>∞ forever</b> (e.g. a steady clap) or as a phrase of <b>×N passes</b> where the final pass plays its <b>Fill</b> line (e.g. kick ×4: passes 1–3 main, pass 4 fill). Lane loops apply to every output selection and show <b>2/4</b> or <b>∞</b> live.</li>
-      <li><b>Patterns:</b> Banks are rows, Patterns are columns. A <b>Bank</b> holds 8 Patterns; a <b>Pattern</b> is all 8 Lanes × 8 steps. Tap a Pattern to edit it in Lanes. <b>×N</b> on a cell means that Pattern appears N times in the Track. Need more than 64 slots? Save snapshots.</li>
-      <li><b>Track:</b> Your song, written as a list of <b>parts</b>: each part = a Bank·Pattern + how many times it repeats (×N). <b>Loop Pattern</b> ignores the list (current Pattern repeats forever); <b>Play Track</b> plays each part in order, then loops or stops. On the real ESP32 the Track runs on the device — close the browser and it keeps playing. <b>+ Add this section</b> appends what you're editing (also on Patterns); <b>Pick sections…</b> taps several in order. Tap a part name to jump playback there; lane phrase counters restart at each part. <b>✕</b> removes a part from the Song (the Pattern stays in its bank); <b>Delete</b> clears the section's pads and removes all its Song parts — Undo restores both.</li>
+      <li><b>Patterns:</b> Banks are rows, Patterns are columns. A <b>Bank</b> holds 8 Patterns; a <b>Pattern</b> is all 8 Lanes × 8 steps. Tap a Pattern to edit it in Lanes. <b>×N</b> on a cell means that Pattern appears N times in the Track.</li>
+      <li><b>Track:</b> the Track is your arrangement as a list of <b>parts</b>. Each part is a Bank·Pattern plus how many times it repeats (×N). <b>Loop Pattern</b> repeats the current Pattern; <b>Play Track</b> plays each part in order, then loops or stops. On the ESP32 the Track runs on the device — close the browser and it keeps playing. <b>Add to Track</b> adds what you're editing; <b>Pick Patterns…</b> taps several in order. Tap a part name to jump playback there; lane phrase counters restart at each part. <b>✕</b> removes a part from the Track (the Pattern stays in its bank); <b>Delete</b> clears the Pattern's pads and removes its Track parts — Undo restores both.</li>
       <li><b>Editing vs playing:</b> <b>Play target</b> is what Track/transport plays; <b>Edit target</b> is what Lanes shows. Fresh starters have <b>Follow Lanes</b> on, so the editor follows the Track while you just listen — the moment you touch a pad, mute, lane sheet, Pattern cell or groove it <b>pins</b> to your edit target and Track keeps playing (a “Playing … — Edit this →” ribbon appears in Lanes). Switch between <b>Follow Lanes</b> and <b>Keep editing</b> in Track.</li>
       <li><b>Actions:</b> 8 hardware-button slots. Each is a real performance action — mute scene, mute toggle, unmute all, transport, load Pattern, next/prev Pattern, or loop mode. <b>Instant</b> fires on press; <b>End of Pattern</b> queues until the next downbeat (while paused it fires immediately). <b>▶</b> test-fires, <b>✎</b> edits, removes or assigns a slot. Performance actions change playback and mutes; they leave your edit target alone unless Follow Lanes is on.</li>
       <li><b>Swing:</b> drag the 8 bars up/down for per-step swing, or tap a template. Scope buttons say exactly what they copy. Editing any groove pins Lanes automatically.</li>
-      <li><b>Slot bar:</b> the current Bank·Section pill (for example Section A) shows where you are and opens the <b>64 bank slots</b> grid (8 Banks × 8 Sections A–H). Tap any slot to edit and loop it; empty slots are available for new sections. The <b>‹ ›</b> arrows beside it step between filled sections without leaving your current view, and <b>Patterns &amp; styles</b> inside the grid opens the starter/snapshot screen.</li>
-      <li><b>VCV Rack module preview:</b> Cavian LaneShift is now a full native <b>24 HP VCV Rack module</b> by <b>YourModulesMayVary</b> — standalone engine, gates, audio, editable voices/notes, per-lane OUT 1 / OUT 2 sends and ESP32 pattern sharing. <a href="https://nikscave.github.io/Cavian-LaneShift/" target="_blank" rel="noopener" style="color:var(--accent);font-weight:600;text-decoration:none">Open the interactive preview ↗</a> · <a href="https://instagram.com/yourmodulesmayvary" target="_blank" rel="noopener" style="color:var(--accent);font-weight:600;text-decoration:none">@yourmodulesmayvary</a></li>
+      <li><b>Slot bar:</b> the current Bank·Pattern pill (for example B1 · P1) opens the <b>64 Patterns</b> grid (8 Banks × 8 Patterns). Tap any Pattern to edit and loop it; the <b>‹ ›</b> arrows step between filled Patterns without leaving your view. <b>Patterns &amp; styles</b> opens the starter and snapshot controls.</li>
+      <li><b>VCV Rack module preview:</b> Cavian LaneShift is a 24 HP VCV Rack module by <b>YourModulesMayVary</b> — standalone engine, gates, audio, editable voices/notes and per-lane OUT 1 / OUT 2 sends. Live ESP32 sync is planned. <a href="https://nikscave.github.io/Cavian-LaneShift/" target="_blank" rel="noopener" style="color:var(--accent);font-weight:600;text-decoration:none">Open the interactive preview ↗</a> · <a href="https://instagram.com/yourmodulesmayvary" target="_blank" rel="noopener" style="color:var(--accent);font-weight:600;text-decoration:none">@yourmodulesmayvary</a></li>
     </ul>
     <div class="brand-picker">
-      <div class="view-title">Mock sound</div>
-      <div class="seg" style="margin-top:6px;display:inline-flex" role="group" aria-label="Mock sound">
+      <div class="view-title">Browser sound</div>
+aria-label="Browser sound"
         <button class="${state.soundOn ? 'active' : ''}" data-action="sound-on">On</button>
         <button class="${state.soundOn ? '' : 'active'}" data-action="sound-off">Off</button>
       </div>
-      <p class="hint">Used when Sound is in the output selection (<b>Sound</b> or <b>Both</b>); in <b>Gates</b> only the browser sound is muted while gate LEDs mirror the hardware shift register. Two stereo buses: <b>Out 1 (L) = CH1–CH4</b>, <b>Out 2 (R) = CH5–CH8</b> — both always on. Browser-synthesised voices, no samples. Every lane's voice can be reassigned in its CH# sheet: <b>Drums</b> (Kick, Snare, Ghost Snare, Clap, Rimshot, Closed / Open Hat, Crash, Shaker, Tambourine, Ride, Hi Bell, Lo Bell, Tom, Low Bongo, High Bongo, Cowbell, Zap), <b>Synth</b> (Sub Bass, Acid Bass, Reese Bass, Pluck, Piano, Piano Chords, Electric Piano, EPiano Chords, Organ, String Pad, Brass Stab, Choir Pad, Lead, Chord) or <b>FX</b> (Riser, Impact, Downlifter — one-shot sweeps and booms, no pitch line). Synth lanes carry a <b>note per step</b>: <b>Trigger</b> = short VCA envelope, <b>Gate</b> = held VCA envelope; Piano, EPiano, Strings, Brass and Choir are chordal voices (their note sets the chord root, the scale picks major/minor). Editing is silent — sound fires only when the playhead reaches an active step; use <b>Play voice</b> to audition. The browser mix runs through a master compressor with global reverb and tempo-synced dotted-8th delay sends; each pack sets its own reverb/delay depth and sidechain pump depth from the kick (music and bass buses duck).</p>
+      <p class="hint">Used when <b>Sound</b> is selected (Sound or Both). In Gates, browser sound is muted while gate LEDs mirror the hardware outputs. Voices are synthesised in the browser; no samples. Reassign any lane's voice in its CH# sheet: Drums, Synth or FX. Synth lanes have a note per step (Trigger = short VCA envelope, Gate = held VCA envelope); chordal voices use the note as the chord root and the scale picks major/minor. Editing is silent — use <b>Play voice</b> to audition. The browser mix runs through a master compressor with global reverb, tempo-synced dotted-8th delay and kick sidechain pump.</p>
     </div>
     <details class="sheet-more">
       <summary>Appearance &amp; prototype options</summary>
@@ -5224,13 +5224,13 @@ async function openSamplesSheet() {
     </div>`;
   });
   const h = `<h3 class="sheet-title">Custom samples</h3>
-    <p class="sheet-sub">Upload a WAV from your desktop. Format: 16-bit PCM, mono or stereo, 8–48 kHz; converted to an 8-bit mono one-shot on the ESP32 (max 16 KB ≈ 0.37 s @ 44.1 kHz · 0.74 s @ 22 kHz).</p>
+    <p class="sheet-sub">Upload a WAV from your desktop. Format: 16-bit PCM, mono or stereo, 8–48 kHz; converted to an 8-bit mono one-shot on the ESP32 (max 16384 frames; upload file up to 32 KB ≈ 0.37 s @ 44.1 kHz · 0.74 s @ 22 kHz).</p>
     <div class="sheet-block">
       <div class="view-title">Active sample on device</div>
       <p class="hint" style="margin:4px 0 8px">${active ? `<b>${escHtml(active)}</b> — assign the <b>Custom Sample</b> voice to any lane, then press Play.` : 'None loaded. Upload one below.'}</p>
       ${deviceOnline() ? `<input type="file" id="sampleFile" accept=".wav,audio/wav" style="width:100%;margin-bottom:8px" />
       <button class="btn primary" data-action="upload-sample">Upload WAV to ESP32</button>
-      <p class="hint" style="margin-top:6px">Stop transport before uploading or switching samples (LittleFS writes pause realtime output briefly).</p>` : '<p class="hint">Link to Cavian Host (open Studio from the device) to upload samples to LittleFS.</p>'}
+      <p class="hint" style="margin-top:6px">Stop transport before uploading or switching samples (flash writes briefly pause audio).</p>` : '<p class="hint">Open Studio from the device to upload samples to the ESP32.</p>'}
     </div>
     <div class="sheet-block">
       <div class="view-title">Library · ${freeKb} KB free on ESP32</div>
@@ -5265,7 +5265,7 @@ async function selectSampleOnDevice(id) {
 }
 async function deleteSampleOnDevice(id) {
   if (state.playing) { toast('Stop transport before deleting samples'); return; }
-  if (!window.confirm('Delete sample "' + id + '" from ESP32 LittleFS?')) return;
+  if (!window.confirm('Delete sample "' + id + '" from the ESP32?')) return;
   try {
     await deviceFetch('/api/samples?id=' + encodeURIComponent(id), { method: 'DELETE' });
     toast('Deleted ' + id);
@@ -5356,11 +5356,11 @@ function doAction(action, el) {
       break;
     case 'play-song-add-current': {
       const added = addRoutePart(state.group, state.preset);
-      if (added === 'full') { toast('Song is full — max 64 parts'); break; }
+      if (added === 'full') { toast('Track is full — max 64 parts'); break; }
       state.playPages = buildPlayPagesFromCurrent();
       renderPlay();
       openPlaySongSheet();
-      toast(`${sectionName(state.group, state.preset)} added ×1${added === 'first' ? ' · press Play song' : ''}`);
+      toast(`${sectionName(state.group, state.preset)} added ×1${added === 'first' ? ' · press Play Track' : ''}`);
       break;
     }
     case 'play-song-new-section': {
@@ -5371,7 +5371,7 @@ function doAction(action, el) {
       if (!res.ok) {
         toast(res.reason === 'empty-source' ? 'Tap some pads first'
           : res.reason === 'bank-full' ? 'All 64 Patterns are full — clear one first'
-          : 'Song is full — max 64 parts');
+: 'Track is full — max 64 parts');
         break;
       }
       closeSheet();
@@ -5409,7 +5409,7 @@ function doAction(action, el) {
       state.playPages = buildPlayPagesFromCurrent();
       renderPlay();
       openPlaySongSheet();
-      toast('Removed from song — Pattern kept');
+      toast('Removed from Track — Pattern kept');
       break;
     }
     case 'route-delete-section':
@@ -5430,7 +5430,7 @@ function doAction(action, el) {
         state.tab = 'route';
         renderTab();
       }
-      toast(`${res.name} deleted${res.uses ? ' · removed from song' : ''} — Undo available`);
+      toast(`${res.name} deleted${res.uses ? ' · removed from Track' : ''} — Undo available`);
       break;
     }
     case 'play-song-edit': {
@@ -5440,7 +5440,7 @@ function doAction(action, el) {
       state.playPages = buildPlayPagesFromCurrent();
       renderPlay();
       updatePlayPlayingPages();
-      toast(`Editing ${sectionName(state.group, state.preset)} · song part ${i + 1}/${state.route.length} — looping it`);
+      toast(`Editing ${sectionName(state.group, state.preset)} · Track part ${i + 1}/${state.route.length} — looping it`);
       break;
     }
     case 'edit-part': {
@@ -5454,7 +5454,7 @@ function doAction(action, el) {
         state.tab = 'sequence';
         renderTab();
       }
-      toast(`Editing ${sectionName(state.group, state.preset)} · song part ${i + 1}/${state.route.length} — looping it`);
+      toast(`Editing ${sectionName(state.group, state.preset)} · Track part ${i + 1}/${state.route.length} — looping it`);
       break;
     }
     case 'edit-part-done': {
@@ -5480,7 +5480,7 @@ function doAction(action, el) {
         state.tab = 'route';
         renderTab();
       }
-      toast(hadRoute ? `Back to song · part ${state.routeIndex + 1}/${state.route.length} · ${sectionName(state.group, state.preset)}` : 'Back to song');
+      toast(hadRoute ? `Back to Track · part ${state.routeIndex + 1}/${state.route.length} · ${sectionName(state.group, state.preset)}` : 'Back to Track');
       break;
     }
     case 'play-song-start': {
@@ -5497,7 +5497,7 @@ function doAction(action, el) {
       state.playPages = buildPlayPagesFromCurrent();
       renderPlay();
       updatePlayPlayingPages();
-      toast('▶ Playing song');
+      toast('▶ Playing Track');
       break;
     }
     case 'play-open-lane': {
@@ -5571,12 +5571,12 @@ function doAction(action, el) {
       state.soundOn = true;
       ensureAudio();
       syncSoundButtons();
-      toast('Mock sounds on');
+      toast('Browser sound on');
       break;
     case 'sound-off':
       state.soundOn = false;
       syncSoundButtons();
-      toast('Mock sounds off');
+      toast('Browser sound off');
       break;
     case 'route-mode-on':
       if (state.mode === 'play') { openPlaySongSheet(); break; }
@@ -5592,7 +5592,7 @@ function doAction(action, el) {
       if (state.mode === 'play') state.playPages = buildPlayPagesFromCurrent();
       queueHostTrackPosition(0, 0);
       renderTab();
-      toast(`▶ Playing song from part 1${state.followRoute ? ' · Lanes follows' : ''}`);
+      toast(`▶ Playing Track from part 1${state.followRoute ? ' · Lanes follows' : ''}`);
       break;
     case 'route-mode-off':
       state.editingTrackPart = null;
@@ -5687,7 +5687,7 @@ function doAction(action, el) {
       }
       if (!state.route.length) state.hostTrackPosOverride = null;
       renderTab();
-      toast('Removed from song — Undo available');
+      toast('Removed from Track — Undo available');
       break;
     }
     case 'route-rep-dec':
@@ -5706,7 +5706,7 @@ function doAction(action, el) {
       if (added === 'full') { toast('Track is full — max 64 parts'); break; }
       state.tab = 'route';
       renderTab();
-      toast(`${sectionName(state.group, state.preset)} ×1${added === 'first' ? ' added to song' : ' added'}`);
+      toast(`${sectionName(state.group, state.preset)} ×1${added === 'first' ? ' added to Track' : ' added'}`);
       break;
     }
     case 'route-add-pick': {
@@ -5731,7 +5731,7 @@ function doAction(action, el) {
       state.tab = 'sequence';
       renderTab();
       toast(addToTrack
-        ? `New ${sectionName(res.g, res.target)} from ${sectionName(res.srcG, res.src)} · song part ${state.route.length} — editing it`
+        ? `New ${sectionName(res.g, res.target)} from ${sectionName(res.srcG, res.src)} · Track part ${state.route.length} — editing it`
         : `New ${sectionName(res.g, res.target)} from ${sectionName(res.srcG, res.src)} — looping it`);
       break;
     }
@@ -6752,12 +6752,12 @@ const PLAY_SRC = {
 /* Map source lanes to Cavian voices. New drum voices: rim, tamb, hi/lo bell. */
 const PLAY_SRC_VOICE = { kick: 'kick', snare: 'snare', chh: 'chat', ohh: 'ohat', hbell: 'hibell', lbell: 'lobell', rim: 'rim', ride: 'ride', clap: 'clap', lconga: 'bongolo', hconga: 'bongohi', tamb: 'tamb', crash: 'crash' };
 const PLAY_SOUND_GROUPS = [
-  { cat: 'demo', title: 'Factory demo', blurb: 'Iron Bells — a drum-forward original LaneShift techno track: six percussion lanes, 8 patterns, a 48-part arrangement, tom/clap-roll fills and stereo output.' },
-  { cat: 'breaks', title: 'Classic breakbeats', blurb: 'Famous drummer breaks, recreated beat-for-beat from the public drum-patterns sheet and lifted with sub, synth and percussion layers.' },
+  { cat: 'demo', title: 'Factory demo', blurb: 'Iron Bells — original techno track: six drum lanes plus acid and chord, 8 patterns, a 48-part Track and stereo output.' },
+  { cat: 'breaks', title: 'Classic breakbeats', blurb: 'Classic breakbeats from the public drum patterns sheet, recreated beat for beat and expanded with sub, synth and percussion layers.' },
   { cat: 'piano', title: 'Piano breaks & DAW kits', blurb: 'Original piano-led breaks and DAW-style kits: piano house, rave piano, deep Rhodes, disco strings, lo-fi keys and a dusty piano break — built with the new Piano, EPiano, Strings, Brass, Choir and FX voices.' },
   { cat: 'grooves', title: 'Genre grooves', blurb: 'Four genre templates from the sheet plus the club grooves, all built out into full-band eight-lane mixes.' },
   { cat: 'afro', title: 'Afro-Cuban rhythms', blurb: 'Clave, rumba, bossa, soukous, gahu and shiko from the sheet, set over sub, chords, plucks and acid.' },
-  { cat: 'techno', title: 'Techno tracks', blurb: 'Three original futuristic techno tracks — Laser Cathedral, Oracle Machine and Neon Foundry — built from all ten new voices, full with multi-section Tracks, swing and stereo FX.' },
+  { cat: 'techno', title: 'Techno tracks', blurb: 'Three original techno tracks — Laser Cathedral, Oracle Machine and Neon Foundry — built with the new voices and multi-section Tracks.' },
   { cat: 'future', title: 'Future & ambient', blurb: 'Original futuristic pad/lead/bass voices and long-tail ambient washes — Hyper Saw, Neon Pluck, Glass Bell, Oracle Pad, Reactor Bass, Prism Pad, Halo Choir, Shimmer, Air Wash and Ion Zap — with an Aurora Circuit starter track.' },
   { cat: 'fresh', title: 'Start fresh', blurb: '' }
 ];
