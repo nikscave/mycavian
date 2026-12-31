@@ -5234,7 +5234,6 @@ function firstFreeDeviceSlot() {
 }
 async function uploadSnapshotToDevice(name, stateObj, preferredKey, allowOverwrite) {
   if (!deviceOnline()) return { ok: false, error: 'ESP32 not connected' };
-  if (state.playing) return { ok: false, error: 'Stop transport before saving to ESP32' };
   let key = null;
   if (preferredKey && /^[1-8]_[0-7]$/.test(preferredKey) && (allowOverwrite || !state.snapshots[preferredKey])) {
     key = preferredKey;
@@ -5436,7 +5435,6 @@ function openSnapshotsSheet(mode, skipRefresh, tabOverride) {
     const ds = state.deviceStorage;
     const store = ds && ds.total ? ` · ESP32 storage ${(ds.used / 1024).toFixed(0)} / ${(ds.total / 1024).toFixed(0)} KB` : '';
     h += `<p class="sheet-sub">Stored on the ESP32 LittleFS — available from any browser while connected. ${mode === 'save' ? 'Tap a slot to save the current state there.' : 'Tap a slot to load it onto the rig.'}</p>
-      ${mode === 'save' && state.playing ? '<p class="hint" style="margin:8px 0 0;color:var(--gate)"><b>Transport is playing.</b> Stop it before saving to ESP32 — or save to <b>This device</b> now.</p>' : ''}
       <div class="snap-tools">
         <label class="btn ghost" for="snapshotImportEsp32File">Import file to ESP32<input id="snapshotImportEsp32File" type="file" accept=".json,.cavian-snapshot.json,application/json" hidden></label>
       </div>
@@ -5460,7 +5458,6 @@ function snapStateName(key, fallback) {
   return raw.trim() || fallback;
 }
 async function saveSnapshotCell(key, stateObj) {
-  if (state.playing) { toast('Stop transport before saving to ESP32'); return null; }
   const name = snapStateName(key, state.snapshots[key]?.name || `Snapshot ${key.replace('_', '·')}`);
   if (name === null) return null;
   try {
@@ -6345,7 +6342,6 @@ function doAction(action, el) {
     case 'snap-cell': {
       const key = el.dataset.key;
       if (state.snapshotMode === 'save') {
-        if (state.playing) { toast('Stop transport before saving to ESP32'); break; }
         const captured = buildUiStateDoc();
         saveSnapshotCell(key, captured).then(res => {
           if (!res) return;
