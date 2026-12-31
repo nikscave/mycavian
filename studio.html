@@ -814,6 +814,15 @@ button:focus-visible { outline: 2px dashed #fff; outline-offset: 2px; }
 .song-row .repeat-ctrl button { width: 28px; height: 28px; }
 .song-row .repeat-val { min-width: 26px; text-align: center; font-family: 'IBM Plex Mono', monospace; font-size: 10px; font-weight: 600; }
 .song-row .mini-btn { width: 28px; height: 28px; }
+.mini-btn.edit { color: var(--accent); border-color: var(--accent-border); background: var(--accent-soft); }
+.stop-edit { height: 30px; padding: 0 9px; border-radius: 6px; border: 1px solid var(--accent-border); background: var(--accent-soft); color: var(--accent); font-family: 'Barlow', sans-serif; font-size: 10px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; }
+.stop-edit:hover { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
+.edit-context-bar { display: flex; align-items: center; gap: 8px; margin: 0 2px 8px; padding: 8px 9px; border: 1px solid var(--accent-border); background: var(--accent-soft); border-radius: 9px; }
+.edit-context-bar .ec-badge { width: 26px; height: 26px; border-radius: 6px; display: inline-flex; align-items: center; justify-content: center; background: var(--accent); color: var(--accent-ink); font-size: 14px; font-weight: 700; flex: none; }
+.edit-context-bar .ec-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; line-height: 1.15; }
+.edit-context-bar .ec-text b { font-size: 12px; font-weight: 700; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.edit-context-bar .ec-text small { font-family: 'IBM Plex Mono', monospace; font-size: 7.5px; font-weight: 500; letter-spacing: .03em; color: var(--muted); text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.edit-context-bar .ec-done { height: 30px; padding: 0 9px; border-radius: 6px; border: 1px solid var(--accent-border); background: var(--accent); color: var(--accent-ink); font-family: 'Barlow', sans-serif; font-size: 10px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; cursor: pointer; flex: none; }
 
 .play-pages { display: flex; gap: 3px; margin: 0 0 6px; }
 .page-btn { position: relative; flex: 1; min-width: 0; height: 42px; touch-action: manipulation; padding: 0 1px; border-radius: 6px; border: 1px solid var(--line); background: var(--well); color: var(--muted); font-family: 'IBM Plex Mono', monospace; font-size: 8.5px; font-weight: 600; letter-spacing: .02em; cursor: pointer; white-space: nowrap; }
@@ -1371,6 +1380,7 @@ const state = {
   hostOnline: false,
   hostLastSyncKey: '',
   hostUserDisabled: false,
+  editingTrackPart: null,
   mode: 'studio',
   currentPack: null,
   playSoundFilter: 'all',
@@ -1689,7 +1699,7 @@ function renderSequence() {
   const nowRow = showNow ? `<div class="now-row">
       <span class="now-dot"></span>
       <span class="now-label">${trackNow ? (state.playing ? 'Playing' : 'Track') : (state.playing ? 'Looping' : 'Loop')}</span>
-      <span class="now-pattern">B${state.playGroup + 1} · P${state.playPreset + 1}</span>
+      <span class="now-pattern">${escHtml(sectionName(state.playGroup, state.playPreset))}</span>
       ${sameEditPlay ? '<span class="now-note">editing this</span>' : '<button class="now-btn" data-action="edit-playing">Edit this →</button>'}
     </div>` : '';
   let h = `<section class="seq-wrap">
@@ -1702,6 +1712,7 @@ function renderSequence() {
         <span class="lg"><i class="sw-play"></i>Playhead</span>
       </div>
     </div>
+    ${editContextHtml()}
     ${nowRow}
     ${laneMonitorHtml()}
     <div class="ruler" aria-hidden="true"><span></span><span></span>`;
@@ -1860,6 +1871,7 @@ function renderRoute() {
       </div>
     </div>
     ${hosted ? '<div class="track-device-note">● ESP32 OWNS THIS TRACK · edits save to the device</div>' : ''}
+    ${editContextHtml()}
     <div class="seg route-modebar" role="group" aria-label="Track playback">
       <button class="${state.routeEnabled ? '' : 'active'}" data-action="route-mode-off" aria-pressed="${!state.routeEnabled}">Loop Section</button>
       <button class="${state.routeEnabled ? 'active' : ''}" data-action="route-mode-on" aria-pressed="${state.routeEnabled}" ${route.length ? '' : 'disabled'}>Play Song</button>
@@ -1904,6 +1916,7 @@ function renderRoute() {
           <span class="repeat-val">×${stop.repeat}</span>
           <button data-action="route-rep-inc" data-i="${i}" aria-label="One play more">+</button>
         </div>
+        <button class="stop-edit" data-action="edit-part" data-i="${i}" aria-label="Edit ${escHtml(sectionName(stop.g, stop.p))} from song part ${i + 1}" title="Edit this section">✎ Edit</button>
         ${rig && rig.synced ? '<span class="stop-rig" title="Pattern is on the rig">ON RIG</span>' : (rig && rig.stale ? '<span class="stop-rig stale" title="Pattern changed since it was sent to the rig">UPDATE RIG</span>' : '')}
         <span class="stop-progress">${prog}</span>
       </div>
@@ -1948,6 +1961,7 @@ function nextEmptyPatternInBank(g, fromP) {
 }
 
 function createPatternFromCurrent(addToTrack) {
+  state.editingTrackPart = null;
   const g = state.group;
   const src = state.preset;
   if (densityOf(g, src) === 0) return { ok: false, reason: 'empty-source' };
@@ -2563,6 +2577,33 @@ function updatePlayGridDom() {
     });
   });
 }
+function editContextHtml() {
+  const e = state.editingTrackPart;
+  if (!e) return '';
+  return `<div class="edit-context-bar" role="status">
+    <span class="ec-badge" aria-hidden="true">✎</span>
+    <span class="ec-text"><b>Editing ${escHtml(sectionName(e.g, e.p))}</b><small>Song part ${e.index + 1} of ${state.route.length} · looping this section</small></span>
+    <button class="ec-done" data-action="edit-part-done" aria-label="Finish editing and return to song">Back to Song</button>
+  </div>`;
+}
+function editTrackPart(i) {
+  const st = state.route[i];
+  if (!st) return false;
+  state.editingTrackPart = { index: i, g: st.g, p: st.p };
+  state.routeEnabled = false;
+  state.routeIndex = 0;
+  state.routePlayed = 0;
+  state.cycleIndex = 0;
+  state.group = st.g;
+  state.preset = st.p;
+  state.playGroup = st.g;
+  state.playPreset = st.p;
+  state.hostTrackPosOverride = null;
+  state.queuedAction = null;
+  state.followRoute = false;
+  return true;
+}
+
 function renderPlay() {
   const el = document.getElementById('playApp');
   if (!el) return;
@@ -2630,6 +2671,7 @@ function renderPlay() {
         <div class="play-meta"><span><b id="pBpmMeta">${state.bpm} BPM</b></span><span>${escHtml(meta.meta)}</span></div>
       </section>
       ${playTrackBarHtml()}
+      ${editContextHtml()}
       ${pagesHtml}
       <div class="play-grid-wrap">
         ${ruler}
@@ -2703,6 +2745,7 @@ function openPlaySongSheet() {
         <span class="repeat-val">×${r.repeat}</span>
         <button data-action="play-song-rep-inc" data-i="${i}" aria-label="One play more">+</button>
       </div>
+      <button class="mini-btn edit" data-action="play-song-edit" data-i="${i}" aria-label="Edit ${escHtml(sectionName(r.g, r.p))} from song part ${i + 1}" title="Edit this section">✎</button>
       <button class="mini-btn danger" data-action="play-song-remove" data-i="${i}" aria-label="Remove section ${i + 1}">✕</button>
     </div>`).join('');
   }
@@ -2876,6 +2919,7 @@ function loadPlayPack(id, opts = {}) {
   else state.hostTrackPosOverride = null;
   state.playPages = (pack.pages || []).map(pg => ({ ...pg }));
   state.currentPack = pack.id;
+  state.editingTrackPart = null;
   rememberPlayPack(pack);
   state.currentStyle = pack.baseStyleId || null;
   state.actions = Array.isArray(pack.actions) ? deepCopy(pack.actions) : starterActions(pack.voices);
@@ -4016,6 +4060,7 @@ function pinEditing() {
 function switchPlayPattern(g, p) {
   // Tapping a Pattern means "show me / loop this one": what you see is what
   // you hear. Track mode is resumed deliberately with Play Track.
+  state.editingTrackPart = null;
   state.routeEnabled = false;
   state.routeIndex = 0;
   state.routePlayed = 0;
@@ -5135,6 +5180,56 @@ function doAction(action, el) {
       toast('Section removed');
       break;
     }
+    case 'play-song-edit': {
+      const i = +el.dataset.i;
+      if (!editTrackPart(i)) break;
+      closeSheet();
+      state.playPages = buildPlayPagesFromCurrent();
+      renderPlay();
+      updatePlayPlayingPages();
+      toast(`Editing ${sectionName(state.group, state.preset)} · song part ${i + 1}/${state.route.length} — looping it`);
+      break;
+    }
+    case 'edit-part': {
+      const i = +el.dataset.i;
+      if (!editTrackPart(i)) break;
+      if (state.mode === 'play') {
+        state.playPages = buildPlayPagesFromCurrent();
+        renderPlay();
+        updatePlayPlayingPages();
+      } else {
+        state.tab = 'sequence';
+        renderTab();
+      }
+      toast(`Editing ${sectionName(state.group, state.preset)} · song part ${i + 1}/${state.route.length} — looping it`);
+      break;
+    }
+    case 'edit-part-done': {
+      const e = state.editingTrackPart;
+      if (!e) break;
+      state.editingTrackPart = null;
+      const hadRoute = state.route.length > 0;
+      if (hadRoute) {
+        state.routeIndex = Math.max(0, Math.min(state.route.length - 1, e.index));
+        state.routePlayed = 0;
+        state.cycleIndex = 0;
+        state.queuedAction = null;
+        state.routeEnabled = true;
+        state.followRoute = true;
+        routeSyncToCurrentStop();
+        queueHostTrackPosition(state.routeIndex, 0);
+        state.playPages = buildPlayPagesFromCurrent();
+      }
+      if (state.mode === 'play') {
+        renderPlay();
+        updatePlayPlayingPages();
+      } else {
+        state.tab = 'route';
+        renderTab();
+      }
+      toast(hadRoute ? `Back to song · part ${state.routeIndex + 1}/${state.route.length} · ${sectionName(state.group, state.preset)}` : 'Back to song');
+      break;
+    }
     case 'play-song-start': {
       if (!state.route.length) break;
       state.routeEnabled = true;
@@ -5232,6 +5327,7 @@ function doAction(action, el) {
       break;
     case 'route-mode-on':
       if (state.mode === 'play') { openPlaySongSheet(); break; }
+      state.editingTrackPart = null;
       if (!state.route.length) { toast('Add a Pattern to the Track first'); break; }
       if (state.followRoute) closeLaneSheetIfOpen();
       state.routeEnabled = true;
@@ -5246,6 +5342,7 @@ function doAction(action, el) {
       toast(`▶ Playing song from part 1${state.followRoute ? ' · Lanes follows' : ''}`);
       break;
     case 'route-mode-off':
+      state.editingTrackPart = null;
       state.routeEnabled = false;
       state.routePlayed = 0;
       state.routeIndex = 0;
@@ -5260,6 +5357,7 @@ function doAction(action, el) {
       break;
     case 'route-jump': {
       const i = +el.dataset.i;
+      state.editingTrackPart = null;
       state.routeIndex = i;
       state.routePlayed = 0;
       state.cycleIndex = 0;
@@ -7232,6 +7330,7 @@ function loadStyle(id, fromUser = true) {
   state.tab = 'sequence';
   state.currentStyle = st.id;
   state.currentPack = null;
+  state.editingTrackPart = null;
   clearRememberedPlayPack();
   state.actions = st.id === 'blank' ? Array(8).fill(null) : starterActions(st.voices);
   renderTab();
@@ -7387,6 +7486,7 @@ function decodeNotesBytes(input) {
   return true;
 }
 function resetDeviceUiExtras() {
+  state.editingTrackPart = null;
   state.notes = Array.from({ length: 8 }, () => Array.from({ length: 8 }, () =>
     Array.from({ length: 8 }, () => Array(8).fill(36))));
   state.laneLoops = Array.from({ length: 8 }, () => Array.from({ length: 8 }, () =>
