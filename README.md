@@ -79,6 +79,7 @@ Cavian LaneShift is also a **full native 24 HP VCV Rack module** under the **You
 The **Studio demo** is a static, offline build of the web UI with browser Web Audio:
 
 - [Open Studio demo](https://nikscave.github.io/mycavian/studio.html)
+- **New here?** Tap **Songs & starters → Blank Grid**, tap KICK on **1·2·3·4** and SNARE on **2·4**, then tap **Track → New Section B from this**, edit B, and press **Play song**. Changes auto-save.
 - [Landing page](https://nikscave.github.io/mycavian/)
 - [DIY Kit and Full Kit concepts](https://nikscave.github.io/mycavian/#kits)
 

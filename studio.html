@@ -401,6 +401,7 @@ button:focus-visible { outline: 2px dashed #fff; outline-offset: 2px; }
 .ruler { margin-bottom: 4px; }
 .ruler-num { text-align: center; font-family: 'IBM Plex Mono', monospace; font-size: 10px; font-weight: 500; color: var(--muted); font-variant-numeric: tabular-nums; padding-bottom: 2px; }
 .ruler-num.active { color: var(--accent); font-weight: 600; text-shadow: 0 0 10px var(--accent-border); }
+.ruler-num.offbeat { color: var(--dim); font-size: 9px; opacity: .75; }
 .lane { padding: 2px; margin-bottom: 2px; border-radius: 8px; border: 1px solid transparent; transition: background .15s, border-color .15s; }
 .lane.selected { background: transparent; border-color: transparent; box-shadow: inset 2px 0 0 var(--accent); }
 .lane.fillpass { border-color: var(--accent); }
@@ -801,6 +802,18 @@ button:focus-visible { outline: 2px dashed #fff; outline-offset: 2px; }
 .play-sounds-btn .ps-main { display: flex; align-items: center; gap: 9px; font-size: 12px; font-weight: 700; letter-spacing: .11em; text-transform: uppercase; }
 .play-sounds-btn .ps-main svg { width: 17px; height: 17px; }
 .play-sounds-btn .ps-sub { font-family: 'IBM Plex Mono', monospace; font-size: 8px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; opacity: .72; }
+.play-save-note { text-align: center; margin-top: 4px; font-family: 'IBM Plex Mono', monospace; font-size: 8px; font-weight: 500; letter-spacing: .08em; text-transform: uppercase; color: var(--dim); }
+.song-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px; }
+.song-actions .btn { height: 40px; font-size: 11px; letter-spacing: .05em; padding: 0 10px; }
+.song-list { display: flex; flex-direction: column; gap: 6px; }
+.song-row { display: flex; align-items: center; gap: 7px; padding: 7px 8px; border: 1px solid var(--line-soft); border-radius: 9px; background: var(--surface); }
+.song-row.current { border-color: var(--accent-border); background: var(--accent-soft); }
+.song-idx { width: 22px; height: 22px; border-radius: 6px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--line); font-family: 'IBM Plex Mono', monospace; font-size: 9px; font-weight: 600; color: var(--muted); flex: none; }
+.song-row.current .song-idx { background: var(--accent); border-color: transparent; color: var(--accent-ink); }
+.song-name { flex: 1; min-width: 0; font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.song-row .repeat-ctrl button { width: 28px; height: 28px; }
+.song-row .repeat-val { min-width: 26px; text-align: center; font-family: 'IBM Plex Mono', monospace; font-size: 10px; font-weight: 600; }
+.song-row .mini-btn { width: 28px; height: 28px; }
 
 .play-pages { display: flex; gap: 3px; margin: 0 0 6px; }
 .page-btn { position: relative; flex: 1; min-width: 0; height: 42px; touch-action: manipulation; padding: 0 1px; border-radius: 6px; border: 1px solid var(--line); background: var(--well); color: var(--muted); font-family: 'IBM Plex Mono', monospace; font-size: 8.5px; font-weight: 600; letter-spacing: .02em; cursor: pointer; white-space: nowrap; }
@@ -1005,7 +1018,7 @@ button:focus-visible { outline: 2px dashed #fff; outline-offset: 2px; }
       </span>
       <span class="ctx-right"><span id="ctxRightLabel">Patterns</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span>
     </button>
-    <button class="mode-chip" data-action="enter-play" aria-label="Switch to Play mode"><span class="mode-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.6"/><rect x="14" y="3" width="7" height="7" rx="1.6"/><rect x="3" y="14" width="7" height="7" rx="1.6"/><rect x="14" y="14" width="7" height="7" rx="1.6"/></svg></span><span>Play mode</span></button>
+    <button class="mode-chip" data-action="enter-play" aria-label="Switch to simple view"><span class="mode-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.6"/><rect x="14" y="3" width="7" height="7" rx="1.6"/><rect x="3" y="14" width="7" height="7" rx="1.6"/><rect x="14" y="14" width="7" height="7" rx="1.6"/></svg></span><span>Simple</span></button>
   </div>
 
   <section class="outputs-deck" id="outputsDeck" aria-label="Outputs"></section>
@@ -1692,7 +1705,7 @@ function renderSequence() {
     ${nowRow}
     ${laneMonitorHtml()}
     <div class="ruler" aria-hidden="true"><span></span><span></span>`;
-  for (let s = 0; s < 8; s++) h += `<span class="ruler-num ${state.playing && s === state.currentStep ? 'active' : ''}" data-ruler="${s}">${s + 1}</span>`;
+  for (let s = 0; s < 8; s++) h += `<span class="ruler-num ${s % 2 === 1 ? 'offbeat' : ''} ${state.playing && s === state.currentStep ? 'active' : ''}" data-ruler="${s}">${stepRulerLabel(s)}</span>`;
   h += `</div>`;
   for (let c = 0; c < 8; c++) {
     const sel = c === state.channel;
@@ -1799,10 +1812,10 @@ function renderBanks() {
     <div class="bank-actions">
       ${(() => {
         const t = densityOf(state.group, state.preset) > 0 ? nextEmptyPatternInBank(state.group, state.preset) : -1;
-        const label = t >= 0 ? `Start P${t + 1} from this Pattern` : (densityOf(state.group, state.preset) > 0 ? 'Bank full — clear a Pattern' : 'Tap pads to build a Pattern first');
+        const label = t >= 0 ? `Start ${sectionName(state.group, t)} from this` : (densityOf(state.group, state.preset) > 0 ? 'Bank full — clear a slot first' : 'Tap pads to build a section first');
         return `<button class="btn primary wide" data-action="pattern-new-from-current" ${t < 0 ? 'disabled' : ''}><svg class="btn-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>${label}</button>`;
       })()}
-      <button class="btn ghost wide" data-action="route-add-current"><svg class="btn-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add current Pattern to Track</button>
+      <button class="btn ghost wide" data-action="route-add-current"><svg class="btn-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add this section to Song</button>
       <button class="btn ghost" data-action="open-snapshots" data-mode="save">Save snapshot</button>
       <button class="btn ghost" data-action="open-snapshots" data-mode="load">Load snapshot</button>
     </div>
@@ -1843,13 +1856,13 @@ function renderRoute() {
     <div class="route-head">
       <div>
         <div class="view-title">Track</div>
-        <div class="bank-sub">${state.routeEnabled ? (hosted ? 'Played in order by the ESP32 — keeps running if you close the browser' : 'Playing these parts in order') : 'Loop Pattern — the current Pattern repeats on its own'}</div>
+        <div class="bank-sub">${state.routeEnabled ? (hosted ? 'Played in order by the ESP32 — keeps running if you close the browser' : 'Playing these sections in order') : 'Loop Section — the current section repeats on its own'}</div>
       </div>
     </div>
     ${hosted ? '<div class="track-device-note">● ESP32 OWNS THIS TRACK · edits save to the device</div>' : ''}
     <div class="seg route-modebar" role="group" aria-label="Track playback">
-      <button class="${state.routeEnabled ? '' : 'active'}" data-action="route-mode-off" aria-pressed="${!state.routeEnabled}">Loop Pattern</button>
-      <button class="${state.routeEnabled ? 'active' : ''}" data-action="route-mode-on" aria-pressed="${state.routeEnabled}" ${route.length ? '' : 'disabled'}>Play Track</button>
+      <button class="${state.routeEnabled ? '' : 'active'}" data-action="route-mode-off" aria-pressed="${!state.routeEnabled}">Loop Section</button>
+      <button class="${state.routeEnabled ? 'active' : ''}" data-action="route-mode-on" aria-pressed="${state.routeEnabled}" ${route.length ? '' : 'disabled'}>Play Song</button>
     </div>
     ${route.length ? `<div class="hint" style="margin:8px 0 0">${route.length} part${route.length === 1 ? '' : 's'} · ${totalPasses} pattern pass${totalPasses === 1 ? '' : 'es'}</div>` : ''}
     <div class="route-loop-row" style="margin-top:10px;margin-bottom:10px">
@@ -1899,11 +1912,11 @@ function renderRoute() {
   });
   const newPatTarget = densityOf(state.group, state.preset) > 0 ? nextEmptyPatternInBank(state.group, state.preset) : -1;
   const newPatLabel = newPatTarget >= 0
-    ? `New P${newPatTarget + 1} from this Pattern`
-    : (densityOf(state.group, state.preset) > 0 ? 'Bank full — clear a Pattern to add a variation' : 'Current Pattern is empty — tap pads first');
+    ? `New ${sectionName(state.group, newPatTarget)} from this`
+    : (densityOf(state.group, state.preset) > 0 ? 'Bank full — clear a slot to add a variation' : 'Current section is empty — tap pads first');
   h += `<div class="route-foot">
-      <button class="btn primary" data-action="route-add-current">+ Add current Pattern</button>
-      <button class="btn ghost" data-action="route-add-open">Pick Patterns…</button>
+      <button class="btn primary" data-action="route-add-current">+ Add this section</button>
+      <button class="btn ghost" data-action="route-add-open">Pick sections…</button>
       <button class="btn ghost wide" data-action="route-add-new-from-current" title="Create a new editable Pattern from the current one and add it to Track" ${newPatTarget < 0 ? 'disabled' : ''}>${newPatLabel}</button>
     </div>
     <div class="route-loop-row">
@@ -1917,6 +1930,13 @@ function renderRoute() {
 
   </section>`;
   return h;
+}
+
+function findRoutePartIndex(g, p) {
+  for (let i = 0; i < state.route.length; i++) {
+    if (state.route[i].g === g && state.route[i].p === p) return i;
+  }
+  return -1;
 }
 
 function nextEmptyPatternInBank(g, fromP) {
@@ -2271,16 +2291,18 @@ function syncActionDraftName() {
 }
 
 function updateContext() {
-  document.getElementById('ctxMain').textContent = `B${state.group + 1} · P${state.preset + 1}`;
-  let sub = 'Loop Pattern';
+  document.getElementById('ctxMain').textContent = sectionName(state.group, state.preset);
+  let sub = state.playing ? 'Looping this section' : 'Loop Pattern';
   const inPatterns = state.tab === 'banks';
   const ctxRightLabel = document.getElementById('ctxRightLabel');
   if (ctxRightLabel) ctxRightLabel.textContent = inPatterns ? 'Lanes' : 'Patterns';
   const pill = document.querySelector('.context-pill');
   if (pill) pill.setAttribute('aria-label', inPatterns ? 'Back to Lanes' : 'Open Patterns');
   if (state.routeEnabled && state.route.length) {
-    if (state.group === state.playGroup && state.preset === state.playPreset) sub = `Track ${state.routeIndex + 1}/${state.route.length}`;
-    else sub = `▶ Playing B${state.playGroup + 1}·P${state.playPreset + 1}`;
+    const pos = `Track ${state.routeIndex + 1}/${state.route.length}`;
+    if (!state.playing) sub = pos;
+    else if (state.group === state.playGroup && state.preset === state.playPreset) sub = `Playing ${pos}`;
+    else sub = `▶ Playing ${sectionName(state.playGroup, state.playPreset)}`;
   }
   document.getElementById('ctxSub').textContent = sub;
 }
@@ -2354,6 +2376,11 @@ function updateModeDom() {
   play.classList.toggle('hidden', !isPlay);
   document.body.classList.toggle('play-mode', isPlay);
 }
+function sectionName(g, p) {
+  const letter = 'ABCDEFGH'[p] || `P${p + 1}`;
+  return g === 0 ? `Section ${letter}` : `Bank ${g + 1} · Section ${letter}`;
+}
+function stepRulerLabel(s) { return s % 2 === 0 ? String(s / 2 + 1) : '&'; }
 function playPageLabel(g, p) {
   const found = (state.playPages || []).find(pg => pg.g === g && pg.p === p);
   if (found) return found.label;
@@ -2402,9 +2429,10 @@ function updatePlayHint() {
   const el = document.querySelector('#playApp .play-how');
   if (!el) return;
   const pinned = playIsPinned();
+  const empty = densityOf(state.group, state.preset) === 0;
   el.textContent = pinned
-    ? `▶ Playing ${playPageLabel(state.playGroup, state.playPreset)} · editing ${playPageLabel(state.group, state.preset)}`
-    : 'Tap pads · lane name = sound';
+    ? `▶ Playing ${sectionName(state.playGroup, state.playPreset)} · editing ${sectionName(state.group, state.preset)}`
+    : (empty ? 'Empty: tap KICK on 1·2·3·4 · SNARE on 2·4' : 'Tap a pad: on / off · lane name = sound');
   const lg = el.closest('.play-legend');
   if (lg) lg.classList.toggle('pinned', pinned);
 }
@@ -2435,16 +2463,16 @@ function playTrackInfo() {
   const part = trackOn ? state.route[idx] : null;
   const pass = part ? Math.min((state.routePlayed || 0) + 1, Math.max(1, part.repeat || 1)) : 0;
   const status = trackOn
-    ? `<b>${state.playing ? '▶' : '❚❚'} Part ${idx + 1}/${len}</b> · B${part.g + 1}·P${part.p + 1} ×${pass}/${Math.max(1, part.repeat || 1)}${isHostedAudio() ? ' · ESP32' : ''}`
-    : `<b>Loop</b> · B${state.playGroup + 1}·P${state.playPreset + 1} repeats forever${isHostedAudio() ? ' · ESP32' : ''}`;
+    ? `<b>${state.playing ? '▶' : '❚❚'} Part ${idx + 1}/${len}</b> · ${sectionName(part.g, part.p)} ×${pass}/${Math.max(1, part.repeat || 1)}${isHostedAudio() ? ' · ESP32' : ''}`
+    : `<b>Loop</b> · ${sectionName(state.playGroup, state.playPreset)} repeats${isHostedAudio() ? ' · ESP32' : ''}`;
   return { len, trackOn, idx, part, pass, status };
 }
 function playTrackBarHtml() {
   const info = playTrackInfo();
   return `<div class="play-track-bar">
     <div class="seg" role="group" aria-label="Playback mode">
-      <button class="${info.trackOn ? '' : 'active'}" data-action="route-mode-off" aria-pressed="${!info.trackOn}">Loop Pattern</button>
-      <button class="${info.trackOn ? 'active' : ''}" data-action="route-mode-on" aria-pressed="${info.trackOn}" ${info.len ? '' : 'disabled'}>Track</button>
+      <button class="${info.trackOn ? '' : 'active'}" data-action="route-mode-off" aria-pressed="${!info.trackOn}">Loop</button>
+      <button class="${info.trackOn ? 'active' : ''}" data-action="route-mode-on" aria-pressed="${info.trackOn}">Track</button>
     </div>
     <button class="play-follow-btn ${state.followRoute ? 'active' : ''}" data-action="toggle-follow-route" aria-pressed="${state.followRoute}" aria-label="${state.followRoute ? 'Following the playing pattern — tap to pin the view' : 'Follow the playing pattern'}" title="${state.followRoute ? 'Following playing pattern' : 'Follow playing pattern'}">${uiIcon('follow')}</button>
     <span class="play-track-status">${info.status}</span>
@@ -2540,6 +2568,7 @@ function renderPlay() {
   if (!el) return;
   updateModeDom();
   const meta = playMeta();
+  if (densityOf(state.group, state.preset) > 0 && /empty/i.test(meta.meta || '')) meta.meta = 'your beat';
   const brand = currentBrand();
   const pages = state.playPages || [];
   const curPack = playPackById(state.currentPack);
@@ -2582,7 +2611,7 @@ function renderPlay() {
     }).join('') + `</div>`;
   }
   let ruler = `<div class="play-ruler" aria-hidden="true"><span></span><span></span>`;
-  for (let s = 0; s < 8; s++) ruler += `<span class="ruler-num ${state.playing && s === state.currentStep ? 'active' : ''}" data-ruler="${s}">${s + 1}</span>`;
+  for (let s = 0; s < 8; s++) ruler += `<span class="ruler-num ${s % 2 === 1 ? 'offbeat' : ''} ${state.playing && s === state.currentStep ? 'active' : ''}" data-ruler="${s}">${stepRulerLabel(s)}</span>`;
   ruler += `</div>`;
   const playIcon = state.playing
     ? '<svg viewBox="0 0 10 10"><rect x="1" y="1" width="8" height="8" rx="1.5"/></svg>'
@@ -2612,10 +2641,11 @@ function renderPlay() {
       </div>
     </main>
     <footer class="play-footer">
-      <button class="play-sounds-btn" data-action="open-play-sounds" aria-label="Open Sounds library">
-        <span class="ps-main"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Sounds</span>
-        <span class="ps-sub">${PLAY_PACKS.length} songs</span>
+      <button class="play-sounds-btn" data-action="open-play-sounds" aria-label="Open songs and starters library">
+        <span class="ps-main"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>Songs &amp; starters</span>
+        <span class="ps-sub">${PLAY_PACKS.length} ready-made</span>
       </button>
+      <div class="play-save-note">${state.hostOfflineLocal ? 'Auto-saved in this browser' : 'Auto-saved on the ESP32'}</div>
     </footer>`;
   el.__pagesKey = null;
   const bar = el.querySelector('.play-track-bar');
@@ -2630,7 +2660,7 @@ function openPlaySoundsSheet() {
   let filt = state.playSoundFilter || 'all';
   if (!PLAY_SOUND_FILTERS.some(f => f.id === filt)) filt = 'all';
   const filtersHtml = PLAY_SOUND_FILTERS.map(f => `<button class="sound-filter ${filt === f.id ? 'active' : ''}" data-action="play-filter" data-filter="${f.id}" aria-pressed="${filt === f.id}">${uiIcon(f.id)}<span>${escHtml(f.label)}</span></button>`).join('');
-  let h = `<h3 class="sheet-title">Sounds</h3>
+  let h = `<h3 class="sheet-title">Songs &amp; starters</h3>
     <p class="sheet-sub">Pick a song — it loads and plays right away. Blank starts silent.</p>
     <div class="sound-filters" role="group" aria-label="Filter sounds">${filtersHtml}</div>`;
   PLAY_SOUND_GROUPS.forEach(grp => {
@@ -2652,6 +2682,47 @@ function openPlaySoundsSheet() {
     h += `</div></div>`;
   });
   openSheet(h);
+}
+
+function openPlaySongSheet() {
+  const route = state.route || [];
+  const full = route.length >= 64;
+  const newP = densityOf(state.group, state.preset) > 0 ? nextEmptyPatternInBank(state.group, state.preset) : -1;
+  const newLabel = newP >= 0
+    ? `New ${sectionName(state.group, newP)} from this`
+    : (densityOf(state.group, state.preset) > 0 ? 'Bank full' : 'Tap pads first');
+  let rows = '';
+  if (!route.length) {
+    rows = `<p class="hint" style="margin:6px 0 0">No sections in the song yet. Add this section, then make a variation for the next one.</p>`;
+  } else {
+    rows = route.map((r, i) => `<div class="song-row ${state.routeEnabled && i === state.routeIndex ? 'current' : ''}">
+      <span class="song-idx">${i + 1}</span>
+      <span class="song-name">${escHtml(sectionName(r.g, r.p))}</span>
+      <div class="repeat-ctrl" aria-label="Times ${escHtml(sectionName(r.g, r.p))} plays">
+        <button data-action="play-song-rep-dec" data-i="${i}" aria-label="One play fewer">−</button>
+        <span class="repeat-val">×${r.repeat}</span>
+        <button data-action="play-song-rep-inc" data-i="${i}" aria-label="One play more">+</button>
+      </div>
+      <button class="mini-btn danger" data-action="play-song-remove" data-i="${i}" aria-label="Remove section ${i + 1}">✕</button>
+    </div>`).join('');
+  }
+  openSheet(`<h3 class="sheet-title">Song</h3>
+    <p class="sheet-sub">A song plays these sections in order. Changes save automatically.</p>
+    <div class="sheet-block">
+      <div class="view-title">Editing · ${escHtml(sectionName(state.group, state.preset))}</div>
+      <div class="song-actions">
+        <button class="btn ghost" data-action="play-song-add-current" ${full ? 'disabled' : ''}>+ Add this section</button>
+        <button class="btn primary" data-action="play-song-new-section" ${newP < 0 ? 'disabled' : ''}>${newLabel}</button>
+      </div>
+    </div>
+    <div class="sheet-block">
+      <div class="view-title">Song order · ${route.length} part${route.length === 1 ? '' : 's'}</div>
+      <div class="song-list">${rows}</div>
+    </div>
+    <div class="song-actions" style="margin-top:12px">
+      <button class="btn ghost" data-action="close-sheet">Done</button>
+      <button class="btn primary" data-action="play-song-start" ${!route.length ? 'disabled' : ''}>${state.playing && state.routeEnabled ? 'Playing song' : '▶ Play song'}</button>
+    </div>`);
 }
 
 function openPlayLaneSheet(ch) {
@@ -2916,6 +2987,7 @@ function updateTransportUI() {
     const lbl = btn.querySelector('.tr-label');
     if (lbl) lbl.textContent = state.playing ? 'Stop' : 'Play';
   });
+  if (state.mode === 'studio') updateContext();
 }
 
 /* ---------- mock audio engine (Web Audio, synthesised — no samples) ---------- */
@@ -4277,6 +4349,10 @@ function openInfoSheet() {
   openSheet(`
     <h3 class="sheet-title">How to read the lanes</h3>
     <p class="sheet-sub">${BLANK_START ? 'Blank canvas — nothing is pre-built. Tap steps or CH# to start making a pattern.' : 'Studio experiment — styles, assignable drum & synth voices, pitch lines and VCA-style gates (mock data, browser audio).'}</p>
+    <div class="sheet-block" style="border:1px solid var(--accent-border);background:var(--accent-soft);border-radius:10px;padding:10px 12px">
+      <div class="view-title" style="font-family:'IBM Plex Mono',monospace;font-size:9.5px;font-weight:600;letter-spacing:.12em;color:var(--accent);text-transform:uppercase">Make a song in 4 steps</div>
+      <p class="hint" style="margin:5px 0 0;line-height:1.65">1. In <b>Simple</b> view, tap KICK on 1·2·3·4 and SNARE on 2·4.<br>2. Tap <b>Track → New Section B from this</b>.<br>3. Edit B, then tap <b>Track → Play song</b>.<br>4. Changes save automatically.</p>
+    </div>
     <div class="info-row"><span class="info-swatch trigger"></span><div><b>Trigger</b><p>A short pulse fires on this step (value 1). Tap once from Off to set.</p></div></div>
     <div class="info-row"><span class="info-swatch gate"></span><div><b>Gate</b><p>The output stays open across the step (value 9). Tap twice from Off to set.</p></div></div>
     <div class="info-row"><span class="info-swatch off"></span><div><b>Off</b><p>No trigger on this step. Tap a Trigger or Gate to return here.</p></div></div>
@@ -5001,6 +5077,81 @@ function doAction(action, el) {
     case 'play-load-pack':
       loadPlayPack(el.dataset.pack, { fromUser: true, autoplay: true });
       break;
+    case 'play-song-add-current': {
+      const added = addRoutePart(state.group, state.preset);
+      if (added === 'full') { toast('Song is full — max 64 parts'); break; }
+      state.playPages = buildPlayPagesFromCurrent();
+      renderPlay();
+      openPlaySongSheet();
+      toast(`${sectionName(state.group, state.preset)} added ×1${added === 'first' ? ' · press Play song' : ''}`);
+      break;
+    }
+    case 'play-song-new-section': {
+      // Starting from an empty song: put this section first, then create the
+      // variation as section B so the song immediately reads A → B.
+      if (!state.route.length) addRoutePart(state.group, state.preset);
+      const res = createPatternFromCurrent(true);
+      if (!res.ok) {
+        toast(res.reason === 'empty-source' ? 'Tap some pads first'
+          : res.reason === 'bank-full' ? 'This Bank is full — clear a Pattern slot first'
+          : 'Song is full — max 64 parts');
+        break;
+      }
+      closeSheet();
+      state.tab = 'sequence';
+      state.playPages = buildPlayPagesFromCurrent();
+      renderPlay();
+      updatePlayPlayingPages();
+      toast(`New ${sectionName(res.g, res.target)} from ${sectionName(res.g, res.src)} — edit it now`);
+      break;
+    }
+    case 'play-song-rep-dec':
+    case 'play-song-rep-inc': {
+      const i = +el.dataset.i;
+      const st = state.route[i];
+      if (!st) break;
+      st.repeat = Math.max(1, Math.min(999, st.repeat + (action === 'play-song-rep-inc' ? 1 : -1)));
+      renderPlay();
+      openPlaySongSheet();
+      break;
+    }
+    case 'play-song-remove': {
+      const i = +el.dataset.i;
+      if (!state.route[i]) break;
+      state.route.splice(i, 1);
+      if (!state.route.length) {
+        state.routeEnabled = false; state.routeIndex = 0; state.routePlayed = 0;
+        state.playGroup = state.group; state.playPreset = state.preset; state.cycleIndex = 0;
+      } else {
+        if (i < state.routeIndex) state.routeIndex--;
+        if (state.routeIndex >= state.route.length) state.routeIndex = state.route.length - 1;
+        if (i === state.routeIndex || i < state.routeIndex) state.routePlayed = 0;
+        routeSyncToCurrentStop();
+        queueHostTrackPosition(state.routeIndex, state.routePlayed);
+      }
+      state.playPages = buildPlayPagesFromCurrent();
+      renderPlay();
+      openPlaySongSheet();
+      toast('Section removed');
+      break;
+    }
+    case 'play-song-start': {
+      if (!state.route.length) break;
+      state.routeEnabled = true;
+      state.routeIndex = 0;
+      state.routePlayed = 0;
+      state.cycleIndex = 0;
+      state.queuedAction = null;
+      routeSyncToCurrentStop();
+      queueHostTrackPosition(0, 0);
+      if (!state.playing) togglePlayback();
+      closeSheet();
+      state.playPages = buildPlayPagesFromCurrent();
+      renderPlay();
+      updatePlayPlayingPages();
+      toast('▶ Playing song');
+      break;
+    }
     case 'play-open-lane': {
       const ch = +el.dataset.ch;
       state.channel = ch;
@@ -5023,11 +5174,30 @@ function doAction(action, el) {
     }
     case 'play-select-page': {
       const g = +el.dataset.g, pg = +el.dataset.p;
+      if (state.routeEnabled && state.route.length) {
+        const partIdx = findRoutePartIndex(g, pg);
+        if (partIdx >= 0) {
+          state.routeIndex = partIdx;
+          state.routePlayed = 0;
+          state.cycleIndex = 0;
+          state.queuedAction = null;
+          const st = state.route[partIdx];
+          state.playGroup = st.g; state.playPreset = st.p;
+          state.group = g; state.preset = pg;
+          queueHostTrackJump(partIdx, 0);
+          renderPlay();
+          updatePlayPlayingPages();
+          toast(`Part ${partIdx + 1}/${state.route.length} · ${sectionName(g, pg)} — editing it`);
+          const btn = document.querySelector(`#playApp .page-btn[data-g="${g}"][data-p="${pg}"]`);
+          if (btn) { try { btn.focus({ preventScroll: true }); } catch (e) {} }
+          break;
+        }
+      }
       const wasTrack = state.routeEnabled;
       switchPlayPattern(g, pg);
       renderPlay();
       updatePlayPlayingPages();
-      if (wasTrack) toast(`Looping ${playPageLabel(g, pg)} — Track off`);
+      if (wasTrack) toast(`Looping ${sectionName(g, pg)} — Track off`);
       const btn = document.querySelector(`#playApp .page-btn[data-g="${g}"][data-p="${pg}"]`);
       if (btn) { try { btn.focus({ preventScroll: true }); } catch (e) {} }
       break;
@@ -5061,6 +5231,7 @@ function doAction(action, el) {
       toast('Mock sounds off');
       break;
     case 'route-mode-on':
+      if (state.mode === 'play') { openPlaySongSheet(); break; }
       if (!state.route.length) { toast('Add a Pattern to the Track first'); break; }
       if (state.followRoute) closeLaneSheetIfOpen();
       state.routeEnabled = true;
@@ -5072,7 +5243,7 @@ function doAction(action, el) {
       if (state.mode === 'play') state.playPages = buildPlayPagesFromCurrent();
       queueHostTrackPosition(0, 0);
       renderTab();
-      toast(`▶ Playing Track from part 1${state.followRoute ? ' · Lanes follows' : ''}`);
+      toast(`▶ Playing song from part 1${state.followRoute ? ' · Lanes follows' : ''}`);
       break;
     case 'route-mode-off':
       state.routeEnabled = false;
@@ -5085,7 +5256,7 @@ function doAction(action, el) {
       state.hostTrackPosOverride = null;
       if (state.mode === 'play') state.playPages = buildPlayPagesFromCurrent();
       renderTab();
-      toast('Looping current Pattern');
+      toast(`Looping ${sectionName(state.group, state.preset)}`);
       break;
     case 'route-jump': {
       const i = +el.dataset.i;
@@ -5184,7 +5355,7 @@ function doAction(action, el) {
       if (added === 'full') { toast('Track is full — max 64 parts'); break; }
       state.tab = 'route';
       renderTab();
-      toast(`Track: Bank ${state.group + 1} · Pattern ${state.preset + 1} ×1${added === 'first' ? ' — Play Track on' : ' added'}`);
+      toast(`${sectionName(state.group, state.preset)} ×1${added === 'first' ? ' added to song' : ' added'}`);
       break;
     }
     case 'route-add-pick': {
@@ -5209,8 +5380,8 @@ function doAction(action, el) {
       state.tab = 'sequence';
       renderTab();
       toast(addToTrack
-        ? `P${res.target + 1} started from P${res.src + 1} · Track part ${state.route.length} — editing P${res.target + 1}`
-        : `P${res.target + 1} started from P${res.src + 1} — looping P${res.target + 1}`);
+        ? `New ${sectionName(res.g, res.target)} from ${sectionName(res.g, res.src)} · song part ${state.route.length} — editing it`
+        : `New ${sectionName(res.g, res.target)} from ${sectionName(res.g, res.src)} — looping it`);
       break;
     }
     case 'route-clear':
@@ -5379,7 +5550,8 @@ function doAction(action, el) {
     case 'toggle-step': {
       const ch = +el.dataset.ch, s = +el.dataset.step;
       const arr = state.cave[state.group][state.preset][ch];
-      arr[s] = arr[s] === 0 ? 1 : (arr[s] === 1 ? 9 : 0);
+      if (state.mode === 'play') arr[s] = arr[s] === 0 ? 1 : 0;
+      else arr[s] = arr[s] === 0 ? 1 : (arr[s] === 1 ? 9 : 0);
       state.channel = ch;
       renderTab();
       if (state.mode === 'play') {
@@ -5414,10 +5586,27 @@ function doAction(action, el) {
       } else {
         const wasTrack = state.routeEnabled;
         closeLaneSheetIfOpen();
+        if (state.routeEnabled && state.route.length) {
+          const partIdx = findRoutePartIndex(g, p);
+          if (partIdx >= 0) {
+            state.routeIndex = partIdx;
+            state.routePlayed = 0;
+            state.cycleIndex = 0;
+            state.queuedAction = null;
+            const st = state.route[partIdx];
+            state.playGroup = st.g; state.playPreset = st.p;
+            state.group = g; state.preset = p;
+            queueHostTrackJump(partIdx, 0);
+            state.tab = 'sequence';
+            renderTab();
+            toast(`Part ${partIdx + 1}/${state.route.length} · ${sectionName(g, p)} — editing it`);
+            break;
+          }
+        }
         switchPlayPattern(g, p);
         state.tab = 'sequence';
         renderTab();
-        toast(wasTrack ? `Looping B${g + 1} · P${p + 1} — Track off` : `Looping B${g + 1} · P${p + 1}`);
+        toast(wasTrack ? `Looping ${sectionName(g, p)} — Track off` : `Looping ${sectionName(g, p)}`);
       }
       break;
     }
@@ -5783,6 +5972,10 @@ function paintStepCellDom(cell, ch, s) {
   cell.innerHTML = showNote ? `<span class="note-tag">${noteTxt}</span>` : '';
   const word = v === 1 ? 'trig' : (v === 9 ? 'gate' : 'off');
   cell.setAttribute('aria-label', `Channel ${ch + 1}, step ${s + 1}: ${word}${showNote ? ' ' + noteTxt : ''}`);
+  if (state.mode === 'play') {
+    const metaEl = document.querySelector('#playApp .play-meta span:last-child');
+    if (metaEl && /empty/i.test(metaEl.textContent) && densityOf(state.group, state.preset) > 0) metaEl.textContent = 'your beat';
+  }
 }
 function toggleGridDragCell(cell) {
   const ch = +cell.dataset.ch;
@@ -5790,7 +5983,8 @@ function toggleGridDragCell(cell) {
   if (!Number.isInteger(ch) || !Number.isInteger(s) || ch < 0 || ch > 7 || s < 0 || s > 7) return;
   if (pinEditing()) toast(editingPinToast());
   const arr = state.cave[state.group][state.preset][ch];
-  arr[s] = arr[s] === 0 ? 1 : (arr[s] === 1 ? 9 : 0);
+  if (state.mode === 'play') arr[s] = arr[s] === 0 ? 1 : 0;
+  else arr[s] = arr[s] === 0 ? 1 : (arr[s] === 1 ? 9 : 0);
   state.channel = ch;
   paintStepCellDom(cell, ch, s);
   if (window.CavianStudio && window.CavianStudio.scheduleSync) window.CavianStudio.scheduleSync(140);
@@ -6145,11 +6339,11 @@ function patternPartRole(g, p) {
   return `Bar ${bar}${p % 2 === 0 ? 'a' : 'b'}`;
 }
 function playAlias(g, p) { const r = patternPartRole(g, p); return r ? ` · ${r}` : ''; }
-function routePartMain(g, p) { return patternPartRole(g, p) || `Bank ${g + 1} · Pattern ${p + 1}`; }
+function routePartMain(g, p) { return patternPartRole(g, p) || sectionName(g, p); }
 function routePartSub(g, p) { const r = patternPartRole(g, p); return r ? `B${g + 1}·P${p + 1}` : ''; }
 function routePartFull(g, p) {
   const r = patternPartRole(g, p);
-  return r ? `${r} (Bank ${g + 1} · Pattern ${p + 1})` : `Bank ${g + 1} · Pattern ${p + 1}`;
+  return r ? `${r} (Bank ${g + 1} · Pattern ${p + 1})` : sectionName(g, p);
 }
 
 /* ---------- curated Play packs (same 8-lane / 8-step data model) ---------- */
@@ -8035,6 +8229,7 @@ bootStudio().catch(function (e) {
     } else if (trackProgressChanged && state.tab === 'route') {
       updateTrackTabProgress();
     }
+    if (state.mode === 'studio') updateContext();
   }
 
   function hostStatus(status) {
