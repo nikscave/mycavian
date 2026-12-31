@@ -1,0 +1,17 @@
+{
+  "$schema": "https://esphome.github.io/esp-web-tools/manifest.schema.json",
+  "name": "Cavian LaneShift",
+  "version": "2.0.0-alpha.1",
+  "new_install_prompt_erase": false,
+  "builds": [
+    {
+      "chipFamily": "ESP32",
+      "parts": [
+        {
+          "path": "cavian-laneshift-2.0.0-alpha.1-app.bin",
+          "offset": 65536
+        }
+      ]
+    }
+  ]
+}

@@ -74,6 +74,17 @@ Cavian LaneShift is also a **full native 24 HP VCV Rack module** under the **You
 - **Status:** v2.2.1 preview builds for Linux, macOS (Intel + Apple Silicon) and Windows are available on [GitHub Releases](https://github.com/nikscave/Cavian-LaneShift/releases/tag/v2.2.1).
 - **Follow the build:** [@yourmodulesmayvary on Instagram](https://instagram.com/yourmodulesmayvary)
 
+## Firmware updates & WAV portal
+
+End users can install or update the ESP32 from a normal desktop browser — no toolchain needed:
+
+- **Installer & device portal:** <https://nikscave.github.io/mycavian/install.html>
+- **Update firmware (recommended):** writes only the app image at `0x10000`; keeps Wi-Fi settings, patterns, Track, UI state and uploaded WAV samples.
+- **Fresh install:** writes bootloader, partition table, app and a default LittleFS image (erases existing data) for a new board or factory reset.
+- **WAV upload portal:** after the module is on Wi-Fi (or in setup hotspot mode), open `http://mycavian.local/samples.html` (fallback `http://192.168.4.1/samples.html`) to drag & drop WAV files straight to the ESP32. It is embedded in the app firmware, so an app-only update adds it without touching user data. On a PC you can browse a mounted network share from the file picker.
+
+The firmware manifests and compiled binaries live under [`firmware/`](firmware/) in this public repo. The **Cavian2 source stays private**; a private release script (`firmware/cavian_host/scripts/export_public_firmware.py`) exports only the compiled app/LittleFS/bootloader/partition images, ESP Web Tools manifests and checksums into `firmware/`. Build public releases **without `--persist`** so no local Wi-Fi or patterns are included.
+
 ## Try it
 
 The **Studio demo** is a static, offline build of the web UI with browser Web Audio:
@@ -103,6 +114,9 @@ To carry a beat between them:
 ## Repo contents
 
 - `index.html` — product advert / landing page: hero, features, rev5 hardware, VCV Rack preview, kit concept cards.
+- `install.html` — browser firmware installer (ESP Web Tools / Web Serial) + WAV portal links.
+- `firmware/` — public release assets: app/LittleFS/bootloader/partition images, ESP Web Tools manifests and `version.json`.
+- `vendor/esp-web-tools/` — vendored ESP Web Tools browser flasher module.
 - `studio.html` — standalone public Studio demo (fonts inlined, no ESP32 host bridge).
 - `assets/` — panel colourways, rev5 board previews, hero/readme images, self-hosted fonts (Barlow / IBM Plex Mono, SIL OFL).
 - `assets/studio-demo.png` — screenshot of the Studio web UI.
