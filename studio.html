@@ -522,6 +522,8 @@ button:focus-visible { outline: 2px dashed #fff; outline-offset: 2px; }
 .seg button { min-height: 32px; border: 0; background: transparent; color: var(--muted); font-family: 'Barlow', sans-serif; font-size: 10.5px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; padding: 5px 9px; border-radius: 6px; cursor: pointer; touch-action: manipulation; }
 .seg button:hover { color: var(--text); }
 .seg button.active { background: var(--key-on-bg); color: var(--key-on-ink); }
+.seg.library-mode { display: flex; width: 100%; margin: 8px 0 2px; }
+.seg.library-mode button { flex: 1; min-height: 40px; font-size: 11px; }
 .bank-grid { display: grid; grid-template-columns: 36px repeat(8, minmax(0, 1fr)); gap: 3px; }
 .bank-p { text-align: center; font-family: 'IBM Plex Mono', monospace; font-size: 9.5px; font-weight: 500; letter-spacing: .04em; color: var(--muted); padding-bottom: 2px; }
 .bank-g { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; border-radius: 6px; border: 1px solid var(--line-soft); background: var(--surface); font-family: 'IBM Plex Mono', monospace; font-size: 10px; font-weight: 600; color: var(--muted); padding: 0; min-height: 46px; }
@@ -944,6 +946,7 @@ button:focus-visible { outline: 2px dashed #fff; outline-offset: 2px; }
 .pack-list { display: flex; flex-direction: column; gap: 6px; }
 .pack-card { position: relative; display: block; width: 100%; text-align: left; padding: 10px 42px 10px 12px; border-radius: 10px; border: 1px solid var(--line-soft); background: var(--surface); color: var(--text); cursor: pointer; }
 .pack-card:hover { border-color: var(--line-strong); background: var(--surface-2); }
+.pack-card:disabled { opacity: .45; cursor: default; }
 .pack-card.active { border-color: var(--accent-border); background: var(--accent-soft); }
 .pack-card .pc-kicker { display: block; font-family: 'IBM Plex Mono', monospace; font-size: 7.5px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--dim); margin-bottom: 2px; }
 .pack-card .pc-name { display: block; font-family: 'Barlow Condensed', sans-serif; font-size: 19px; font-weight: 700; line-height: 1.05; letter-spacing: .02em; text-transform: uppercase; color: var(--text); }
@@ -1773,6 +1776,8 @@ function uiIcon(name) {
     all: `<svg ${F}><circle cx="5" cy="5" r="2"/><circle cx="12" cy="5" r="2"/><circle cx="19" cy="5" r="2"/><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/><circle cx="5" cy="19" r="2"/><circle cx="12" cy="19" r="2"/><circle cx="19" cy="19" r="2"/></svg>`,
     demo: `<svg ${F}><path d="m12 2 2.9 6.1 6.6.9-4.8 4.6 1.2 6.6L12 17.9 6.1 20.2l1.2-6.6L2.5 9l6.6-.9z"/></svg>`,
     breaks: `<svg ${A}><path d="M3 12h3l2-7 3 14 3-11 2 6 2-4h3"/></svg>`,
+    banks: `<svg ${A}><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/></svg>`,
+    synth: `<svg ${A}><path d="M2 15V9M5 15V6M8 15v-4M11 15V5M14 15v-7M17 15V8M20 15v-3"/></svg>`,
     piano: `<svg ${A}><rect x="3" y="4" width="18" height="16" rx="1.5"/><path d="M8 4v9M12 4v9M16 4v9"/></svg>`,
     grooves: `<svg ${A}><path d="M12 3 21 12 12 21 3 12z"/><circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none"/></svg>`,
     afro: `<svg ${A}><path d="M4 20 12 4l8 16M8 6l8 12M16 6 8 18"/></svg>`,
@@ -1897,6 +1902,7 @@ const state = {
   liveActionsKey: '',
   currentPack: null,
   playSoundFilter: 'all',
+  playLibraryMode: 'load',
   playPages: [],
   _studioOutputs: null,
   laneSheetCh: null,
@@ -4510,11 +4516,16 @@ function openMoreSheet() {
 
 function openPlaySoundsSheet() {
   const activeId = state.currentPack;
+  const mode = state.playLibraryMode === 'add' ? 'add' : 'load';
   let filt = state.playSoundFilter || 'all';
   if (!PLAY_SOUND_FILTERS.some(f => f.id === filt)) filt = 'all';
   const filtersHtml = PLAY_SOUND_FILTERS.map(f => `<button class="sound-filter ${filt === f.id ? 'active' : ''}" data-action="play-filter" data-filter="${f.id}" aria-pressed="${filt === f.id}">${uiIcon(f.id)}<span>${escHtml(f.label)}</span></button>`).join('');
   let h = `<h3 class="sheet-title">Songs &amp; starters</h3>
-    <p class="sheet-sub">Pick a song — it loads and plays right away. Blank starts silent.</p>
+    <p class="sheet-sub">${mode === 'add' ? 'Add patterns into empty slots — your current patterns, Track, voices and BPM stay.' : 'Pick a song to load and play. Use Add patterns to merge into the current session.'}</p>
+    <div class="seg library-mode" role="group" aria-label="Library action">
+      <button class="${mode === 'load' ? 'active' : ''}" data-action="play-library-mode" data-mode="load" aria-pressed="${mode === 'load'}">Load song</button>
+      <button class="${mode === 'add' ? 'active' : ''}" data-action="play-library-mode" data-mode="add" aria-pressed="${mode === 'add'}">Add patterns</button>
+    </div>
     <div class="sound-filters" role="group" aria-label="Filter sounds">${filtersHtml}</div>`;
   PLAY_SOUND_GROUPS.forEach(grp => {
     if (filt !== 'all' && filt !== grp.cat) return;
@@ -4524,12 +4535,20 @@ function openPlaySoundsSheet() {
     if (grp.blurb && filt !== 'all') h += `<p class="pack-group-blurb">${escHtml(grp.blurb)}</p>`;
     h += `<div class="pack-list">`;
     list.forEach(pk => {
-      h += `<button class="pack-card ${activeId === pk.id ? 'active' : ''}" data-action="play-load-pack" data-pack="${pk.id}" aria-label="${pk.patterns.length ? `Load and play ${escHtml(pk.name)} — ${pk.bpm} BPM` : `Load ${escHtml(pk.name)}`}">
+      const count = pk.patterns.length;
+      const isAdd = mode === 'add';
+      const disabled = isAdd && !count;
+      const active = !isAdd && activeId === pk.id;
+      const action = isAdd ? 'play-add-pack' : 'play-load-pack';
+      const aria = isAdd
+        ? (count ? `Add ${count} patterns from ${escHtml(pk.name)} into empty slots — ${pk.bpm} BPM` : `${escHtml(pk.name)} has no patterns to add`)
+        : (count ? `Load and play ${escHtml(pk.name)} — ${pk.bpm} BPM` : `Load ${escHtml(pk.name)}`);
+      h += `<button class="pack-card ${active ? 'active' : ''}" data-action="${action}" data-pack="${pk.id}" aria-label="${aria}" ${disabled ? 'disabled' : ''}>
           <span class="pc-kicker">${escHtml(pk.kicker)}</span>
           <span class="pc-name">${escHtml(pk.name)}</span>
           <span class="pc-desc">${escHtml(pk.desc)}</span>
           <span class="pc-meta">${pk.bpm} BPM · ${escHtml(pk.meta)}</span>
-          <span class="pc-play" aria-hidden="true">${pk.patterns.length ? uiIcon('play') : uiIcon('plus')}</span>
+          <span class="pc-play" aria-hidden="true">${isAdd ? uiIcon('plus') : (count ? uiIcon('play') : uiIcon('plus'))}</span>
         </button>`;
     });
     h += `</div></div>`;
@@ -4761,17 +4780,21 @@ function loadPlayPack(id, opts = {}) {
   state.followRoute = true;
   state.fillPage = 'main';
   pack.patterns.forEach((pat, pi) => {
-    Object.entries(pat.lines || {}).forEach(([lane, arr]) => { state.cave[0][pi][+lane] = [...arr]; });
-    Object.entries(pat.notes || {}).forEach(([lane, names]) => { state.notes[0][pi][+lane] = names.map(midiFromName); });
+    const g = Math.floor(pi / 8), p = pi % 8;
+    if (g > 7) return;
+    Object.entries(pat.lines || {}).forEach(([lane, arr]) => { state.cave[g][p][+lane] = [...arr]; });
+    Object.entries(pat.notes || {}).forEach(([lane, names]) => { state.notes[g][p][+lane] = names.map(n => typeof n === 'number' ? n : midiFromName(n)); });
   });
   if (Array.isArray(pack.swing)) {
     pack.swing.forEach((patSwing, pi) => {
       if (!patSwing) return;
+      const g = Math.floor(pi / 8), p = pi % 8;
+      if (g > 7) return;
       for (let c = 0; c < 8; c++) {
         const laneSwing = patSwing[c];
         if (!Array.isArray(laneSwing)) continue;
         for (let st = 0; st < 8; st++) {
-          state.swing[0][pi][c][st] = Math.max(-50, Math.min(50, Math.round(Number(laneSwing[st]) || 0)));
+          state.swing[g][p][c][st] = Math.max(-50, Math.min(50, Math.round(Number(laneSwing[st]) || 0)));
         }
       }
     });
@@ -4806,6 +4829,63 @@ function loadPlayPack(id, opts = {}) {
     const pb = document.getElementById('pPlayBtn');
     if (pb) { try { pb.focus({ preventScroll: true }); } catch (e) {} }
   }
+}
+
+function addPlayPackPatterns(packId) {
+  const pack = playPackById(packId);
+  if (!pack) return false;
+  if (!pack.patterns || !pack.patterns.length) { toast('No patterns to add from this pack'); return false; }
+  const empty = [];
+  for (let g = 0; g < 8; g++) for (let p = 0; p < 8; p++) if (densityOf(g, p) === 0) empty.push({ g, p });
+  if (!empty.length) { toast('All 64 Patterns are full — nothing added'); return false; }
+  const count = Math.min(pack.patterns.length, empty.length);
+  for (let i = 0; i < count; i++) {
+    const { g, p } = empty[i];
+    const pat = pack.patterns[i] || {};
+    for (let c = 0; c < 8; c++) {
+      state.cave[g][p][c] = Array(8).fill(0);
+      state.notes[g][p][c] = Array(8).fill(36 + pack.rootPc);
+      state.swing[g][p][c] = [0, 0, 0, 0, 0, 0, 0, 0];
+      state.prob[g][p][c] = 100;
+      state.laneLoops[g][p][c] = { repeat: 0, fillSteps: [0, 0, 0, 0, 0, 0, 0, 0] };
+    }
+    state.presetLoops[g][p] = false;
+    Object.entries(pat.lines || {}).forEach(([lane, arr]) => {
+      const c = +lane;
+      if (c >= 0 && c < 8 && Array.isArray(arr)) {
+        state.cave[g][p][c] = Array.from({ length: 8 }, (_, s) => arr[s] === 9 ? 9 : (arr[s] ? 1 : 0));
+      }
+    });
+    Object.entries(pat.notes || {}).forEach(([lane, names]) => {
+      const c = +lane;
+      if (c >= 0 && c < 8 && Array.isArray(names)) {
+        state.notes[g][p][c] = Array.from({ length: 8 }, (_, s) => {
+          const n = names[s];
+          return typeof n === 'number' ? n : midiFromName(n);
+        });
+      }
+    });
+    if (Array.isArray(pack.swing) && Array.isArray(pack.swing[i])) {
+      for (let c = 0; c < 8; c++) {
+        const laneSwing = pack.swing[i][c];
+        if (!Array.isArray(laneSwing)) continue;
+        for (let st = 0; st < 8; st++) state.swing[g][p][c][st] = Math.max(-50, Math.min(50, Math.round(Number(laneSwing[st]) || 0)));
+      }
+    }
+  }
+  const first = empty[0], last = empty[count - 1];
+  state.group = first.g; state.preset = first.p;
+  state.tab = 'banks';
+  state.queuedAction = null;
+  closeSheet();
+  renderTab();
+  if (window.CavianStudio && typeof window.CavianStudio.scheduleSync === 'function') window.CavianStudio.scheduleSync(120);
+  const range = count === 1 ? livePatternText(first.g, first.p) : `${livePatternText(first.g, first.p)}–${livePatternText(last.g, last.p)}`;
+  const skipped = pack.patterns.length - count;
+  toast(skipped > 0
+    ? `Added ${count} of ${pack.patterns.length} patterns → ${range} · ${skipped} skipped (no empty slots)`
+    : `Added ${count} patterns → ${range} · current session kept`);
+  return true;
 }
 
 function renderTab() {
@@ -6396,6 +6476,7 @@ function closeSheet() {
   const wasOpen = sheetBackdrop.classList.contains('open');
   state.laneSheetCh = null;
   state.actionDraft = null;
+  state.playLibraryMode = 'load';
   state._playLaneDirty = false;
   sheetBackdrop.classList.remove('open');
   setSheetBackgroundInert(false);
@@ -8253,6 +8334,16 @@ function doAction(action, el) {
     case 'play-load-pack':
       loadPlayPack(el.dataset.pack, { fromUser: true, autoplay: true });
       break;
+    case 'play-add-pack':
+      addPlayPackPatterns(el.dataset.pack);
+      break;
+    case 'play-library-mode': {
+      const nextMode = el.dataset.mode === 'add' ? 'add' : 'load';
+      if (state.playLibraryMode === nextMode) break;
+      state.playLibraryMode = nextMode;
+      openPlaySoundsSheet();
+      break;
+    }
     case 'play-song-add-current': {
       const added = addRoutePart(state.group, state.preset);
       if (added === 'full') { toast('Track is full — max 64 parts'); break; }
@@ -10044,8 +10135,10 @@ const PLAY_SRC = {
 const PLAY_SRC_VOICE = { kick: 'kick', snare: 'snare', chh: 'chat', ohh: 'ohat', hbell: 'hibell', lbell: 'lobell', rim: 'rim', ride: 'ride', clap: 'clap', lconga: 'bongolo', hconga: 'bongohi', tamb: 'tamb', crash: 'crash' };
 const PLAY_SOUND_GROUPS = [
   { cat: 'demo', title: 'Factory demo', blurb: 'Iron Bells — original techno track: six drum lanes plus acid and chord, 8 patterns, a 48-part Track and stereo output.' },
+  { cat: 'banks', title: 'Pattern banks · 8 & 16 bar', blurb: 'Full banks of 8 patterns each: 8-bar and 16-bar piano and synth breaks, builds and fills. Load the song or use Add patterns to merge into your session.' },
   { cat: 'breaks', title: 'Classic breakbeats', blurb: 'Classic breakbeats from the public drum patterns sheet, recreated beat for beat and expanded with sub, synth and percussion layers.' },
-  { cat: 'piano', title: 'Piano breaks & DAW kits', blurb: 'Original piano-led breaks and DAW-style kits: piano house, rave piano, deep Rhodes, disco strings, lo-fi keys and a dusty piano break — built with the new Piano, EPiano, Strings, Brass, Choir and FX voices.' },
+  { cat: 'piano', title: 'Piano songs & DAW kits', blurb: 'Original piano-led songs, breaks and DAW kits — piano house, rave piano, deep Rhodes, disco strings, lo-fi keys, velvet electric piano and dusty breaks.' },
+  { cat: 'synth', title: 'Synth songs & arps', blurb: 'Original synth-driven starters — synthwave, glass bells, pads, arps and lead lines.' },
   { cat: 'grooves', title: 'Genre grooves', blurb: 'Four genre templates from the sheet plus the club grooves, all built out into full-band eight-lane mixes.' },
   { cat: 'afro', title: 'Afro-Cuban rhythms', blurb: 'Clave, rumba, bossa, soukous, gahu and shiko from the sheet, set over sub, chords, plucks and acid.' },
   { cat: 'techno', title: 'Techno tracks', blurb: 'Three original techno tracks — Laser Cathedral, Oracle Machine and Neon Foundry — built with the new voices and multi-section Tracks.' },
@@ -10053,7 +10146,7 @@ const PLAY_SOUND_GROUPS = [
   { cat: 'fresh', title: 'Start fresh', blurb: '' }
 ];
 const PLAY_SOUND_FILTERS = [
-  { id: 'all', label: 'All' }, { id: 'demo', label: 'Demo' }, { id: 'breaks', label: 'Breaks' }, { id: 'piano', label: 'Piano' }, { id: 'grooves', label: 'Grooves' }, { id: 'afro', label: 'Afro-Cuban' }, { id: 'techno', label: 'Techno' }, { id: 'future', label: 'Future' }, { id: 'fresh', label: 'Blank' }
+  { id: 'all', label: 'All' }, { id: 'demo', label: 'Demo' }, { id: 'banks', label: 'Banks' }, { id: 'breaks', label: 'Breaks' }, { id: 'piano', label: 'Piano' }, { id: 'synth', label: 'Synth' }, { id: 'grooves', label: 'Grooves' }, { id: 'afro', label: 'Afro-Cuban' }, { id: 'techno', label: 'Techno' }, { id: 'future', label: 'Future' }, { id: 'fresh', label: 'Blank' }
 ];
 
 const STATIC_FACTORY_DEMO = {"id":"play-iron-bells","cat":"demo","kicker":"Factory demo · original drum-forward techno","name":"Iron Bells","credit":"Original A-minor peak-time / hardgroove techno — 8 patterns, 48-part Track, 130 BPM, 2:11 loop. Six drum lanes + acid + chord.","desc":"Drum-forward original techno built around the kick: 4/4 lockstep with tom bounce and a 3-step rim cycle, a rolling-pickup groove with syncopated open hats, a drop with kick+clap stutter and offbeat F/G stabs, and a tom/clap-roll fill + kickless pad/arpeggio break. Swung 16th hats, three-kick patterns across the kit, stereo bus.","bpm":130,"rootPc":9,"scaleId":"minor","voices":["kick","clap","rim","chat","ohat","tom","acid","chord"],"patterns":[{"lines":[[1,0,0,0,1,0,0,0],[0,0,0,0,0,0,0,0],[0,0,0,1,0,0,1,0],[1,1,1,1,1,1,1,1],[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0],[0,0,1,0,0,0,1,0],[0,0,0,0,0,0,0,0]],"notes":{"0":["A2","A2","A2","A2","A2","A2","A2","A2"],"1":["A2","A2","A2","A2","A2","A2","A2","A2"],"2":["A2","A2","A2","A2","A2","A2","A2","A2"],"3":["A2","A2","A2","A2","A2","A2","A2","A2"],"4":["A2","A2","A2","A2","A2","A2","A2","A2"],"5":["A1","A1","A1","A1","A1","A1","C2","G1"],"6":["E3","E3","A2","E3","E3","E3","A2","A3"],"7":["A2","A2","A2","A2","A2","A2","A2","A2"]}},{"lines":[[1,0,0,0,1,0,0,0],[0,0,0,0,9,0,0,0],[1,0,0,1,0,0,1,0],[1,1,1,1,1,1,1,1],[0,0,1,0,0,0,1,0],[0,1,0,0,0,1,0,0],[0,0,1,0,0,0,1,0],[0,0,0,0,0,0,0,0]],"notes":{"0":["A2","A2","A2","A2","A2","A2","A2","A2"],"1":["A2","A2","A2","A2","A2","A2","A2","A2"],"2":["A2","A2","A2","A2","A2","A2","A2","A2"],"3":["A2","A2","A2","A2","A2","A2","A2","A2"],"4":["A2","A2","A2","A2","A2","A2","A2","A2"],"5":["A1","A1","A1","A1","A1","C2","G1","A1"],"6":["E3","E3","A2","E3","E3","E3","A2","C4"],"7":["A2","A2","A2","A2","A2","A2","A2","A2"]}},{"lines":[[1,0,0,1,1,0,0,0],[0,0,0,0,9,0,0,0],[0,1,0,0,1,0,0,1],[1,1,1,1,1,1,1,1],[0,0,1,0,0,0,1,0],[0,1,0,0,0,1,0,0],[0,0,1,0,0,0,1,0],[0,0,0,0,0,0,0,0]],"notes":{"0":["A2","A2","A2","A2","A2","A2","A2","A2"],"1":["A2","A2","A2","A2","A2","A2","A2","A2"],"2":["A2","A2","A2","A2","A2","A2","A2","A2"],"3":["A2","A2","A2","A2","A2","A2","A2","A2"],"4":["A2","A2","A2","A2","A2","A2","A2","A2"],"5":["A2","A2","A2","A2","A2","A2","A2","A2"],"6":["A2","A2","C3","A2","A2","A2","A2","A2"],"7":["A2","A2","A2","A2","A2","A2","A2","A2"]}},{"lines":[[1,0,0,1,1,0,0,1],[0,0,0,0,9,0,0,1],[1,0,0,1,0,0,1,0],[1,1,1,1,1,1,1,1],[0,0,1,0,0,1,0,0],[0,1,0,0,0,1,0,0],[0,0,1,0,0,1,1,0],[0,0,0,0,0,0,1,0]],"notes":{"0":["A2","A2","A2","A2","A2","A2","A2","A2"],"1":["A2","A2","A2","A2","A2","A2","A2","A2"],"2":["A2","A2","A2","A2","A2","A2","A2","A2"],"3":["A2","A2","A2","A2","A2","A2","A2","A2"],"4":["A2","A2","A2","A2","A2","A2","A2","A2"],"5":["A2","A2","A2","A2","A2","A2","A2","A2"],"6":["A2","A2","A2","A2","A2","C3","D3","A2"],"7":["A2","A2","A2","A2","A2","A2","F3","A2"]}},{"lines":[[1,0,0,1,1,0,0,1],[0,0,0,0,9,0,0,1],[0,1,0,0,1,0,0,1],[1,1,1,1,1,1,1,1],[0,0,1,0,0,1,0,0],[0,1,0,0,0,1,0,0],[0,0,1,0,0,1,1,0],[0,0,0,0,0,0,1,0]],"notes":{"0":["A2","A2","A2","A2","A2","A2","A2","A2"],"1":["A2","A2","A2","A2","A2","A2","A2","A2"],"2":["A2","A2","A2","A2","A2","A2","A2","A2"],"3":["A2","A2","A2","A2","A2","A2","A2","A2"],"4":["A2","A2","A2","A2","A2","A2","A2","A2"],"5":["A2","A2","A2","A2","A2","A2","A2","A2"],"6":["A2","A2","A2","A2","A2","E3","D3","A2"],"7":["A2","A2","A2","A2","A2","A2","G3","A2"]}},{"lines":[[1,0,0,0,1,0,1,1],[0,0,0,0,9,0,1,1],[0,1,0,0,1,0,0,1],[1,1,1,1,1,1,1,1],[0,0,1,0,0,1,0,0],[0,1,0,0,0,1,0,0],[0,0,1,1,0,1,9,0],[0,0,1,0,0,0,1,0]],"notes":{"0":["A2","A2","A2","A2","A2","A2","A2","A2"],"1":["A2","A2","A2","A2","A2","A2","A2","A2"],"2":["A2","A2","A2","A2","A2","A2","A2","A2"],"3":["A2","A2","A2","A2","A2","A2","A2","A2"],"4":["A2","A2","A2","A2","A2","A2","A2","A2"],"5":["A2","A2","A2","A2","A2","A2","A2","A2"],"6":["A2","A2","A2","C3","A2","A2","E3","A2"],"7":["A2","A2","F3","A2","A2","A2","G3","A2"]}},{"lines":[[1,0,0,0,1,0,0,0],[0,0,0,0,1,1,1,1],[1,0,0,1,0,0,1,0],[1,1,1,1,1,1,1,1],[0,0,1,0,0,0,1,0],[0,1,1,1,1,1,1,1],[9,0,0,0,9,0,0,1],[0,0,0,0,0,0,0,0]],"notes":{"0":["A2","A2","A2","A2","A2","A2","A2","A2"],"1":["A2","A2","A2","A2","A2","A2","A2","A2"],"2":["A2","A2","A2","A2","A2","A2","A2","A2"],"3":["A2","A2","A2","A2","A2","A2","A2","A2"],"4":["A2","A2","A2","A2","A2","A2","A2","A2"],"5":["A2","A2","A2","A2","A2","A2","A2","A2"],"6":["A2","A2","A2","A2","A2","A2","A2","E3"],"7":["A2","A2","A2","A2","A2","A2","A2","A2"]}},{"lines":[[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0],[1,0,0,1,0,0,1,0],[0,0,1,0,0,0,1,0],[0,0,0,0,0,0,0,0],[9,0,0,0,9,0,0,0],[9,1,1,1,9,1,1,1],[9,0,0,0,9,0,0,0]],"notes":{"0":["A2","A2","A2","A2","A2","A2","A2","A2"],"1":["A2","A2","A2","A2","A2","A2","A2","A2"],"2":["A2","A2","A2","A2","A2","A2","A2","A2"],"3":["A2","A2","A2","A2","A2","A2","A2","A2"],"4":["A2","A2","A2","A2","A2","A2","A2","A2"],"5":["A2","A2","A2","A2","A2","A2","A2","A2"],"6":["A2","C3","F3","A3","B2","D3","G3","B3"],"7":["F3","A2","A2","A2","G3","A2","A2","A2"]}}],"swing":[[[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0],[0,20,0,20,0,20,0,20],[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0],[0,0,10,0,0,0,10,0],[0,0,0,0,0,0,0,0]],[[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0],[0,20,0,20,0,20,0,20],[0,0,10,0,0,0,10,0],[0,10,0,0,0,10,0,0],[0,0,10,0,0,0,10,0],[0,0,0,0,0,0,0,0]],[[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0],[0,20,0,20,0,20,0,20],[0,0,10,0,0,0,10,0],[0,10,0,0,0,10,0,0],[0,0,10,0,0,0,10,0],[0,0,0,0,0,0,0,0]],[[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,10],[0,0,0,0,0,0,0,0],[0,25,0,25,0,25,0,25],[0,0,10,0,0,15,0,0],[0,10,0,0,0,10,0,0],[0,0,10,0,0,10,15,0],[0,0,0,0,0,0,10,0]],[[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,10],[0,0,0,0,0,0,0,0],[0,25,0,25,0,25,0,25],[0,0,10,0,0,15,0,0],[0,10,0,0,0,10,0,0],[0,0,10,0,0,10,15,0],[0,0,0,0,0,0,10,0]],[[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,10,15],[0,0,0,0,0,0,0,0],[0,25,0,25,0,25,0,25],[0,0,10,0,0,15,0,0],[0,10,0,0,0,10,0,0],[0,0,10,10,0,10,15,0],[0,0,10,0,0,0,15,0]],[[0,0,0,0,0,0,0,0],[0,0,0,0,0,15,0,15],[0,0,0,0,0,0,0,0],[0,25,0,25,0,25,0,25],[0,0,15,0,0,0,15,0],[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0]],[[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0],[0,0,15,0,0,0,15,0],[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0],[0,10,0,10,0,10,0,10],[0,0,0,0,0,0,0,0]]],"muted":[false,false,false,false,false,false,false,false],"actions":[{"name":"Drums Only","type":"mute-scene","when":"tap","params":{"mask":[0,0,0,0,0,0,1,1]}},{"name":"Full Mix","type":"unmute-all","when":"tap","params":{}},{"name":"Play / Stop","type":"transport","when":"tap","params":{"mode":"toggle"}},{"name":"Next Pattern","type":"pattern-next","when":"tap","params":{"skipEmpty":true}},{"name":"Load B1·P2","type":"pattern-load","when":"boundary","params":{"g":0,"p":1}},{"name":"Play Track","type":"route-mode","when":"tap","params":{"mode":"route"}},null,null],"route":[{"g":0,"p":0,"repeat":4},{"g":0,"p":1,"repeat":2},{"g":0,"p":2,"repeat":2},{"g":0,"p":1,"repeat":2},{"g":0,"p":2,"repeat":2},{"g":0,"p":1,"repeat":2},{"g":0,"p":2,"repeat":2},{"g":0,"p":1,"repeat":2},{"g":0,"p":2,"repeat":2},{"g":0,"p":1,"repeat":2},{"g":0,"p":2,"repeat":2},{"g":0,"p":1,"repeat":2},{"g":0,"p":2,"repeat":2},{"g":0,"p":3,"repeat":4},{"g":0,"p":4,"repeat":4},{"g":0,"p":3,"repeat":4},{"g":0,"p":4,"repeat":4},{"g":0,"p":3,"repeat":4},{"g":0,"p":4,"repeat":4},{"g":0,"p":3,"repeat":4},{"g":0,"p":4,"repeat":4},{"g":0,"p":7,"repeat":8},{"g":0,"p":6,"repeat":4},{"g":0,"p":5,"repeat":7},{"g":0,"p":6,"repeat":1},{"g":0,"p":5,"repeat":7},{"g":0,"p":6,"repeat":1},{"g":0,"p":5,"repeat":7},{"g":0,"p":6,"repeat":1},{"g":0,"p":5,"repeat":7},{"g":0,"p":6,"repeat":1},{"g":0,"p":7,"repeat":4},{"g":0,"p":6,"repeat":2},{"g":0,"p":5,"repeat":7},{"g":0,"p":6,"repeat":1},{"g":0,"p":5,"repeat":7},{"g":0,"p":6,"repeat":1},{"g":0,"p":5,"repeat":1},{"g":0,"p":6,"repeat":1},{"g":0,"p":5,"repeat":1},{"g":0,"p":6,"repeat":1},{"g":0,"p":5,"repeat":1},{"g":0,"p":6,"repeat":1},{"g":0,"p":5,"repeat":1},{"g":0,"p":6,"repeat":1},{"g":0,"p":1,"repeat":2},{"g":0,"p":2,"repeat":2},{"g":0,"p":0,"repeat":4}],"routeLoopAll":true,"outputs":"both","bus":"stereo","fx":{"rev":0.14,"dly":0.06,"pump":0.18},"pages":[{"g":0,"p":0,"label":"P1"},{"g":0,"p":1,"label":"P2"},{"g":0,"p":2,"label":"P3"},{"g":0,"p":3,"label":"P4"},{"g":0,"p":4,"label":"P5"},{"g":0,"p":5,"label":"P6"},{"g":0,"p":6,"label":"P7"},{"g":0,"p":7,"label":"P8"}],"meta":"2:11 track · 8 patterns · 48 parts · A minor · 6 drum lanes"};
@@ -10072,7 +10165,13 @@ const PLAY_PACKS = (() => {
     });
     return { patterns, voices };
   };
-  const pagesFor = (n, kind) => Array.from({ length: n }, (_, i) => ({ g: 0, p: i, label: kind === 'break' ? `${Math.floor(i / 2) + 1}${i % 2 ? 'b' : 'a'}` : ('ABCDEFGH'[i] || String(i + 1)) }));
+  const patternRef = i => ({ g: Math.floor(i / 8), p: i % 8, repeat: 1 });
+  const pagesFor = (n, kind) => Array.from({ length: n }, (_, i) => {
+    const g = Math.floor(i / 8), p = i % 8;
+    const label = kind === 'break' ? `${Math.floor(i / 2) + 1}${i % 2 ? 'b' : 'a'}` :
+      (g === 0 ? ('ABCDEFGH'[p] || String(i + 1)) : `B${g + 1}·${'ABCDEFGH'[p] || (p + 1)}`);
+    return { g, p, label };
+  });
   const mel = (root, changes = {}) => Array.from({ length: 16 }, (_, i) => changes[i + 1] || root);
   const L = (voice, ...bars) => ({ voice, bars });
   const stepline = str => [...str].map(ch => ch === 'x' ? 1 : (ch === 'o' ? 9 : 0));
@@ -10125,7 +10224,7 @@ const PLAY_PACKS = (() => {
     packs.push({
       id: spec.id, cat: spec.cat, kicker: spec.kicker, name: spec.name, credit: spec.credit, desc: spec.desc,
       bpm: spec.bpm, rootPc: spec.rootPc, scaleId: spec.scaleId || 'minor',
-      voices, patterns, route: patterns.map((_, i) => ({ g: 0, p: i, repeat: 1 })),
+      voices, patterns, route: patterns.map((_, i) => patternRef(i)),
       pages: pagesFor(patterns.length, spec.cat === 'breaks' ? 'break' : 'groove'),
       meta: spec.meta || `${bars.length}-bar ${spec.cat === 'breaks' ? 'break' : (spec.cat === 'afro' ? 'rhythm' : (spec.cat === 'piano' ? 'DAW kit' : 'groove'))} · ${patterns.length} pages`,
       fx: spec.fx || { rev: 0.2, dly: 0.1, pump: 0.12 },
@@ -10823,6 +10922,208 @@ const PLAY_PACKS = (() => {
     route: [{ g: 0, p: 0, repeat: 8 }, { g: 0, p: 1, repeat: 8 }, { g: 0, p: 2, repeat: 8 }, { g: 0, p: 3, repeat: 4 }, { g: 0, p: 4, repeat: 8 }, { g: 0, p: 2, repeat: 8 }, { g: 0, p: 3, repeat: 4 }, { g: 0, p: 4, repeat: 8 }, { g: 0, p: 1, repeat: 8 }, { g: 0, p: 0, repeat: 8 }],
     meta: '5 patterns · 72 passes · 0:58 Track'
   });
+
+  // ---- Piano & synth starter songs + full 8/16-bar pattern banks ----
+  const CHORD_TONES = {
+    Am: { bass: 'A2', chord: 'A3', pad: 'A3', arp: ['A4', 'C5', 'E5', 'C5', 'A4', 'E5', 'C5', 'A4'] },
+    F:  { bass: 'F2', chord: 'F3', pad: 'F3', arp: ['F4', 'A4', 'C5', 'A4', 'F4', 'C5', 'A4', 'F4'] },
+    C:  { bass: 'C2', chord: 'C3', pad: 'C3', arp: ['C5', 'E5', 'G5', 'E5', 'C5', 'G5', 'E5', 'C5'] },
+    G:  { bass: 'G2', chord: 'G3', pad: 'G3', arp: ['G4', 'B4', 'D5', 'B4', 'G4', 'D5', 'B4', 'G4'] },
+    Dm: { bass: 'D2', chord: 'D3', pad: 'D3', arp: ['D4', 'F4', 'A4', 'F4', 'D4', 'A4', 'F4', 'D4'] },
+    Em: { bass: 'E2', chord: 'E3', pad: 'E3', arp: ['E4', 'G4', 'B4', 'G4', 'E4', 'B4', 'G4', 'E4'] },
+    Bb: { bass: 'Bb1', chord: 'Bb3', pad: 'Bb3', arp: ['Bb4', 'D5', 'F5', 'D5', 'Bb4', 'F5', 'D5', 'Bb4'] }
+  };
+  const DRUM_KINDS = {
+    groove: { kick: 'x...x...x...x...', clap: '....x.......x...', snare: '....x.......x...', chat: 'x.x.x.x.x.x.x.x.', ohat: '......x.......x.', bass: '..x...x...x...x.' },
+    break:  { kick: 'x.......x.......', clap: '................', snare: '................', chat: '..x...x...x...x.', ohat: '................', bass: 'o.......o.......' },
+    build:  { kick: 'x...x...x...x...', clap: '....x.......x...', snare: '....x...x.x.x.x.', chat: 'x.x.x.x.x.x.x.x.', ohat: '......x.......x.', bass: '..x...x...x...x.' },
+    fill:   { kick: 'x...x...x...x...', clap: '....x...........', snare: 'x.x.x.x.xxxxxxxx', chat: 'x.x.x.x.........', ohat: '................', bass: '..x...x.........' }
+  };
+  const notes16 = arr => Array.from({ length: 16 }, (_, i) => arr[i % arr.length]);
+  function makeChordBar(chordName, kind) {
+    const ch = CHORD_TONES[chordName] || CHORD_TONES.Am;
+    const d = DRUM_KINDS[kind] || DRUM_KINDS.groove;
+    const keyLine = { groove: 'x.xx.xx.x.xx.xxx', break: 'x...x.x...x...x.', build: 'x.x.x.x.x.x.x.x.', fill: 'x...x...x.x.x.x.' }[kind];
+    const arpLine = { groove: '..x...x...x...x.', break: '....x.......x...', build: '..x.x.x...x.x.x.', fill: '..x...x...x.....' }[kind];
+    return {
+      kick: d.kick, clap: d.clap, snare: d.snare, chat: d.chat, ohat: d.ohat,
+      bass: { line: d.bass, notes: Array(16).fill(ch.bass) },
+      keys: { line: keyLine, notes: notes16(ch.arp) },
+      chord: { line: kind === 'break' ? 'o.......o.......' : '...x...x...x...x', notes: Array(16).fill(ch.chord) },
+      pad: { line: 'o.......o.......', notes: Array(16).fill(ch.pad) },
+      arp: { line: arpLine, notes: notes16([...ch.arp].reverse()) }
+    };
+  }
+  const mapRoleBar = (voices, roles, bar) => {
+    const lines = {}, notes = {};
+    Object.entries(bar).forEach(([role, val]) => {
+      const voice = roles[role];
+      if (!voice) return;
+      const lane = voices.indexOf(voice);
+      if (lane < 0) return;
+      if (typeof val === 'string') { lines[lane] = val; return; }
+      if (val && typeof val === 'object') {
+        if (val.line) lines[lane] = val.line;
+        if (val.notes !== undefined) notes[lane] = val.notes;
+      }
+    });
+    return { lines, notes };
+  };
+  const roleBars = (voices, roles, chords, kinds) => chords.map((chord, i) => {
+    const kind = Array.isArray(kinds) ? kinds[i] : kinds;
+    return mapRoleBar(voices, roles, makeChordBar(chord, kind || 'groove'));
+  });
+  const splitBar16 = bar => {
+    const halves = [{ lines: {}, notes: {} }, { lines: {}, notes: {} }];
+    Object.entries(bar.lines || {}).forEach(([lane, str]) => {
+      const arr = [...String(str)].map(ch => ch === 'x' ? 1 : (ch === 'o' ? 9 : 0));
+      while (arr.length < 16) arr.push(0);
+      const a = arr.slice(0, 8), b = arr.slice(8, 16);
+      if (a.some(Boolean)) halves[0].lines[lane] = a;
+      if (b.some(Boolean)) halves[1].lines[lane] = b;
+    });
+    Object.entries(bar.notes || {}).forEach(([lane, val]) => {
+      const arr = Array.isArray(val) ? val.slice() : Array(16).fill(val);
+      while (arr.length < 16) arr.push(arr[arr.length - 1] || 'C3');
+      halves[0].notes[lane] = arr.slice(0, 8);
+      halves[1].notes[lane] = arr.slice(8, 16);
+    });
+    return halves;
+  };
+  const addPatternBankPack = spec => {
+    const patterns = [];
+    spec.bars.forEach(bar => { const h = splitBar16(bar); patterns.push(h[0], h[1]); });
+    const route = spec.route || patterns.map((_, i) => patternRef(i));
+    const pages = pagesFor(patterns.length, spec.pageKind || 'break');
+    packs.push({
+      id: spec.id, cat: spec.cat, kicker: spec.kicker, name: spec.name,
+      credit: spec.credit, desc: spec.desc, bpm: spec.bpm, rootPc: spec.rootPc,
+      scaleId: spec.scaleId || 'minor', voices: [...spec.voices], patterns, route,
+      routeLoopAll: true, muted: Array(8).fill(false), outputs: 'both', bus: 'stereo',
+      fx: spec.fx || { rev: 0.3, dly: 0.18, pump: 0.16 },
+      pages, meta: spec.meta, pageStyle: spec.pageKind === 'break' ? 'half' : 'letters',
+      baseStyleId: null
+    });
+  };
+
+  const SONG_KINDS = ['groove', 'groove', 'break', 'fill'];
+  {
+    const voices = ['kick', 'rim', 'chat', 'sub', 'epiano', 'epianochord', 'strings', 'organ'];
+    const roles = { kick: 'kick', clap: 'rim', chat: 'chat', bass: 'sub', keys: 'epiano', chord: 'epianochord', pad: 'strings', arp: 'organ' };
+    addPatternBankPack({
+      id: 'play-piano-nocturne', cat: 'piano', pageKind: 'letters',
+      kicker: 'Piano starter · 4 bars · break + fill',
+      name: 'Nocturne · Velvet Piano',
+      credit: 'D-minor electric piano, warm strings, organ answers and a soft kick-rim groove.',
+      desc: 'Four-bar piano starter: Rhodes melody, string pad, organ counter-lines, sub bass and a soft kick/rim pocket with a two-bar break and final fill.',
+      bpm: 112, rootPc: 2, scaleId: 'minor', voices,
+      bars: roleBars(voices, roles, ['Dm', 'Bb', 'F', 'C'], SONG_KINDS),
+      meta: '4 bars · 8 Patterns · break + fill',
+      fx: { rev: 0.36, dly: 0.2, pump: 0.12 }
+    });
+  }
+  {
+    const voices = ['kick', 'clap', 'snare', 'chat', 'sub', 'piano', 'pianochord', 'brass'];
+    const roles = { kick: 'kick', clap: 'clap', snare: 'snare', chat: 'chat', bass: 'sub', keys: 'piano', chord: 'pianochord', arp: 'brass' };
+    addPatternBankPack({
+      id: 'play-piano-sunrise', cat: 'piano', pageKind: 'letters',
+      kicker: 'Piano starter · 4 bars · break + fill',
+      name: 'Sunrise Piano · Open Skies',
+      credit: 'C-major piano house with rolling piano, chord stabs, brass answers, sub and a steady kick-clap groove.',
+      desc: 'Bright piano starter: rolling piano hook, offbeat chord stabs, brass pulses, sub bass and a clean kick-clap groove with a break and fill.',
+      bpm: 124, rootPc: 0, scaleId: 'major', voices,
+      bars: roleBars(voices, roles, ['C', 'G', 'Am', 'F'], SONG_KINDS),
+      meta: '4 bars · 8 Patterns · break + fill',
+      fx: { rev: 0.3, dly: 0.18, pump: 0.36 }
+    });
+  }
+  {
+    const voices = ['kick', 'snare', 'chat', 'ohat', 'reese', 'lead', 'neonpluck', 'strings'];
+    const roles = { kick: 'kick', snare: 'snare', chat: 'chat', ohat: 'ohat', bass: 'reese', keys: 'lead', arp: 'neonpluck', pad: 'strings' };
+    addPatternBankPack({
+      id: 'play-synth-chrome', cat: 'synth', pageKind: 'letters',
+      kicker: 'Synth starter · 4 bars · break + fill',
+      name: 'Chrome Synth · Night Drive',
+      credit: 'E-minor synthwave with Reese bass, lead line, neon pluck arpeggios, string pad and a driving kit.',
+      desc: 'Four-bar synth starter: night-drive kick and snare, Reese bass, lead melody, neon pluck arpeggios and a string pad with a break and fill.',
+      bpm: 118, rootPc: 4, scaleId: 'minor', voices,
+      bars: roleBars(voices, roles, ['Em', 'C', 'G', 'D'], SONG_KINDS),
+      meta: '4 bars · 8 Patterns · break + fill',
+      fx: { rev: 0.32, dly: 0.22, pump: 0.2 }
+    });
+  }
+  {
+    const voices = ['kick', 'rim', 'chat', 'sub', 'glassbell', 'prismpad', 'neonpluck', 'halochoir'];
+    const roles = { kick: 'kick', clap: 'rim', chat: 'chat', bass: 'sub', keys: 'glassbell', pad: 'prismpad', arp: 'neonpluck', chord: 'halochoir' };
+    addPatternBankPack({
+      id: 'play-synth-glass', cat: 'synth', pageKind: 'letters',
+      kicker: 'Synth starter · 4 bars · break + fill',
+      name: 'Glass Garden · Synth Bloom',
+      credit: 'A-minor glass bells, Prism Pad, Halo Choir, neon pluck arps and a sparse kick-rim groove.',
+      desc: 'Four-bar synth starter: glass bell melody, Prism Pad, Halo Choir accents, neon pluck arps and a sparse kick-rim groove with a break and fill.',
+      bpm: 110, rootPc: 9, scaleId: 'minor', voices,
+      bars: roleBars(voices, roles, ['Am', 'F', 'C', 'G'], ['groove', 'break', 'groove', 'fill']),
+      meta: '4 bars · 8 Patterns · break + fill',
+      fx: { rev: 0.4, dly: 0.22, pump: 0.1 }
+    });
+  }
+
+  const BANK_KINDS_8 = ['groove', 'groove', 'groove', 'build', 'break', 'break', 'build', 'fill'];
+  const BANK_KINDS_16 = ['groove', 'groove', 'groove', 'fill', 'groove', 'groove', 'break', 'break', 'groove', 'groove', 'groove', 'fill', 'break', 'break', 'build', 'fill'];
+  {
+    const voices = ['kick', 'clap', 'snare', 'chat', 'sub', 'piano', 'pianochord', 'strings'];
+    const roles = { kick: 'kick', clap: 'clap', snare: 'snare', chat: 'chat', bass: 'sub', keys: 'piano', chord: 'pianochord', pad: 'strings' };
+    addPatternBankPack({
+      id: 'play-bank-piano-8', cat: 'banks', pageKind: 'break',
+      kicker: 'Pattern bank · 8 bars · 16 Patterns · 2 full banks',
+      name: 'Piano House · 8-Bar Break Bank',
+      credit: 'Eight-bar A-minor piano house: four bars of groove, a two-bar breakdown and a build into a fill.',
+      desc: '16 Patterns filling two complete banks. Groove, breakdown, build and fill across piano, piano chords, strings and sub — load the song or Add patterns to merge.',
+      bpm: 124, rootPc: 9, scaleId: 'minor', voices,
+      bars: roleBars(voices, roles, ['Am', 'F', 'C', 'G', 'Am', 'F', 'C', 'G'], BANK_KINDS_8),
+      meta: '8 bars · 16 Patterns · 2 full banks · break + fill',
+      fx: { rev: 0.3, dly: 0.18, pump: 0.36 }
+    });
+    addPatternBankPack({
+      id: 'play-bank-piano-16', cat: 'banks', pageKind: 'break',
+      kicker: 'Pattern bank · 16 bars · 32 Patterns · 4 full banks',
+      name: 'Piano Breakbeat · 16-Bar Break Bank',
+      credit: 'Sixteen-bar A-minor piano breakbeat with two breaks, builds, rolling piano hooks and big fills.',
+      desc: '32 Patterns filling four complete banks. A full 16-bar arrangement of groove and variation sections, two breakdowns, builds and fills — load the song or Add patterns to merge.',
+      bpm: 126, rootPc: 9, scaleId: 'minor', voices,
+      bars: roleBars(voices, roles, ['Am', 'F', 'C', 'G', 'Am', 'F', 'C', 'G', 'Dm', 'Am', 'F', 'G', 'Am', 'F', 'G', 'Am'], BANK_KINDS_16),
+      meta: '16 bars · 32 Patterns · 4 full banks · breaks + fills',
+      fx: { rev: 0.3, dly: 0.18, pump: 0.36 }
+    });
+  }
+  {
+    const v8 = ['kick', 'clap', 'snare', 'chat', 'reese', 'lead', 'neonpluck', 'strings'];
+    const r8 = { kick: 'kick', clap: 'clap', snare: 'snare', chat: 'chat', bass: 'reese', keys: 'lead', arp: 'neonpluck', pad: 'strings' };
+    addPatternBankPack({
+      id: 'play-bank-synth-8', cat: 'banks', pageKind: 'break',
+      kicker: 'Pattern bank · 8 bars · 16 Patterns · 2 full banks',
+      name: 'Synth Drive · 8-Bar Break Bank',
+      credit: 'Eight-bar E-minor synth drive: Reese bass, lead, neon pluck arps and string pad with a break and fill.',
+      desc: '16 Patterns filling two complete banks. Synthwave-themed 8-bar arrangement with groove, breakdown, build and fill — load the song or Add patterns to merge.',
+      bpm: 120, rootPc: 4, scaleId: 'minor', voices: v8,
+      bars: roleBars(v8, r8, ['Em', 'C', 'G', 'D', 'Em', 'C', 'G', 'D'], BANK_KINDS_8),
+      meta: '8 bars · 16 Patterns · 2 full banks · break + fill',
+      fx: { rev: 0.32, dly: 0.22, pump: 0.2 }
+    });
+    const v16 = ['kick', 'snare', 'chat', 'reactorbass', 'neonpluck', 'hypersaw', 'glassbell', 'prismpad'];
+    const r16 = { kick: 'kick', snare: 'snare', chat: 'chat', bass: 'reactorbass', keys: 'neonpluck', chord: 'hypersaw', arp: 'glassbell', pad: 'prismpad' };
+    addPatternBankPack({
+      id: 'play-bank-synth-16', cat: 'banks', pageKind: 'break',
+      kicker: 'Pattern bank · 16 bars · 32 Patterns · 4 full banks',
+      name: 'Neon Synth · 16-Bar Break Bank',
+      credit: 'Sixteen-bar A-minor synth arrangement: Reactor Bass, Neon Pluck, Hyper Saw, Glass Bell and Prism Pad.',
+      desc: '32 Patterns filling four complete banks. A full 16-bar synth arrangement with rolling arps, pad breakdowns, builds and fills — load the song or Add patterns to merge.',
+      bpm: 128, rootPc: 9, scaleId: 'minor', voices: v16,
+      bars: roleBars(v16, r16, ['Am', 'F', 'C', 'G', 'Am', 'F', 'C', 'G', 'Dm', 'Am', 'F', 'G', 'Am', 'F', 'G', 'Am'], BANK_KINDS_16),
+      meta: '16 bars · 32 Patterns · 4 full banks · breaks + fills',
+      fx: { rev: 0.32, dly: 0.22, pump: 0.22 }
+    });
+  }
 
   // Factory demo — original full-length track bundled with every install.
   packs.push(STATIC_FACTORY_DEMO);
