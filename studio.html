@@ -1278,6 +1278,108 @@ button:focus-visible { outline: 2px dashed #fff; outline-offset: 2px; }
 .sound-local-block small { display: block; color: var(--muted); font-size: 10px; margin-top: 1px; }
 .sound-local-block .seg { flex: none; }
 
+
+/* ---------- live performance mode ---------- */
+body.live-mode { overflow: hidden; overscroll-behavior: none; touch-action: manipulation; }
+body.live-mode .app {
+  width: 100%; max-width: none; height: 100vh; height: 100dvh; min-height: 0;
+  border-radius: 0; border: 0; box-shadow: none; overflow: hidden;
+}
+@media (min-width: 560px) {
+  body.live-mode { padding: 0; align-items: stretch; }
+}
+body.live-mode .app > .top,
+body.live-mode .app > .context-row,
+body.live-mode .app > .snapshot-banner,
+body.live-mode .app > .view,
+body.live-mode .app > .tabbar { display: none !important; }
+.live-app { display: none; }
+body.live-mode .live-app {
+  display: flex; flex-direction: column; flex: 1; min-height: 0; width: 100%;
+  max-width: 1120px; margin: 0 auto; gap: 8px;
+  padding: calc(8px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-left));
+  background: var(--app-bg); user-select: none; -webkit-user-select: none; outline: none;
+}
+.live-head { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.live-brand { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.live-brand .brand-mark { height: 19px; flex: none; }
+.live-brand-text { display: flex; flex-direction: column; line-height: 1; min-width: 0; }
+.live-brand-text b { font-family: 'Barlow Condensed', sans-serif; font-size: 20px; font-weight: 700; letter-spacing: .17em; color: var(--text); }
+.live-brand-text small { margin-top: 3px; font-family: 'IBM Plex Mono', monospace; font-size: 8px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.live-menu-btn { width: 46px; height: 46px; flex: none; display: inline-flex; align-items: center; justify-content: center; padding: 0; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--text); font-family: 'Barlow', sans-serif; font-size: 24px; font-weight: 600; line-height: 1; cursor: pointer; touch-action: manipulation; }
+.live-menu-btn:hover { border-color: var(--line-strong); background: var(--surface-2); }
+.live-menu-btn:active { transform: translateY(1px); }
+.live-status { flex: none; display: flex; align-items: center; flex-wrap: wrap; gap: 5px 9px; padding: 7px 10px; border: 1px solid var(--line-soft); border-radius: 12px; background: var(--surface); }
+.live-pill { display: inline-flex; align-items: center; gap: 6px; min-height: 26px; padding: 0 9px; border-radius: 999px; border: 1px solid var(--line); background: var(--well); color: var(--muted); font-family: 'IBM Plex Mono', monospace; font-size: 9px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; }
+.live-pill .live-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--dim); flex: none; }
+.live-pill.playing { border-color: var(--accent-border); background: var(--accent-soft); color: var(--accent); }
+.live-pill.playing .live-dot { background: var(--accent); box-shadow: 0 0 8px var(--accent-border); }
+.live-pill.online { border-color: var(--line-strong); color: var(--text); }
+.live-pill.online .live-dot { background: var(--accent); }
+.live-pill.offline { border-color: var(--danger-border); background: var(--danger-soft); color: var(--danger); }
+.live-pill.offline .live-dot { background: var(--danger); }
+.live-stat { font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 600; letter-spacing: .04em; color: var(--text); white-space: nowrap; }
+.live-stat.sub { color: var(--muted); font-weight: 500; }
+.live-link-chip { margin-left: auto; }
+.live-msg { flex: none; min-height: 17px; padding: 0 2px; font-family: 'Barlow', sans-serif; font-size: 11px; font-weight: 500; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.live-msg.flash { color: var(--accent); font-weight: 600; }
+.live-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(4, minmax(0, 1fr)); gap: 8px; }
+@media (min-width: 640px) and (orientation: landscape), (min-aspect-ratio: 11/10) {
+  .live-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); gap: 10px; }
+}
+.live-btn { position: relative; display: flex; flex-direction: column; justify-content: space-between; align-items: stretch; min-width: 0; min-height: 0; padding: 12px 13px 10px; border-radius: 16px; border: 1px solid var(--line); background: var(--surface); color: var(--text); text-align: left; cursor: pointer; touch-action: manipulation; overflow: hidden; transition: transform .06s ease, border-color .12s ease, background .12s ease, box-shadow .12s ease; }
+.live-btn::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 4px; background: var(--line); opacity: .85; }
+.live-btn[data-type="transport"]::before { background: var(--accent); }
+.live-btn[data-type="mute-scene"]::before,
+.live-btn[data-type="mute-toggle"]::before,
+.live-btn[data-type="unmute-all"]::before { background: var(--gate); }
+.live-btn[data-type="pattern-load"]::before,
+.live-btn[data-type="pattern-next"]::before,
+.live-btn[data-type="pattern-prev"]::before { background: var(--trig); }
+.live-btn[data-type="route-mode"]::before { background: var(--accent-border); }
+.live-btn:hover { border-color: var(--line-strong); background: var(--surface-2); }
+.live-btn:active { transform: scale(.984); }
+.live-btn-top { flex: none; display: flex; align-items: center; gap: 6px; min-width: 0; }
+.live-slot { flex: none; display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 22px; padding: 0 5px; border-radius: 6px; border: 1px solid var(--line); background: var(--well); color: var(--muted); font-family: 'IBM Plex Mono', monospace; font-size: 10px; font-weight: 600; line-height: 1; }
+.live-ic { flex: none; display: inline-flex; width: 19px; height: 19px; color: var(--muted); }
+.live-ic svg { width: 19px; height: 19px; display: block; }
+.live-type { margin-left: auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: 'IBM Plex Mono', monospace; font-size: 8.5px; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; color: var(--dim); }
+.live-name-wrap { flex: 1; min-height: 0; display: flex; align-items: center; padding: 6px 0 4px; }
+.live-name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; overflow-wrap: anywhere; font-family: 'Barlow Condensed', sans-serif; font-size: clamp(20px, 5.4vw, 31px); font-weight: 700; line-height: 1.06; letter-spacing: .015em; text-transform: uppercase; color: var(--text); }
+.live-state { flex: none; display: flex; align-items: center; gap: 5px; min-width: 0; min-height: 17px; font-family: 'IBM Plex Mono', monospace; font-size: 9px; font-weight: 600; letter-spacing: .035em; text-transform: uppercase; color: var(--dim); }
+.live-state .st-dot { flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--dim); }
+.live-state-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.live-btn.active { border-color: var(--accent-border); background: var(--accent-soft); box-shadow: 0 0 0 1px var(--accent-border) inset; }
+.live-btn.active .live-state { color: var(--accent); }
+.live-btn.active .live-state .st-dot { background: var(--accent); box-shadow: 0 0 8px var(--accent-border); }
+.live-btn.queued { border-color: var(--gate); background: var(--gate-soft, rgba(255,174,61,.12)); animation: liveQueuePulse 1.2s ease-in-out infinite; }
+.live-btn.queued .live-state { color: var(--gate); }
+.live-btn.queued .live-state .st-dot { background: var(--gate); }
+@keyframes liveQueuePulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(255, 174, 61, 0) inset; } 50% { box-shadow: 0 0 0 2px rgba(255, 174, 61, .38) inset; } }
+.live-btn.empty { border-style: dashed; background: transparent; color: var(--muted); }
+.live-btn.empty::before { display: none; }
+.live-btn.empty .live-name { color: var(--muted); font-size: clamp(17px, 4.2vw, 23px); }
+.live-btn.empty .live-type { display: none; }
+.live-btn.empty .live-ic { color: var(--dim); }
+@media (max-height: 620px) {
+  .live-app { gap: 5px; padding-top: calc(6px + env(safe-area-inset-top)); padding-bottom: calc(6px + env(safe-area-inset-bottom)); }
+  .live-status { padding: 5px 8px; gap: 4px 8px; }
+  .live-msg { min-height: 14px; font-size: 10px; }
+  .live-grid { gap: 6px; }
+  .live-btn { padding: 8px 9px 7px; border-radius: 12px; }
+  .live-name { font-size: clamp(17px, 4.8vw, 25px); }
+  .live-type { font-size: 7.5px; }
+  .live-state { font-size: 8px; }
+  .live-slot { height: 19px; min-width: 19px; font-size: 9px; }
+  .live-ic, .live-ic svg { width: 16px; height: 16px; }
+}
+@media (max-width: 350px) {
+  .live-brand-text b { font-size: 17px; }
+  .live-btn { padding: 9px 9px 8px; }
+  .live-name { font-size: clamp(17px, 5vw, 23px); }
+  .live-type { font-size: 7.5px; letter-spacing: .04em; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }
 }
@@ -1378,6 +1480,7 @@ button:focus-visible { outline: 2px dashed #fff; outline-offset: 2px; }
       More
     </button>
   </nav>
+  <div class="live-app" id="liveApp" tabindex="-1" aria-label="Live mode"></div>
 </div>
 
 <div class="sheet-backdrop" id="sheetBackdrop">
@@ -1758,6 +1861,8 @@ const state = {
   hostUserDisabled: false,
   editingTrackPart: null,
   mode: 'studio',
+  liveMode: false,
+  liveActionsKey: '',
   currentPack: null,
   playSoundFilter: 'all',
   playPages: [],
@@ -2001,6 +2106,9 @@ if (BLANK_START) {
 }
 
 function toast(msg) {
+  if (state.liveMode && !sheetBackdrop.classList.contains('open') && typeof liveNotice === 'function') {
+    if (liveNotice(msg)) return;
+  }
   const t = document.getElementById('toast');
   t.textContent = msg;
   t.classList.add('show');
@@ -3162,13 +3270,14 @@ function renderActions() {
   const assigned = state.actions.filter(Boolean).length;
   let h = `<section class="actions-wrap">
     <div class="actions-head">
-      <div><span class="view-title">Actions</span><span class="actions-count">${assigned} of 8 assigned</span></div>
+      <div><span class="view-title">Live actions</span><span class="actions-count">${assigned} of 8 assigned</span></div>
       <button class="btn primary" data-action="add-action" ${assigned >= 8 ? 'disabled' : ''}>+ Assign</button>
     </div>
-    <p class="actions-sub">Performance buttons <b>HW1–HW8</b>. <b>▶</b> fires a slot; <b>✎</b> edits it.</p>`;
+    <p class="actions-sub">Action slots <b>1–8</b>. <b>▶</b> fires a slot; <b>✎</b> edits it. Open <b>Live mode</b> for eight big touch buttons on screen.</p>
+    <button class="btn primary live-open-btn" data-action="open-live-mode" style="width:100%;height:42px;margin-bottom:10px">▶ Open Live mode — 8 big buttons</button>`;
   state.actions.forEach((a, i) => {
     if (!a) {
-      h += `<button class="action-empty" data-action="edit-action" data-slot="${i}"><span class="hw-badge">HW ${i + 1}</span><span>Unassigned — tap to assign an action</span><span class="plus">+</span></button>`;
+      h += `<button class="action-empty" data-action="edit-action" data-slot="${i}"><span class="hw-badge">A${i + 1}</span><span>Unassigned — tap to assign an action</span><span class="plus">+</span></button>`;
       return;
     }
     const sum = actionSummary(a);
@@ -3177,7 +3286,7 @@ function renderActions() {
     const live = isQueued ? 'Queued · fires at end of Pattern — press ■ to cancel' : sum.live;
     const liveOn = isQueued ? true : sum.liveOn;
     h += `<div class="action-card ${isQueued ? 'queued' : ''}">
-      <span class="hw-badge">HW ${i + 1}</span>
+      <span class="hw-badge">A${i + 1}</span>
       <div class="action-body">
         <div class="action-top"><span class="action-name">${escHtml(a.name)}</span><span class="action-when ${a.when === 'boundary' ? 'boundary' : ''}">${whenLabel}</span></div>
         <div class="action-meta">${escHtml(sum.meta)}</div>
@@ -3192,6 +3301,289 @@ function renderActions() {
   h += `</section>`;
   return h;
 }
+
+
+/* ---------- Live performance mode (8 big touch buttons) ---------- */
+let liveTimer = null;
+let liveWakeLock = null;
+
+const LIVE_TYPE_LABELS = {
+  'mute-scene': 'Mute scene',
+  'mute-toggle': 'Mute toggle',
+  'unmute-all': 'Unmute all',
+  'transport': 'Transport',
+  'pattern-load': 'Pattern',
+  'pattern-next': 'Pattern +',
+  'pattern-prev': 'Pattern −',
+  'route-mode': 'Track'
+};
+function liveActionIcon(type) {
+  const A = 'viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"';
+  switch (type) {
+    case 'transport':
+      return `<svg ${A}><path d="M7 4.5v15l12-7.5z" fill="currentColor" stroke="none"/></svg>`;
+    case 'mute-scene':
+    case 'mute-toggle':
+      return `<svg ${A}><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor" stroke="none"/><path d="m17 9 5 6M22 9l-5 6"/></svg>`;
+    case 'unmute-all':
+      return `<svg ${A}><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor" stroke="none"/><path d="M17 8.5a5 5 0 0 1 0 7M20 5.5a9 9 0 0 1 0 13"/></svg>`;
+    case 'pattern-load':
+      return `<svg ${A}><rect x="3" y="3" width="7" height="7" rx="1.6"/><rect x="14" y="3" width="7" height="7" rx="1.6"/><rect x="3" y="14" width="7" height="7" rx="1.6"/><rect x="14" y="14" width="7" height="7" rx="1.6"/></svg>`;
+    case 'pattern-next':
+      return `<svg ${A}><path d="M5 5l7 7-7 7M13 5l7 7-7 7"/></svg>`;
+    case 'pattern-prev':
+      return `<svg ${A}><path d="M19 5l-7 7 7 7M11 5l-7 7 7 7"/></svg>`;
+    case 'route-mode':
+      return `<svg ${A}><path d="M5 19C13 19 11 5 19 5"/><circle cx="5" cy="19" r="2" fill="currentColor" stroke="none"/><circle cx="19" cy="5" r="2" fill="currentColor" stroke="none"/></svg>`;
+    default:
+      return `<svg ${A}><circle cx="12" cy="12" r="8"/></svg>`;
+  }
+}
+function liveActionsKey() {
+  try { return JSON.stringify(state.actions || []); } catch (e) { return ''; }
+}
+function livePatternText(g, p) {
+  return `B${Math.max(0, Math.min(7, g | 0)) + 1}·${'ABCDEFGH'[Math.max(0, Math.min(7, p | 0))] || ('P' + ((p | 0) + 1))}`;
+}
+function liveLinkState() {
+  if (!state.hostOnline) return { text: 'Offline', cls: 'offline' };
+  const mode = state.audioMode || 'esp32';
+  const text = mode === 'both' ? 'Both' : (mode === 'phone' ? 'Phone' : 'Module');
+  return { text, cls: 'online' };
+}
+function liveActionState(a, i) {
+  if (!a) return { text: 'Tap to assign', active: false, queued: false };
+  if (state.queuedAction === i) return { text: 'Queued · tap to cancel', active: false, queued: true };
+  const sum = actionSummary(a);
+  const p = a.params || {};
+  switch (a.type) {
+    case 'transport':
+      return { text: state.playing ? 'Now playing' : 'Now stopped', active: !!state.playing, queued: false };
+    case 'mute-scene': {
+      const mask = Array.isArray(p.mask) ? p.mask : [];
+      const ids = mask.map((v, k) => v ? k : -1).filter(k => k >= 0);
+      if (sum.liveOn) return { text: 'Applied now', active: true, queued: false };
+      return { text: ids.length ? `Mutes ${chanListText(ids)}` : 'Opens all channels', active: false, queued: false };
+    }
+    case 'mute-toggle': {
+      const ids = Array.isArray(p.chans) ? p.chans : [];
+      return { text: ids.length ? `Flips ${chanListText(ids)}` : 'No channels set', active: false, queued: false };
+    }
+    case 'unmute-all':
+      return { text: sum.liveOn ? 'Applied now' : 'Clears all mutes', active: !!sum.liveOn, queued: false };
+    case 'pattern-load':
+      return { text: sum.liveOn ? 'Playing now' : 'Load pattern', active: !!sum.liveOn, queued: false };
+    case 'pattern-next':
+    case 'pattern-prev': {
+      const tgt = nextPatternTarget(a.type === 'pattern-next' ? 1 : -1, p.skipEmpty !== false);
+      return { text: tgt ? `→ ${livePatternText(tgt.g, tgt.p)}` : 'No pattern found', active: false, queued: false };
+    }
+    case 'route-mode': {
+      const mode = p.mode || 'route';
+      return {
+        text: mode === 'route' ? 'Play Track' : (mode === 'loop' ? 'Loop Pattern' : 'Toggle Track / Loop'),
+        active: mode === 'route' ? !!state.routeEnabled : (mode === 'loop' ? !state.routeEnabled : false),
+        queued: false
+      };
+    }
+    default:
+      return { text: sum.live || 'Ready', active: !!sum.liveOn, queued: false };
+  }
+}
+function liveButtonHtml(a, i) {
+  if (!a) {
+    return `<button class="live-btn empty" type="button" data-action="edit-action" data-slot="${i}" data-live-slot="${i}" aria-label="Action ${i + 1} empty — tap to assign">
+      <span class="live-btn-top"><span class="live-slot">${i + 1}</span><span class="live-ic" aria-hidden="true">${liveActionIcon('')}</span></span>
+      <span class="live-name-wrap"><span class="live-name">Empty</span></span>
+      <span class="live-state"><span class="st-dot" aria-hidden="true"></span><span class="live-state-text">Tap to assign</span></span>
+    </button>`;
+  }
+  return `<button class="live-btn" type="button" data-action="fire-action" data-slot="${i}" data-live-slot="${i}" data-type="${escHtml(a.type || '')}" aria-pressed="false" aria-label="Action ${i + 1}: ${escHtml(a.name || defaultActionName(a.type, a.params))}">
+    <span class="live-btn-top"><span class="live-slot">${i + 1}</span><span class="live-ic" aria-hidden="true">${liveActionIcon(a.type)}</span><span class="live-type">${escHtml(LIVE_TYPE_LABELS[a.type] || 'Action')}</span></span>
+    <span class="live-name-wrap"><span class="live-name">${escHtml(a.name || defaultActionName(a.type, a.params))}</span></span>
+    <span class="live-state"><span class="st-dot" aria-hidden="true"></span><span class="live-state-text">Ready</span></span>
+  </button>`;
+}
+function renderLiveMode() {
+  const app = document.getElementById('liveApp');
+  if (!app) return;
+  const actions = Array.isArray(state.actions) ? state.actions : [];
+  let btns = '';
+  for (let i = 0; i < 8; i++) btns += liveButtonHtml(actions[i] || null, i);
+  app.innerHTML = `<header class="live-head">
+      <div class="live-brand"><span class="brand-mark" aria-hidden="true"></span><span class="live-brand-text"><b>LIVE</b><small>${escHtml(currentBrand().sub)} · 8 action buttons</small></span></div>
+      <button class="live-menu-btn" type="button" data-action="open-live-menu" aria-label="Live menu">⋯</button>
+    </header>
+    <div class="live-status" id="liveStatus">
+      <span class="live-pill" id="liveTransportPill"><span class="live-dot" aria-hidden="true"></span><span id="liveTransportText">Stopped</span></span>
+      <span class="live-stat" id="livePatternText">B1·A</span>
+      <span class="live-stat sub" id="liveTrackText"></span>
+      <span class="live-stat sub" id="liveBpmText">${state.bpm} BPM</span>
+      <span class="live-pill live-link-chip" id="liveLinkChip"><span class="live-dot" aria-hidden="true"></span><span id="liveLinkText">Offline</span></span>
+    </div>
+    <div class="live-msg" id="liveNotice" role="status" aria-live="polite">Tap a button to fire · press 1–8</div>
+    <main class="live-grid" id="liveGrid" aria-label="Live action buttons">${btns}</main>`;
+  state.liveActionsKey = liveActionsKey();
+  refreshLiveModeState();
+}
+function refreshLiveModeState() {
+  if (!state.liveMode) return;
+  const app = document.getElementById('liveApp');
+  if (!app) return;
+  const transportPill = document.getElementById('liveTransportPill');
+  const transportText = document.getElementById('liveTransportText');
+  if (transportPill) transportPill.classList.toggle('playing', !!state.playing);
+  if (transportText) transportText.textContent = state.playing ? 'Playing' : 'Stopped';
+  const patternEl = document.getElementById('livePatternText');
+  if (patternEl) {
+    const usePlay = state.playing || (state.routeEnabled && state.route.length);
+    patternEl.textContent = livePatternText(usePlay ? state.playGroup : state.group, usePlay ? state.playPreset : state.preset);
+  }
+  const trackEl = document.getElementById('liveTrackText');
+  if (trackEl) trackEl.textContent = (state.routeEnabled && state.route.length) ? `Track ${state.routeIndex + 1}/${state.route.length}` : '';
+  const bpmEl = document.getElementById('liveBpmText');
+  if (bpmEl) bpmEl.textContent = `${state.bpm} BPM`;
+  const linkChip = document.getElementById('liveLinkChip');
+  const linkText = document.getElementById('liveLinkText');
+  if (linkChip && linkText) {
+    const link = liveLinkState();
+    linkChip.classList.toggle('online', link.cls === 'online');
+    linkChip.classList.toggle('offline', link.cls === 'offline');
+    linkText.textContent = link.text;
+  }
+  const actions = Array.isArray(state.actions) ? state.actions : [];
+  app.querySelectorAll('.live-btn[data-live-slot]').forEach(btn => {
+    const i = Number(btn.dataset.liveSlot);
+    const a = actions[i];
+    if (!a) return;
+    const st = liveActionState(a, i);
+    btn.classList.toggle('active', !!st.active);
+    btn.classList.toggle('queued', !!st.queued);
+    btn.setAttribute('aria-pressed', (st.active || st.queued) ? 'true' : 'false');
+    const label = btn.querySelector('.live-state-text');
+    if (label && label.textContent !== st.text) label.textContent = st.text;
+    const name = a.name || defaultActionName(a.type, a.params);
+    btn.setAttribute('aria-label', `Action ${i + 1}: ${name} — ${st.text}${st.queued ? ', tap to cancel' : ''}`);
+  });
+}
+function refreshLiveMode() {
+  if (!state.liveMode) return;
+  const app = document.getElementById('liveApp');
+  if (!app || !document.getElementById('liveGrid') || liveActionsKey() !== state.liveActionsKey) {
+    renderLiveMode();
+    return;
+  }
+  refreshLiveModeState();
+}
+function liveNotice(msg) {
+  const n = document.getElementById('liveNotice');
+  if (!n) return false;
+  n.textContent = msg;
+  n.classList.add('flash');
+  clearTimeout(liveNotice._t);
+  liveNotice._t = setTimeout(() => {
+    n.classList.remove('flash');
+    n.textContent = 'Tap a button to fire · press 1–8';
+  }, 2600);
+  return true;
+}
+function liveHashUrl(on) {
+  const u = new URL(location.href);
+  if (on) u.hash = 'live';
+  else if (u.hash === '#live') u.hash = '';
+  return u.href;
+}
+async function requestLiveWakeLock() {
+  try {
+    if (!('wakeLock' in navigator) || document.visibilityState !== 'visible' || liveWakeLock) return;
+    liveWakeLock = await navigator.wakeLock.request('screen');
+    if (liveWakeLock && liveWakeLock.addEventListener) liveWakeLock.addEventListener('release', () => { liveWakeLock = null; });
+  } catch (e) { liveWakeLock = null; }
+}
+function releaseLiveWakeLock() {
+  try { if (liveWakeLock && liveWakeLock.release) liveWakeLock.release(); } catch (e) {}
+  liveWakeLock = null;
+}
+function enterLiveMode(opts = {}) {
+  if (state.liveMode) { refreshLiveMode(); return; }
+  closeSheet();
+  const staleToast = document.getElementById('toast');
+  if (staleToast) staleToast.classList.remove('show');
+  state.liveMode = true;
+  document.body.classList.add('live-mode');
+  state.liveActionsKey = '';
+  renderLiveMode();
+  if (!opts.fromHistory && !opts.fromBoot) {
+    try { if (location.hash !== '#live') history.pushState({ cavianLive: true }, '', liveHashUrl(true)); } catch (e) {}
+  }
+  if (!liveTimer) liveTimer = setInterval(refreshLiveMode, 200);
+  requestLiveWakeLock();
+  document.title = `Cavian ${currentBrand().name} · Live`;
+  try { const app = document.getElementById('liveApp'); if (app) app.focus({ preventScroll: true }); } catch (e) {}
+}
+function exitLiveMode(opts = {}) {
+  if (!state.liveMode) return;
+  closeSheet();
+  state.liveMode = false;
+  document.body.classList.remove('live-mode');
+  if (liveTimer) { clearInterval(liveTimer); liveTimer = null; }
+  releaseLiveWakeLock();
+  if (!opts.fromHistory) {
+    try { if (location.hash === '#live') history.replaceState(null, '', liveHashUrl(false)); } catch (e) {}
+  }
+  if (!opts.silent) {
+    updateModeDom();
+    renderTab();
+    toast('Studio');
+  }
+}
+function syncLiveModeFromUrl() {
+  if (location.hash === '#live') {
+    if (!state.liveMode) enterLiveMode({ fromHistory: true });
+  } else if (state.liveMode) {
+    exitLiveMode({ fromHistory: true });
+  }
+}
+function fireLiveSlot(slot) {
+  if (slot < 0 || slot > 7) return;
+  if (!state.actions[slot]) {
+    doAction('edit-action', { dataset: { slot: String(slot) } });
+    return;
+  }
+  doAction('fire-action', { dataset: { slot: String(slot) } });
+  if (window.CavianStudio && typeof window.CavianStudio.scheduleSync === 'function') window.CavianStudio.scheduleSync(80);
+}
+function openLiveMenuSheet() {
+  const link = liveLinkState();
+  const sound = state.hostOnline
+    ? (state.audioMode === 'both' ? 'Phone + module audio' : (state.audioMode === 'phone' ? 'Phone audio' : 'Module DAC'))
+    : 'Local browser playback';
+  const soundSub = state.hostOnline ? sound : 'Offline — local browser playback';
+  openSheet(`<h3 class="sheet-title">Live mode</h3>
+    <p class="sheet-sub">8 big buttons using your action slots. Tap to fire; end-of-pattern actions pulse until the next downbeat. Reloading keeps Live mode via <code>#live</code>.</p>
+    <div class="sheet-block">
+      <div class="view-title">Now</div>
+      <p class="hint" style="margin-top:4px">${escHtml(link.text)} · ${escHtml(sound)} · ${state.bpm} BPM</p>
+    </div>
+    <div class="more-list" style="margin-top:6px">
+      <button class="more-row" data-action="open-sound">
+        <span class="mr-main"><span class="mr-ic">${uiIcon('sound')}</span><span><b>Sound &amp; outputs</b><small>${escHtml(soundSub)}</small></span></span>
+        <span class="mr-arrow" aria-hidden="true">›</span>
+      </button>
+      <button class="more-row" data-action="live-edit-actions">
+        <span class="mr-main"><span class="mr-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4l10.5-10.5a2.1 2.1 0 0 0-3-3L5 17v3z"/><path d="m13.5 6.5 3 3"/></svg></span><span><b>Edit action slots</b><small>Rename, reassign or change the 8 buttons</small></span></span>
+        <span class="mr-arrow" aria-hidden="true">›</span>
+      </button>
+      <button class="more-row danger-row" data-action="live-exit">
+        <span class="mr-main"><span class="mr-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4H5v16h5M14 8l4 4-4 4M18 12H9"/></svg></span><span><b>Exit live mode</b><small>Back to Studio — playback keeps running</small></span></span>
+        <span class="mr-arrow" aria-hidden="true">›</span>
+      </button>
+    </div>
+    <div class="swing-actions" style="margin-top:12px;grid-template-columns:1fr"><button class="btn ghost" data-action="close-sheet">Close</button></div>`);
+}
+window.addEventListener('popstate', syncLiveModeFromUrl);
+window.addEventListener('hashchange', syncLiveModeFromUrl);
+document.addEventListener('visibilitychange', () => { if (state.liveMode && document.visibilityState === 'visible') requestLiveWakeLock(); });
 
 function actionEditorHtml() {
   const d = state.actionDraft, a = d.a, type = a.type, info = ACTION_TYPES[type] || ACTION_TYPES['mute-scene'];
@@ -3253,8 +3645,8 @@ function actionEditorHtml() {
     fields = `<p class="hint" style="margin:8px 2px 0">No settings — this action brings every channel live.</p>`;
   }
   const typeOpts = ACTION_TYPE_ORDER.map(t => `<option value="${t}" ${t === type ? 'selected' : ''}>${ACTION_TYPES[t].label}</option>`).join('');
-  return `<h3 class="sheet-title">HW${d.slot + 1} · ${isNew ? 'Assign action' : 'Edit action'}</h3>
-    <p class="sheet-sub">Hardware button ${d.slot + 1} of 8 · performance actions change playback and mutes. Edit target stays put unless Follow Lanes is on.</p>
+  return `<h3 class="sheet-title">A${d.slot + 1} · ${isNew ? 'Assign action' : 'Edit action'}</h3>
+    <p class="sheet-sub">Action button ${d.slot + 1} of 8 · shown on the 8-button Live mode screen. Performance actions change playback and mutes; edit target stays put unless Follow Lanes is on.</p>
     <div class="sheet-block"><div class="view-title">Name</div><input id="actionName" class="select" type="text" maxlength="28" autocomplete="off" value="${escHtml(a.name || '')}" placeholder="${escHtml(defaultActionName(a.type, a.params))}" style="margin-top:6px"></div>
     <div class="sheet-block"><div class="view-title">Action</div><select id="actionType" class="select" style="margin-top:6px">${typeOpts}</select><p class="hint" style="margin-top:5px">${info.desc}</p></div>
     ${fields}
@@ -3266,9 +3658,9 @@ function actionEditorHtml() {
       <p class="hint">Instant fires as soon as pressed. End of Pattern queues until the current Pattern finishes so changes land on the next downbeat; while paused it fires immediately.</p>
     </div>
     <div class="swing-actions" style="grid-template-columns:1fr;margin-top:14px">
-      <button class="btn primary" data-action="save-action">Save to HW${d.slot + 1}</button>
+      <button class="btn primary" data-action="save-action">Save to Action ${d.slot + 1}</button>
     </div>
-    ${!isNew ? `<div class="route-low-row"><button class="btn ghost danger-soft" data-action="remove-action" style="height:32px;font-size:11px">Clear HW${d.slot + 1}</button></div>` : ''}`;
+    ${!isNew ? `<div class="route-low-row"><button class="btn ghost danger-soft" data-action="remove-action" style="height:32px;font-size:11px">Clear Action ${d.slot + 1}</button></div>` : ''}`;
 }
 
 function openActionEditor(slot, fresh = false) {
@@ -3906,7 +4298,7 @@ function openDeviceResetSheet() {
     const factory = state.resetConfirm === 'factory';
     const body = factory
       ? 'This permanently erases all device content <b>and</b> Wi-Fi/network configuration, including the NVS credential backup. The module restarts into the open <b>Cavian-Setup</b> hotspot (no password); you must reconnect to it and set up Wi-Fi again. There is no undo.'
-      : 'This permanently erases all content on the module: Patterns and live sequence, Module snapshots, custom WAV samples, Track/notes, hardware-button actions, FX/Aura settings and pattern names. Wi-Fi/network configuration is kept and the board reconnects automatically. There is no undo.';
+      : 'This permanently erases all content on the module: Patterns and live sequence, Module snapshots, custom WAV samples, Track/notes, action buttons, FX/Aura settings and pattern names. Wi-Fi/network configuration is kept and the board reconnects automatically. There is no undo.';
     openSheet(`<h3 class="sheet-title">${factory ? 'Delete content + network config?' : 'Delete content only?'}</h3>
       <p class="sheet-sub">Confirm this destructive reset.</p>
       <div class="reset-confirm-box" role="alert">
@@ -3922,7 +4314,7 @@ function openDeviceResetSheet() {
     <div class="reset-card">
       <h4>Delete content only <span>Keeps Wi-Fi</span></h4>
       <p>Erases all user content stored on the module:</p>
-      <ul><li>Patterns, live/autosaved sequence and module snapshot slots</li><li>Custom WAV samples and pattern names</li><li>Track, notes, hardware-button actions, FX/Aura and UI settings</li></ul>
+      <ul><li>Patterns, live/autosaved sequence and module snapshot slots</li><li>Custom WAV samples and pattern names</li><li>Track, notes, action buttons, FX/Aura and UI settings</li></ul>
       <p>Keeps Wi-Fi/network configuration — the board reconnects automatically after restarting.</p>
       <button class="btn ghost danger-soft" data-action="reset-ask" data-scope="content">Delete content only…</button>
     </div>
@@ -3986,9 +4378,13 @@ function openMoreSheet() {
   const sound = state.hostOnline ? (mode === 'both' ? 'Phone + module DAC' : (mode === 'phone' ? 'Phone audio' : 'Module DAC')) : 'Phone audio · offline';
   const undo = state.undo ? `<button class="btn ghost" data-action="undo" style="width:100%;height:38px;margin-top:8px">↶ Undo ${escHtml(state.undo.label)}</button>` : '';
   openSheet(`<h3 class="sheet-title">More</h3>
-    <p class="sheet-sub">Sound, songs, snapshots and appearance.</p>
+    <p class="sheet-sub">Live performance, sound, songs, snapshots and appearance.</p>
     <div class="more-list">
-      <button class="more-row primary-row" data-action="open-sound">
+      <button class="more-row primary-row" data-action="open-live-mode">
+        <span class="mr-main"><span class="mr-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="2.5" width="8" height="8" rx="2"/><rect x="13.5" y="2.5" width="8" height="8" rx="2"/><rect x="2.5" y="13.5" width="8" height="8" rx="2"/><rect x="13.5" y="13.5" width="8" height="8" rx="2"/></svg></span><span><b>Live mode</b><small>8 big on-screen buttons for performance</small></span></span>
+        <span class="mr-arrow" aria-hidden="true">›</span>
+      </button>
+      <button class="more-row" data-action="open-sound">
         <span class="mr-main"><span class="mr-ic">${uiIcon('sound')}</span><span><b>Sound &amp; outputs</b><small>${escHtml(sound)} · Gates / Sound / Both · Aura</small></span></span>
         <span class="mr-arrow" aria-hidden="true">›</span>
       </button>
@@ -3997,7 +4393,7 @@ function openMoreSheet() {
         <span class="mr-arrow" aria-hidden="true">›</span>
       </button>
       <button class="more-row" data-action="set-tab" data-tab="actions">
-        <span class="mr-main"><span class="mr-ic"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13.4 2 4.2 13.4h5.7L8.9 22l9.2-11.7h-5.8L13.4 2z"/></svg></span><span><b>Hardware buttons</b><small>8 performance action slots</small></span></span>
+        <span class="mr-main"><span class="mr-ic"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13.4 2 4.2 13.4h5.7L8.9 22l9.2-11.7h-5.8L13.4 2z"/></svg></span><span><b>Action buttons</b><small>Edit the 8 actions used in Live mode</small></span></span>
         <span class="mr-arrow" aria-hidden="true">›</span>
       </button>
       <button class="more-row" data-action="open-snapshots">
@@ -4423,6 +4819,7 @@ function updateTransportUI() {
   });
   updateContext();
   if (state.tab === 'sequence') updateNowRowDom();
+  if (state.liveMode) refreshLiveMode();
 }
 
 /* ---------- mock audio engine (Web Audio, synthesised — no samples) ---------- */
@@ -5944,9 +6341,10 @@ function openInfoSheet() {
       <li><b>Patterns:</b> 8 Banks × 8 Patterns. <b>Copy</b> duplicates pads, notes, hit chance, swing and lane loops into the next empty slot or a new Bank row. <b>×N</b> marks Track usage; <b>RIG</b> marks a Pattern sent to the board. <b>Save Pattern</b> keeps a reusable named Pattern; <b>Pattern Library</b> loads one into the selected slot or adds a copy to the Track.</li>
       <li><b>Track:</b> parts play in order with their own repeat count. <b>Follow</b> keeps the editor on the playing Pattern; turn it off to pin your edit while the Track keeps running. <b>✕</b> removes a part; the trash button clears the Pattern itself (Undo restores both).</li>
       <li><b>Sets (Track → Sets):</b> tap <b>Save Track</b> to keep a finished Track, then add sections named like Intro, Groove or Breakdown. <b>Play Set</b> runs each saved Track once and advances automatically. Saved Tracks, Patterns and Sets live in this browser and are included when you save a snapshot. Load a Track, Pattern or section independently to reuse it.</li>
+      <li><b>Live mode (More → Live mode):</b> full-screen performance view with 8 big buttons using your action slots. Tap to fire; queued end-of-pattern actions pulse until the next downbeat (tap again to cancel). The menu edits actions or sound and exits. Reloading keeps Live mode via <code>#live</code>.</li>
       <li><b>Snapshots (More):</b> Save new snapshots without overwriting; <b>Overwrite</b> asks first. Snapshots include the saved Tracks, Patterns and Sets library. Saved module snapshots are mirrored in this browser and restore automatically after a firmware flash — use <b>Download backup</b> to move them to another browser.</li>
       <li><b>Reset device (More → bottom):</b> permanently erase the module with two choices — <b>Delete content only</b> (keeps Wi-Fi) or <b>Delete content + network config</b> (restarts into the open Cavian-Setup hotspot). Both ask for confirmation; browser-only saved libraries/local snapshots stay in this browser.</li>
-      <li><b>FX:</b> dedicated VCO/synth and Sub bus effects before Aura. <b>Swing:</b> templates apply to the selected lane only; drag its per-step bars else use <b>Copy → all channels</b> to apply that groove to every lane. <b>Arrange tabs</b>, <b>Appearance</b>, <b>Hardware buttons</b> and <b>Snapshots</b> live in <b>More</b>.</li>
+      <li><b>FX:</b> dedicated VCO/synth and Sub bus effects before Aura. <b>Swing:</b> templates apply to the selected lane only; drag its per-step bars else use <b>Copy → all channels</b> to apply that groove to every lane. <b>Arrange tabs</b>, <b>Appearance</b>, <b>Action buttons</b> and <b>Snapshots</b> live in <b>More</b>.</li>
       <li><b>Module playback:</b> the board owns transport, Track and sound — closing or losing the browser keeps Loop/Track playback running. Reconnecting adopts the live state without restarting it. If you return while a Set section is playing, Studio reattaches to that Set and continues to the next section.</li>
       <li><b>Offline sketch:</b> when the module is offline, the browser plays and saves locally. <b>Send to rig</b> copies the Pattern to the module; on the device page linking is automatic.</li>
     </ul>
@@ -7690,6 +8088,23 @@ function doAction(action, el) {
     case 'open-more':
       openMoreSheet();
       break;
+    case 'open-live-mode':
+      enterLiveMode();
+      break;
+    case 'open-live-menu':
+      openLiveMenuSheet();
+      break;
+    case 'live-exit':
+      closeSheet();
+      exitLiveMode();
+      break;
+    case 'live-edit-actions':
+      closeSheet();
+      exitLiveMode({ silent: true });
+      state.tab = 'actions';
+      updateModeDom();
+      renderTab();
+      break;
     case 'open-device-reset':
       state.resetConfirm = null;
       openDeviceResetSheet();
@@ -8873,7 +9288,7 @@ function doAction(action, el) {
       state.actionDraft = null;
       closeSheet();
       renderTab();
-      toast(`HW${d.slot + 1} saved — ${a.name}`);
+      toast(`Action ${d.slot + 1} saved — ${a.name}`);
       break;
     }
     case 'remove-action': {
@@ -8884,7 +9299,7 @@ function doAction(action, el) {
       state.actionDraft = null;
       closeSheet();
       renderTab();
-      toast(`HW${slot + 1} cleared`);
+      toast(`Action ${slot + 1} cleared`);
       break;
     }
     case 'pick-theme': {
@@ -8968,6 +9383,12 @@ document.addEventListener('input', (e) => {
 });
 
 document.addEventListener('keydown', (e) => {
+  if (state.liveMode && !sheetBackdrop.classList.contains('open') && !e.ctrlKey && !e.metaKey && !e.altKey &&
+      /^[1-8]$/.test(e.key || '') && !(e.target && e.target.closest && e.target.closest('input, select, textarea, [contenteditable="true"]'))) {
+    e.preventDefault();
+    fireLiveSlot(Number(e.key) - 1);
+    return;
+  }
   if ((e.code === 'Space' || e.key === ' ') && !sheetBackdrop.classList.contains('open')) {
     const t = e.target;
     if (t && t.closest && t.closest('input, select, textarea, button, [contenteditable="true"]')) return;
@@ -10903,6 +11324,7 @@ function finishStudioBoot() {
       if (ok) { renderTab(); toast('Reattached to playing Set'); }
     }).catch(function () {});
   }
+  if (location.hash === '#live') enterLiveMode({ fromBoot: true });
 }
 async function bootStudio() {
   updateBrand();
@@ -11568,6 +11990,7 @@ bootStudio().catch(function (e) {
     state.hostOnline = online;
     if (typeof updatePlaySourceDom === 'function') updatePlaySourceDom();
     if (online !== wasOnline && typeof renderOutputsDeck === 'function' && state.mode === 'studio') renderOutputsDeck();
+    if (state.liveMode) refreshLiveMode();
     if (!online) {
       if (state.hostedAudio) disableHosted(false);
       window.__cavianAutoLinkAttempted = false;
