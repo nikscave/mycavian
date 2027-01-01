@@ -1651,6 +1651,7 @@ const MUTE_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" str
 
 const deepCopy = (o) => JSON.parse(JSON.stringify(o));
 const BLANK_START = new URLSearchParams(location.search).has('blank');
+const PUBLIC_DEMO = !window.CavianHost;
 const FLASH_BACKUP = new URLSearchParams(location.search).has('flashBackup');
 
 function buildCave() {
@@ -6431,7 +6432,7 @@ function openInfoSheet() {
       <li><b>Module playback:</b> the board owns transport, Track and sound — closing or losing the browser keeps Loop/Track playback running. Reconnecting adopts the live state without restarting it. If you return while a Set section is playing, Studio reattaches to that Set and continues to the next section.</li>
       <li><b>Offline sketch:</b> when the module is offline, the browser plays and saves locally. <b>Send to rig</b> copies the Pattern to the module; on the device page linking is automatic.</li>
     </ul>
-    <p class="hint" style="margin-top:12px"><a href="${BLANK_START ? 'studio.html' : 'studio.html?blank=1'}" style="color:var(--accent);font-weight:600;text-decoration:none">${BLANK_START ? '← Studio demo (House starter)' : 'Open blank studio canvas →'}</a> · <a href="index.html" style="color:var(--accent);font-weight:600;text-decoration:none">Classic mockup</a> · <a href="https://nikscave.github.io/Cavian-LaneShift/" target="_blank" rel="noopener" style="color:var(--accent);font-weight:600;text-decoration:none">VCV preview ↗</a></p>`);
+    <p class="hint" style="margin-top:12px"><a href="${BLANK_START ? 'studio.html' : 'studio.html?blank=1'}" style="color:var(--accent);font-weight:600;text-decoration:none">${BLANK_START ? (PUBLIC_DEMO ? '← Studio demo (Laser Cathedral)' : '← Studio demo') : 'Open blank studio canvas →'}</a> · <a href="index.html" style="color:var(--accent);font-weight:600;text-decoration:none">Classic mockup</a> · <a href="https://nikscave.github.io/Cavian-LaneShift/" target="_blank" rel="noopener" style="color:var(--accent);font-weight:600;text-decoration:none">VCV preview ↗</a></p>`);
 }
 function pipsHtml(info, showNow = true) {
   let p = '';
@@ -11461,6 +11462,11 @@ async function bootStudio() {
       if (!restoredLocal) {
         if (BLANK_START) {
           state.currentStyle = 'blank'; state.currentPack = null; state.tab = 'sequence';
+        } else if (PUBLIC_DEMO) {
+          // Public website demo opens on the ready-made Laser Cathedral track.
+          // Device-hosted Studio hydrates from the module or keeps the house
+          // starter fallback when the module is unreachable.
+          loadPlayPack('play-laser-cathedral', { fromUser: false, autoplay: false });
         } else {
           loadStyle('house', false);
         }
