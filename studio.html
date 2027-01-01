@@ -687,6 +687,11 @@ button:focus-visible { outline: 2px dashed #fff; outline-offset: 2px; }
 .action-ch:hover { border-color: var(--line-strong); color: var(--text); }
 .action-ch.active { background: var(--key-on-bg); border-color: transparent; color: var(--key-on-ink); }
 .action-ch.active small { opacity: .8; }
+.action-preset-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-top: 7px; }
+.action-preset { min-height: 38px; padding: 4px 3px; border-radius: 7px; border: 1px solid var(--line); background: var(--well); color: var(--text); font-family: 'Barlow', sans-serif; font-size: 10px; font-weight: 600; line-height: 1.1; cursor: pointer; touch-action: manipulation; }
+.action-preset:hover { border-color: var(--accent-border); color: var(--accent); }
+.action-preset:active { transform: translateY(1px); }
+@media (max-width: 350px) { .action-preset { font-size: 9px; padding: 4px 2px; } }
 
 /* ---------- buttons ---------- */
 .btn-ic { width: 15px; height: 15px; display: inline-block; vertical-align: -3px; margin-right: 5px; flex: none; }
@@ -1301,6 +1306,12 @@ body.live-mode .live-app {
   background: var(--app-bg); user-select: none; -webkit-user-select: none; outline: none;
 }
 .live-head { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.live-head-actions { flex: none; display: flex; align-items: center; gap: 6px; }
+.live-done-btn { display: none; height: 46px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--accent-border); background: var(--accent-soft); color: var(--accent); font-family: 'Barlow', sans-serif; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; cursor: pointer; touch-action: manipulation; }
+.live-done-btn:hover { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
+body.live-editing .live-done-btn { display: inline-flex; align-items: center; justify-content: center; }
+body.live-editing .live-btn { border-style: dashed; border-color: var(--accent-border); }
+body.live-editing .live-btn .live-type { color: var(--accent); }
 .live-brand { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .live-brand .brand-mark { height: 19px; flex: none; }
 .live-brand-text { display: flex; flex-direction: column; line-height: 1; min-width: 0; }
@@ -1543,7 +1554,7 @@ const THEMES = [
 
 const ACTION_TYPES = {
   'mute-scene': { label: 'Mute scene', desc: 'Apply a mute layout: chosen channels go silent and every other channel goes live.' },
-  'mute-toggle': { label: 'Mute toggle', desc: 'Flip the chosen channels between muted and live.' },
+  'mute-toggle': { label: 'Channel mute', desc: 'Latch-mute the chosen channels: tap once to mute, tap again to unmute. Other channels stay unchanged.' },
   'unmute-all': { label: 'Unmute all', desc: 'Bring every channel back in with one press.' },
   'transport': { label: 'Transport', desc: 'Play, stop, or toggle the transport.' },
   'pattern-load': { label: 'Load Pattern', desc: 'Send playback to a chosen Bank · Pattern and loop it. Follow Lanes decides whether the editor comes along.' },
@@ -1574,7 +1585,7 @@ function chanListText(chans) {
 function defaultActionParams(type) {
   switch (type) {
     case 'mute-scene': return { mask: emptyMask() };
-    case 'mute-toggle': return { chans: [] };
+    case 'mute-toggle': return { chans: [0] };
     case 'transport': return { mode: 'toggle' };
     case 'pattern-load': return { g: state.group, p: Math.min(7, state.preset + 1) };
     case 'pattern-next':
@@ -1587,9 +1598,15 @@ function defaultActionName(type, params) {
   const p = params || {};
   switch (type) {
     case 'mute-scene': return 'Mute scene';
-    case 'mute-toggle': return 'Mute toggle';
+    case 'mute-toggle': {
+      const chans = [...new Set(Array.isArray(p.chans) ? p.chans : [])].filter(i => Number.isInteger(i) && i >= 0 && i < 8).sort((a, b) => a - b);
+      if (!chans.length) return 'Mute toggle';
+      if (chans.length === 1) return `Mute CH${chans[0] + 1}`;
+      if (chans.length === 2) return `Mute CH${chans[0] + 1}+${chans[1] + 1}`;
+      return `Mute ${chanListText(chans)}`;
+    }
     case 'unmute-all': return 'Full Mix';
-    case 'transport': return p.mode === 'start' ? 'Start' : (p.mode === 'stop' ? 'Stop' : 'Play / Stop');
+    case 'transport': return p.mode === 'start' ? 'Start' : (p.mode === 'stop' ? 'Stop' : 'Start / Stop');
     case 'pattern-load': return `Load B${(p.g ?? 0) + 1}·P${(p.p ?? 0) + 1}`;
     case 'pattern-next': return 'Next Pattern';
     case 'pattern-prev': return 'Prev Pattern';
@@ -1597,23 +1614,36 @@ function defaultActionName(type, params) {
     default: return 'Action';
   }
 }
+function defaultLiveActions() {
+  const mute = ch => ({ name: `Mute CH${ch + 1}`, type: 'mute-toggle', when: 'tap', params: { chans: [ch] } });
+  return [
+    mute(0), mute(1), mute(2), mute(3),
+    { name: 'Start / Stop', type: 'transport', when: 'tap', params: { mode: 'toggle' } },
+    { name: 'Full Mix', type: 'unmute-all', when: 'tap', params: {} },
+    mute(4), mute(5)
+  ];
+}
+const ACTION_PRESETS = [
+  { id: 'mute-ch1', name: 'Mute CH1', type: 'mute-toggle', when: 'tap', params: { chans: [0] } },
+  { id: 'mute-ch2', name: 'Mute CH2', type: 'mute-toggle', when: 'tap', params: { chans: [1] } },
+  { id: 'mute-ch3', name: 'Mute CH3', type: 'mute-toggle', when: 'tap', params: { chans: [2] } },
+  { id: 'mute-ch4', name: 'Mute CH4', type: 'mute-toggle', when: 'tap', params: { chans: [3] } },
+  { id: 'start-stop', name: 'Start / Stop', type: 'transport', when: 'tap', params: { mode: 'toggle' } },
+  { id: 'full-mix', name: 'Full Mix', type: 'unmute-all', when: 'tap', params: {} },
+  { id: 'mute-all', name: 'Mute All', type: 'mute-scene', when: 'tap', params: { mask: [1, 1, 1, 1, 1, 1, 1, 1] } },
+  { id: 'next-pattern', name: 'Next Pattern', type: 'pattern-next', when: 'tap', params: { skipEmpty: true } }
+];
+function applyActionPreset(a, presetId) {
+  const preset = ACTION_PRESETS.find(x => x.id === presetId);
+  if (!preset || !a) return false;
+  a.type = preset.type;
+  a.name = preset.name;
+  a.when = preset.when || 'tap';
+  a.params = deepCopy(preset.params);
+  return true;
+}
 function starterActions(voices) {
-  const acts = Array(8).fill(null);
-  if (!Array.isArray(voices) || !voices.length) return acts;
-  const synth = voices.map((id, i) => (VOICE_BY_ID[id] && VOICE_BY_ID[id].group === 'Synth') ? i : -1).filter(i => i >= 0);
-  const hats = voices.map((id, i) => ['chat', 'ohat', 'ride'].includes(id) ? 1 : 0);
-  if (synth.length) {
-    acts[0] = { name: 'Drums Only', type: 'mute-scene', when: 'tap', params: { mask: Array.from({ length: 8 }, (_, i) => synth.includes(i) ? 1 : 0) } };
-  } else if (hats.some(Boolean)) {
-    acts[0] = { name: 'No Cymbals', type: 'mute-scene', when: 'tap', params: { mask: hats } };
-  }
-  acts[1] = { name: 'Full Mix', type: 'unmute-all', when: 'tap', params: {} };
-  acts[2] = { name: 'Play / Stop', type: 'transport', when: 'tap', params: { mode: 'toggle' } };
-  acts[3] = { name: 'Next Pattern', type: 'pattern-next', when: 'tap', params: { skipEmpty: true } };
-  const g = 0, p = 1;
-  acts[4] = { name: `Load B${g + 1}·P${p + 1}`, type: 'pattern-load', when: 'boundary', params: { g, p } };
-  acts[5] = { name: 'Play Track', type: 'route-mode', when: 'tap', params: { mode: 'route' } };
-  return acts;
+  return defaultLiveActions();
 }
 
 const SOUND_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6.5 9H3v6h3.5L11 19V5z" fill="currentColor" stroke="none"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>';
@@ -1862,6 +1892,7 @@ const state = {
   editingTrackPart: null,
   mode: 'studio',
   liveMode: false,
+  liveEditMode: false,
   liveActionsKey: '',
   currentPack: null,
   playSoundFilter: 'all',
@@ -1914,7 +1945,7 @@ const state = {
   playGroup: 0,
   playPreset: 0,
   followRoute: true,
-  actions: Array(8).fill(null),
+  actions: defaultLiveActions(),
   queuedAction: null,
   actionDraft: null,
   currentStyle: null,
@@ -2101,7 +2132,7 @@ if (BLANK_START) {
   state.snapshots = {};
   state.group = 0; state.preset = 0; state.channel = 0;
   state.playGroup = 0; state.playPreset = 0; state.followRoute = true;
-  state.actions = Array(8).fill(null); state.queuedAction = null; state.actionDraft = null;
+  state.actions = defaultLiveActions(); state.queuedAction = null; state.actionDraft = null;
   state.currentStyle = 'blank';
 }
 
@@ -3221,12 +3252,11 @@ function actionSummary(a) {
       };
     }
     case 'mute-toggle': {
-      const ids = Array.isArray(p.chans) ? p.chans : [];
-      return {
-        meta: ids.length ? `Mute toggle · flips ${chanListText(ids)}` : 'Mute toggle · no channels chosen yet',
-        live: ids.length ? '' : 'Nothing will change',
-        liveOn: false
-      };
+      const ids = [...new Set(Array.isArray(p.chans) ? p.chans : [])].filter(i => Number.isInteger(i) && i >= 0 && i < 8).sort((a, b) => a - b);
+      if (!ids.length) return { meta: 'Channel mute · no channels chosen yet', live: 'Nothing will change', liveOn: false };
+      const mutedIds = ids.filter(i => state.muted[i]);
+      const live = mutedIds.length === ids.length ? 'Muted now' : (mutedIds.length ? `${chanListText(mutedIds)} muted` : 'Live now');
+      return { meta: `Channel mute · ${chanListText(ids)}`, live, liveOn: mutedIds.length > 0 };
     }
     case 'unmute-all': {
       const n = state.muted.filter(Boolean).length;
@@ -3234,7 +3264,7 @@ function actionSummary(a) {
     }
     case 'transport': {
       const mode = p.mode || 'toggle';
-      const label = mode === 'toggle' ? 'toggle Play / Stop' : (mode === 'start' ? 'start playback' : 'stop playback');
+      const label = mode === 'toggle' ? 'toggle Start / Stop' : (mode === 'start' ? 'start all outputs' : 'stop all outputs');
       return { meta: `Transport · ${label}`, live: '', liveOn: false };
     }
     case 'pattern-load': {
@@ -3273,8 +3303,11 @@ function renderActions() {
       <div><span class="view-title">Live actions</span><span class="actions-count">${assigned} of 8 assigned</span></div>
       <button class="btn primary" data-action="add-action" ${assigned >= 8 ? 'disabled' : ''}>+ Assign</button>
     </div>
-    <p class="actions-sub">Action slots <b>1–8</b>. <b>▶</b> fires a slot; <b>✎</b> edits it. Open <b>Live mode</b> for eight big touch buttons on screen.</p>
-    <button class="btn primary live-open-btn" data-action="open-live-mode" style="width:100%;height:42px;margin-bottom:10px">▶ Open Live mode — 8 big buttons</button>`;
+    <p class="actions-sub">Action slots <b>1–8</b>. <b>▶</b> fires a slot; <b>✎</b> edits it. Open <b>Live mode</b> for eight big touch buttons — use its menu to edit slots in place.</p>
+    <div class="bank-actions one" style="margin:0 0 10px">
+      <button class="btn primary live-open-btn" data-action="open-live-mode">▶ Open Live mode — 8 big buttons</button>
+      <button class="btn ghost" data-action="reset-default-actions">↺ Load default Live deck</button>
+    </div>`;
   state.actions.forEach((a, i) => {
     if (!a) {
       h += `<button class="action-empty" data-action="edit-action" data-slot="${i}"><span class="hw-badge">A${i + 1}</span><span>Unassigned — tap to assign an action</span><span class="plus">+</span></button>`;
@@ -3309,9 +3342,9 @@ let liveWakeLock = null;
 
 const LIVE_TYPE_LABELS = {
   'mute-scene': 'Mute scene',
-  'mute-toggle': 'Mute toggle',
+  'mute-toggle': 'Channel mute',
   'unmute-all': 'Unmute all',
-  'transport': 'Transport',
+  'transport': 'All outputs',
   'pattern-load': 'Pattern',
   'pattern-next': 'Pattern +',
   'pattern-prev': 'Pattern −',
@@ -3366,8 +3399,12 @@ function liveActionState(a, i) {
       return { text: ids.length ? `Mutes ${chanListText(ids)}` : 'Opens all channels', active: false, queued: false };
     }
     case 'mute-toggle': {
-      const ids = Array.isArray(p.chans) ? p.chans : [];
-      return { text: ids.length ? `Flips ${chanListText(ids)}` : 'No channels set', active: false, queued: false };
+      const ids = [...new Set(Array.isArray(p.chans) ? p.chans : [])].filter(i => Number.isInteger(i) && i >= 0 && i < 8).sort((a, b) => a - b);
+      if (!ids.length) return { text: 'No channels set', active: false, queued: false };
+      const mutedIds = ids.filter(i => state.muted[i]);
+      if (!mutedIds.length) return { text: ids.length === 1 ? 'Live · tap to mute' : `All live · tap to mute`, active: false, queued: false };
+      if (mutedIds.length === ids.length) return { text: ids.length === 1 ? 'Muted · tap to unmute' : `All muted · tap to unmute`, active: true, queued: false };
+      return { text: `${chanListText(mutedIds)} muted · rest live`, active: true, queued: false };
     }
     case 'unmute-all':
       return { text: sum.liveOn ? 'Applied now' : 'Clears all mutes', active: !!sum.liveOn, queued: false };
@@ -3390,16 +3427,25 @@ function liveActionState(a, i) {
       return { text: sum.live || 'Ready', active: !!sum.liveOn, queued: false };
   }
 }
+function liveDefaultNotice() {
+  return state.liveEditMode ? 'Edit mode · tap a button to edit · Done when finished' : 'Tap a button to fire · press 1–8';
+}
 function liveButtonHtml(a, i) {
+  const editing = !!state.liveEditMode;
   if (!a) {
-    return `<button class="live-btn empty" type="button" data-action="edit-action" data-slot="${i}" data-live-slot="${i}" aria-label="Action ${i + 1} empty — tap to assign">
+    return `<button class="live-btn empty${editing ? ' edit-target' : ''}" type="button" data-action="edit-action" data-slot="${i}" data-live-slot="${i}" aria-label="Action ${i + 1} empty — tap to assign">
       <span class="live-btn-top"><span class="live-slot">${i + 1}</span><span class="live-ic" aria-hidden="true">${liveActionIcon('')}</span></span>
       <span class="live-name-wrap"><span class="live-name">Empty</span></span>
       <span class="live-state"><span class="st-dot" aria-hidden="true"></span><span class="live-state-text">Tap to assign</span></span>
     </button>`;
   }
-  return `<button class="live-btn" type="button" data-action="fire-action" data-slot="${i}" data-live-slot="${i}" data-type="${escHtml(a.type || '')}" aria-pressed="false" aria-label="Action ${i + 1}: ${escHtml(a.name || defaultActionName(a.type, a.params))}">
-    <span class="live-btn-top"><span class="live-slot">${i + 1}</span><span class="live-ic" aria-hidden="true">${liveActionIcon(a.type)}</span><span class="live-type">${escHtml(LIVE_TYPE_LABELS[a.type] || 'Action')}</span></span>
+  const actionAttr = editing ? 'edit-action' : 'fire-action';
+  const typeLabel = editing ? 'Tap to edit' : (LIVE_TYPE_LABELS[a.type] || 'Action');
+  const aria = editing
+    ? `Edit action ${i + 1}: ${a.name || defaultActionName(a.type, a.params)}`
+    : `Action ${i + 1}: ${a.name || defaultActionName(a.type, a.params)}`;
+  return `<button class="live-btn${editing ? ' edit-target' : ''}" type="button" data-action="${actionAttr}" data-slot="${i}" data-live-slot="${i}" data-type="${escHtml(a.type || '')}" aria-pressed="false" aria-label="${escHtml(aria)}">
+    <span class="live-btn-top"><span class="live-slot">${i + 1}</span><span class="live-ic" aria-hidden="true">${liveActionIcon(a.type)}</span><span class="live-type">${escHtml(typeLabel)}</span></span>
     <span class="live-name-wrap"><span class="live-name">${escHtml(a.name || defaultActionName(a.type, a.params))}</span></span>
     <span class="live-state"><span class="st-dot" aria-hidden="true"></span><span class="live-state-text">Ready</span></span>
   </button>`;
@@ -3412,7 +3458,10 @@ function renderLiveMode() {
   for (let i = 0; i < 8; i++) btns += liveButtonHtml(actions[i] || null, i);
   app.innerHTML = `<header class="live-head">
       <div class="live-brand"><span class="brand-mark" aria-hidden="true"></span><span class="live-brand-text"><b>LIVE</b><small>${escHtml(currentBrand().sub)} · 8 action buttons</small></span></div>
-      <button class="live-menu-btn" type="button" data-action="open-live-menu" aria-label="Live menu">⋯</button>
+      <div class="live-head-actions">
+        <button class="live-done-btn" type="button" data-action="live-done-edit" aria-label="Done editing actions">Done</button>
+        <button class="live-menu-btn" type="button" data-action="open-live-menu" aria-label="Live menu">⋯</button>
+      </div>
     </header>
     <div class="live-status" id="liveStatus">
       <span class="live-pill" id="liveTransportPill"><span class="live-dot" aria-hidden="true"></span><span id="liveTransportText">Stopped</span></span>
@@ -3421,7 +3470,7 @@ function renderLiveMode() {
       <span class="live-stat sub" id="liveBpmText">${state.bpm} BPM</span>
       <span class="live-pill live-link-chip" id="liveLinkChip"><span class="live-dot" aria-hidden="true"></span><span id="liveLinkText">Offline</span></span>
     </div>
-    <div class="live-msg" id="liveNotice" role="status" aria-live="polite">Tap a button to fire · press 1–8</div>
+    <div class="live-msg" id="liveNotice" role="status" aria-live="polite">${liveDefaultNotice()}</div>
     <main class="live-grid" id="liveGrid" aria-label="Live action buttons">${btns}</main>`;
   state.liveActionsKey = liveActionsKey();
   refreshLiveModeState();
@@ -3459,11 +3508,18 @@ function refreshLiveModeState() {
     const st = liveActionState(a, i);
     btn.classList.toggle('active', !!st.active);
     btn.classList.toggle('queued', !!st.queued);
-    btn.setAttribute('aria-pressed', (st.active || st.queued) ? 'true' : 'false');
-    const label = btn.querySelector('.live-state-text');
-    if (label && label.textContent !== st.text) label.textContent = st.text;
     const name = a.name || defaultActionName(a.type, a.params);
-    btn.setAttribute('aria-label', `Action ${i + 1}: ${name} — ${st.text}${st.queued ? ', tap to cancel' : ''}`);
+    let shown = st.text;
+    if (state.liveEditMode) {
+      shown = shown.replace(/ · tap to .*$/, '');
+      btn.removeAttribute('aria-pressed');
+      btn.setAttribute('aria-label', `Edit action ${i + 1}: ${name}`);
+    } else {
+      btn.setAttribute('aria-pressed', (st.active || st.queued) ? 'true' : 'false');
+      btn.setAttribute('aria-label', `Action ${i + 1}: ${name} — ${st.text}${st.queued ? ', tap to cancel' : ''}`);
+    }
+    const label = btn.querySelector('.live-state-text');
+    if (label && label.textContent !== shown) label.textContent = shown;
   });
 }
 function refreshLiveMode() {
@@ -3483,9 +3539,21 @@ function liveNotice(msg) {
   clearTimeout(liveNotice._t);
   liveNotice._t = setTimeout(() => {
     n.classList.remove('flash');
-    n.textContent = 'Tap a button to fire · press 1–8';
+    n.textContent = liveDefaultNotice();
   }, 2600);
   return true;
+}
+function enterLiveEditMode() {
+  if (!state.liveMode) return;
+  state.liveEditMode = true;
+  document.body.classList.add('live-editing');
+  renderLiveMode();
+}
+function exitLiveEditMode() {
+  if (!state.liveEditMode) return;
+  state.liveEditMode = false;
+  document.body.classList.remove('live-editing');
+  renderLiveMode();
 }
 function liveHashUrl(on) {
   const u = new URL(location.href);
@@ -3510,6 +3578,8 @@ function enterLiveMode(opts = {}) {
   const staleToast = document.getElementById('toast');
   if (staleToast) staleToast.classList.remove('show');
   state.liveMode = true;
+  state.liveEditMode = false;
+  document.body.classList.remove('live-editing');
   document.body.classList.add('live-mode');
   state.liveActionsKey = '';
   renderLiveMode();
@@ -3525,7 +3595,8 @@ function exitLiveMode(opts = {}) {
   if (!state.liveMode) return;
   closeSheet();
   state.liveMode = false;
-  document.body.classList.remove('live-mode');
+  state.liveEditMode = false;
+  document.body.classList.remove('live-mode', 'live-editing');
   if (liveTimer) { clearInterval(liveTimer); liveTimer = null; }
   releaseLiveWakeLock();
   if (!opts.fromHistory) {
@@ -3546,6 +3617,7 @@ function syncLiveModeFromUrl() {
 }
 function fireLiveSlot(slot) {
   if (slot < 0 || slot > 7) return;
+  if (state.liveEditMode) { openActionEditor(slot, true); return; }
   if (!state.actions[slot]) {
     doAction('edit-action', { dataset: { slot: String(slot) } });
     return;
@@ -3570,10 +3642,19 @@ function openLiveMenuSheet() {
         <span class="mr-main"><span class="mr-ic">${uiIcon('sound')}</span><span><b>Sound &amp; outputs</b><small>${escHtml(soundSub)}</small></span></span>
         <span class="mr-arrow" aria-hidden="true">›</span>
       </button>
-      <button class="more-row" data-action="live-edit-actions">
-        <span class="mr-main"><span class="mr-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4l10.5-10.5a2.1 2.1 0 0 0-3-3L5 17v3z"/><path d="m13.5 6.5 3 3"/></svg></span><span><b>Edit action slots</b><small>Rename, reassign or change the 8 buttons</small></span></span>
-        <span class="mr-arrow" aria-hidden="true">›</span>
-      </button>
+      ${state.liveEditMode
+        ? `<button class="more-row primary-row" data-action="live-done-edit">
+            <span class="mr-main"><span class="mr-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12l5 5L20 6"/></svg></span><span><b>Done editing</b><small>Return to performance mode</small></span></span>
+            <span class="mr-arrow" aria-hidden="true">›</span>
+          </button>
+          <button class="more-row danger-row" data-action="reset-default-actions">
+            <span class="mr-main"><span class="mr-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v5h5"/></svg></span><span><b>Reset actions to defaults</b><small>Mute CH1–CH6 · Start / Stop · Full Mix</small></span></span>
+            <span class="mr-arrow" aria-hidden="true">›</span>
+          </button>`
+        : `<button class="more-row" data-action="live-edit-actions">
+            <span class="mr-main"><span class="mr-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4l10.5-10.5a2.1 2.1 0 0 0-3-3L5 17v3z"/><path d="m13.5 6.5 3 3"/></svg></span><span><b>Edit action slots</b><small>Tap buttons to rename, reassign or change them</small></span></span>
+            <span class="mr-arrow" aria-hidden="true">›</span>
+          </button>`}
       <button class="more-row danger-row" data-action="live-exit">
         <span class="mr-main"><span class="mr-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4H5v16h5M14 8l4 4-4 4M18 12H9"/></svg></span><span><b>Exit live mode</b><small>Back to Studio — playback keeps running</small></span></span>
         <span class="mr-arrow" aria-hidden="true">›</span>
@@ -3599,7 +3680,7 @@ function actionEditorHtml() {
       cells += `<button class="action-ch ${on ? 'active' : ''}" data-action="action-toggle-chan" data-ch="${i}" aria-pressed="${on}" aria-label="Channel ${i + 1}, ${escHtml(v.name)}"><span>CH${i + 1}</span><small>${escHtml(VOICE_SHORT[v.id] || v.name)}</small></button>`;
     }
     fields = `<div class="sheet-block">
-      <div class="view-title">${type === 'mute-scene' ? 'Channels to mute' : 'Channels to flip'}</div>
+      <div class="view-title">${type === 'mute-scene' ? 'Channels to mute' : 'Channels to toggle'}</div>
       <p class="hint" style="margin:4px 2px 0">${type === 'mute-scene' ? 'Chosen channels go silent; every other channel goes live when fired.' : 'Chosen channels flip — muted become live and live become muted.'}</p>
       <div class="action-ch-grid">${cells}</div>
       ${type === 'mute-scene' && !mask.some(Boolean) ? '<p class="hint" style="margin-top:6px">No channels chosen — this action opens every channel.</p>' : ''}
@@ -3645,8 +3726,10 @@ function actionEditorHtml() {
     fields = `<p class="hint" style="margin:8px 2px 0">No settings — this action brings every channel live.</p>`;
   }
   const typeOpts = ACTION_TYPE_ORDER.map(t => `<option value="${t}" ${t === type ? 'selected' : ''}>${ACTION_TYPES[t].label}</option>`).join('');
+  const presetBtns = ACTION_PRESETS.map(pr => `<button type="button" class="action-preset" data-action="action-preset" data-preset="${pr.id}">${escHtml(pr.name)}</button>`).join('');
   return `<h3 class="sheet-title">A${d.slot + 1} · ${isNew ? 'Assign action' : 'Edit action'}</h3>
-    <p class="sheet-sub">Action button ${d.slot + 1} of 8 · shown on the 8-button Live mode screen. Performance actions change playback and mutes; edit target stays put unless Follow Lanes is on.</p>
+    <p class="sheet-sub">Action button ${d.slot + 1} of 8 · shown on the 8-button Live mode screen. Tap a quick preset or edit any field below.</p>
+    <div class="sheet-block"><div class="view-title">Quick presets</div><div class="action-preset-grid">${presetBtns}</div></div>
     <div class="sheet-block"><div class="view-title">Name</div><input id="actionName" class="select" type="text" maxlength="28" autocomplete="off" value="${escHtml(a.name || '')}" placeholder="${escHtml(defaultActionName(a.type, a.params))}" style="margin-top:6px"></div>
     <div class="sheet-block"><div class="view-title">Action</div><select id="actionType" class="select" style="margin-top:6px">${typeOpts}</select><p class="hint" style="margin-top:5px">${info.desc}</p></div>
     ${fields}
@@ -3671,7 +3754,7 @@ function openActionEditor(slot, fresh = false) {
     let a;
     if (existing) a = deepCopy(existing);
     else {
-      const type = 'mute-scene';
+      const type = 'mute-toggle';
       a = { name: '', type, when: 'tap', params: defaultActionParams(type) };
       a.name = defaultActionName(type, a.params);
     }
@@ -8100,11 +8183,22 @@ function doAction(action, el) {
       break;
     case 'live-edit-actions':
       closeSheet();
-      exitLiveMode({ silent: true });
-      state.tab = 'actions';
-      updateModeDom();
-      renderTab();
+      enterLiveEditMode();
       break;
+    case 'live-done-edit':
+      closeSheet();
+      exitLiveEditMode();
+      break;
+    case 'reset-default-actions': {
+      if (!window.confirm('Replace all 8 action slots with the default Live deck?\n\nMute CH1–CH6 · Start / Stop · Full Mix')) break;
+      state.actions = defaultLiveActions();
+      state.queuedAction = null;
+      state.actionDraft = null;
+      if (sheetBackdrop.classList.contains('open')) closeSheet();
+      renderTab();
+      toast('Default Live actions loaded');
+      break;
+    }
     case 'open-device-reset':
       state.resetConfirm = null;
       openDeviceResetSheet();
@@ -9244,6 +9338,8 @@ function doAction(action, el) {
       if (!state.actionDraft) break;
       syncActionDraftName();
       const a = state.actionDraft.a, ch = +el.dataset.ch;
+      const oldDefault = defaultActionName(a.type, a.params);
+      const keepName = !!(a.name && a.name.trim() && a.name !== oldDefault);
       if (a.type === 'mute-scene') {
         if (!Array.isArray(a.params.mask)) a.params.mask = emptyMask();
         a.params.mask[ch] = a.params.mask[ch] ? 0 : 1;
@@ -9251,6 +9347,7 @@ function doAction(action, el) {
         if (!Array.isArray(a.params.chans)) a.params.chans = [];
         a.params.chans = a.params.chans.includes(ch) ? a.params.chans.filter(i => i !== ch) : [...a.params.chans, ch].sort((x, y) => x - y);
       }
+      if (!keepName) a.name = defaultActionName(a.type, a.params);
       openActionEditor(state.actionDraft.slot, false);
       break;
     }
@@ -9262,6 +9359,12 @@ function doAction(action, el) {
       a.params.mode = el.dataset.value;
       if (!a.name || !a.name.trim() || a.name === oldDefault) a.name = defaultActionName(a.type, a.params);
       openActionEditor(d.slot, false);
+      break;
+    }
+    case 'action-preset': {
+      if (!state.actionDraft) break;
+      syncActionDraftName();
+      if (applyActionPreset(state.actionDraft.a, el.dataset.preset)) openActionEditor(state.actionDraft.slot, false);
       break;
     }
     case 'action-set-skip': {
@@ -9383,7 +9486,7 @@ document.addEventListener('input', (e) => {
 });
 
 document.addEventListener('keydown', (e) => {
-  if (state.liveMode && !sheetBackdrop.classList.contains('open') && !e.ctrlKey && !e.metaKey && !e.altKey &&
+  if (state.liveMode && !state.liveEditMode && !sheetBackdrop.classList.contains('open') && !e.ctrlKey && !e.metaKey && !e.altKey &&
       /^[1-8]$/.test(e.key || '') && !(e.target && e.target.closest && e.target.closest('input, select, textarea, [contenteditable="true"]'))) {
     e.preventDefault();
     fireLiveSlot(Number(e.key) - 1);
@@ -10797,7 +10900,7 @@ function loadStyle(id, fromUser = true) {
   state.currentPack = null;
   state.editingTrackPart = null;
   clearRememberedPlayPack();
-  state.actions = st.id === 'blank' ? Array(8).fill(null) : starterActions(st.voices);
+  state.actions = starterActions(st.voices);
   renderTab();
   restartTimer(state.playing);
   if (st.id === 'blank') toast('Blank canvas loaded');
@@ -10985,7 +11088,7 @@ function resetDeviceUiExtras() {
   state.scaleId = 'minor';
   state.voices = ['kick', 'snare', 'clap', 'chat', 'ohat', 'tom', 'cowbell', 'zap'];
   state.prob = defaultProbGrid();
-  state.actions = Array(8).fill(null);
+  state.actions = defaultLiveActions();
   state.queuedAction = null;
   state.actionDraft = null;
   state.currentStyle = null;
@@ -11698,7 +11801,13 @@ bootStudio().catch(function (e) {
   }
 
   function scheduleSync(delay) {
-    if (hostOnline() && state.hostHydrated) mirrorHostUiState();
+    if (hostOnline() && state.hostHydrated) {
+      mirrorHostUiState();
+      // UI extras (actions, lane loops, FX/scale) are only stored in ui.json;
+      // schedule a debounced stopped-state save so editing an action button
+      // survives reload without needing a transport start/stop.
+      if (!state.playing) schedulePersistUiState(Math.max(250, delay === undefined ? 650 : delay));
+    }
     // Host-offline/static page: keep the local browser backup. When the module
     // is online always sync state, even if audio monitoring is browser-local.
     if (!hostOnline() || !state.hostHydrated) {
