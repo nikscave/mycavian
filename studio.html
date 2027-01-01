@@ -679,15 +679,17 @@ button:focus-visible { outline: 2px dashed #fff; outline-offset: 2px; }
 
 /* ---------- tab bar ---------- */
 .tabbar {
-  position: sticky; bottom: 0; display: grid; grid-template-columns: repeat(5, 1fr);
+  position: sticky; bottom: 0; display: grid; grid-template-columns: repeat(var(--nav-cols, 6), minmax(0, 1fr));
   background: var(--app-bg);
   border-top: 1px solid var(--line);
   padding: 0 calc(4px + env(safe-area-inset-right)) calc(4px + env(safe-area-inset-bottom)) calc(4px + env(safe-area-inset-left));
   z-index: 20;
 }
+.nav-tabs { display: contents; }
+.tabbar button { min-width: 0; overflow: hidden; white-space: nowrap; }
 .tabbar button .vt-icon { display: flex; width: 19px; height: 19px; }
 .tabbar button .vt-icon svg { width: 19px; height: 19px; }
-.tabbar button { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; height: 58px; touch-action: manipulation; border: 0; background: transparent; color: var(--muted); font-family: 'Barlow', sans-serif; font-size: 10px; font-weight: 600; letter-spacing: .11em; text-transform: uppercase; cursor: pointer; }
+.tabbar button { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; height: 58px; touch-action: manipulation; border: 0; background: transparent; color: var(--muted); font-family: 'Barlow', sans-serif; font-size: 9.5px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; cursor: pointer; }
 .tabbar svg { width: 19px; height: 19px; fill: currentColor; }
 .tabbar button:hover { color: var(--muted); }
 .tabbar button.active { color: var(--accent); }
@@ -969,6 +971,13 @@ button:focus-visible { outline: 2px dashed #fff; outline-offset: 2px; }
   .sound-chip { padding: 0 7px; }
   .context-copy { padding: 0 8px; }
 }
+@media (max-width: 380px) {
+  .tabbar { padding-left: 2px; padding-right: 2px; }
+  .tabbar button { font-size: 8.5px; letter-spacing: .01em; gap: 3px; padding: 0 1px; }
+  .tabbar svg { width: 18px; height: 18px; }
+  .arrange-grip { width: 34px; }
+  .arrange-move { width: 34px; }
+}
 @media (max-width: 350px) {
   .top { gap: 6px; padding: calc(12px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) 9px calc(10px + env(safe-area-inset-left)); }
   .brand { gap: 5px; }
@@ -1060,6 +1069,57 @@ button:focus-visible { outline: 2px dashed #fff; outline-offset: 2px; }
   }
 }
 
+
+/* ---------- Arrange tabs sheet ---------- */
+.arrange-preview { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 4px 0 12px; padding: 8px; border-radius: 10px; border: 1px solid var(--line-soft); background: var(--well); }
+.arrange-chip { display: inline-flex; align-items: center; gap: 4px; height: 26px; padding: 0 7px; border-radius: 6px; background: var(--surface); border: 1px solid var(--line-soft); color: var(--muted); font-family: 'IBM Plex Mono', monospace; font-size: 8px; font-weight: 600; letter-spacing: .03em; text-transform: uppercase; white-space: nowrap; }
+.arrange-chip:first-child { border-color: var(--accent-border); background: var(--accent-soft); color: var(--accent); }
+.arrange-chip.fixed { border-style: dashed; color: var(--dim); }
+.arrange-chip .ac-sep { color: var(--dim); font-weight: 500; }
+.arrange-list { display: grid; gap: 5px; }
+.arrange-row { display: flex; align-items: center; gap: 7px; min-height: 54px; padding: 5px 7px 5px 5px; border-radius: 10px; border: 1px solid var(--line-soft); background: var(--surface); transition: border-color .12s, background .12s, box-shadow .12s, opacity .12s; }
+.arrange-row.dragging { border-color: var(--accent); background: var(--accent-soft); box-shadow: 0 8px 22px rgba(0, 0, 0, .35); position: relative; z-index: 2; }
+.arrange-list.dragging-list .arrange-row:not(.dragging) { opacity: .68; }
+.arrange-row.fixed { border-style: dashed; background: transparent; color: var(--muted); }
+.arrange-grip { flex: none; width: 38px; height: 42px; padding: 0; border: 0; border-radius: 7px; background: var(--well); color: var(--muted); display: inline-flex; align-items: center; justify-content: center; cursor: grab; touch-action: none; }
+.arrange-grip:hover { color: var(--text); }
+.arrange-grip:active { cursor: grabbing; }
+.arrange-grip svg { width: 17px; height: 17px; display: block; pointer-events: none; }
+.arrange-grip.locked { background: transparent; color: var(--dim); cursor: default; }
+.arrange-ic { flex: none; display: inline-flex; width: 22px; height: 22px; color: var(--accent); }
+.arrange-ic svg { width: 22px; height: 22px; display: block; }
+.arrange-name { flex: 1; min-width: 0; font-size: 13px; font-weight: 700; letter-spacing: .02em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.arrange-pos { flex: none; width: 20px; text-align: center; font-family: 'IBM Plex Mono', monospace; font-size: 9px; font-weight: 600; color: var(--dim); }
+.arrange-btns { display: flex; gap: 4px; flex: none; }
+.arrange-move { width: 38px; height: 42px; border-radius: 7px; border: 1px solid var(--line); background: var(--well); color: var(--text); font-size: 16px; line-height: 1; cursor: pointer; touch-action: manipulation; }
+.arrange-move:hover:not(:disabled) { border-color: var(--accent-border); color: var(--accent); }
+.arrange-move:disabled { opacity: .28; cursor: default; }
+.arrange-fixed-note { font-family: 'IBM Plex Mono', monospace; font-size: 8px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--dim); white-space: nowrap; }
+.arrange-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 12px; }
+.arrange-actions .btn { height: 42px; }
+.arrange-tip { display: flex; align-items: flex-start; gap: 7px; margin: 10px 2px 0; color: var(--muted); font-size: 11px; line-height: 1.45; }
+.arrange-tip b { color: var(--text); font-weight: 600; }
+
+/* ---------- Appearance sheet ---------- */
+.appearance-preview { display: flex; align-items: center; gap: 10px; margin: 2px 0 12px; padding: 10px; border-radius: 10px; border: 1px solid var(--line-soft); background: var(--well); }
+.ap-swatch { flex: none; width: 58px; height: 42px; border-radius: 8px; border: 1px solid var(--line); display: flex; align-items: flex-end; gap: 4px; padding: 7px; }
+.ap-swatch i { display: block; height: 4px; border-radius: 2px; flex: 1; }
+.ap-info { min-width: 0; }
+.ap-info b { display: block; font-size: 13px; font-weight: 700; }
+.ap-info small { display: block; color: var(--muted); font-size: 10.5px; margin-top: 2px; line-height: 1.35; }
+.appearance-section { margin-top: 14px; }
+.appearance-section .view-title { margin-bottom: 7px; }
+.theme-chips .tpl-btn { min-height: 44px; justify-content: flex-start; }
+.brand-chips .tpl-btn { min-height: 42px; }
+.appearance-note { margin: 7px 2px 0; color: var(--muted); font-size: 11px; line-height: 1.45; }
+
+/* ---------- Sound sheet browser toggle ---------- */
+.sound-local-block { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line-soft); background: var(--surface); }
+.sound-local-block .sl-text { min-width: 0; }
+.sound-local-block b { display: block; font-size: 12px; font-weight: 700; }
+.sound-local-block small { display: block; color: var(--muted); font-size: 10px; margin-top: 1px; }
+.sound-local-block .seg { flex: none; }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }
 }
@@ -1146,25 +1206,10 @@ button:focus-visible { outline: 2px dashed #fff; outline-offset: 2px; }
 
   <main class="view" id="view"></main>
 
-  <nav class="tabbar" aria-label="Views">
-    <button data-action="set-tab" data-tab="sequence" aria-label="Grid">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.6"/><rect x="14" y="3" width="7" height="7" rx="1.6"/><rect x="3" y="14" width="7" height="7" rx="1.6"/><rect x="14" y="14" width="7" height="7" rx="1.6"/></svg>
-      Grid
-    </button>
-    <button data-action="set-tab" data-tab="banks" aria-label="Patterns">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="4" rx="1.5"/><rect x="3" y="10" width="18" height="4" rx="1.5"/><rect x="3" y="16" width="18" height="4" rx="1.5"/></svg>
-      Patterns
-    </button>
-    <button data-action="set-tab" data-tab="route" aria-label="Track">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19C13 19 11 5 19 5"/><circle cx="5" cy="19" r="2" fill="currentColor" stroke="none"/><circle cx="19" cy="5" r="2" fill="currentColor" stroke="none"/></svg>
-      Track
-    </button>
-    <button data-action="set-tab" data-tab="fx" aria-label="FX">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>
-      FX
-    </button>
+  <nav class="tabbar" id="mainTabbar" aria-label="Views">
+    <div id="navTabs" class="nav-tabs"></div>
     <button id="moreTab" data-action="open-more" aria-label="More">
-      <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>
       More
     </button>
   </nav>
@@ -1527,6 +1572,7 @@ function scaleLabel() { return `${NOTE_NAMES[state.rootPc]} ${(SCALES[state.scal
 
 const state = {
   tab: 'sequence',
+  navOrder: ['sequence', 'banks', 'route', 'fx', 'swing'],
   brand: 'LaneShift',
   theme: 'graphite',
   soundOn: true,
@@ -1624,6 +1670,63 @@ function updateBrand() {
   if (el) el.textContent = b.sub;
   document.title = `Cavian ${b.name} · ${BLANK_START ? 'Blank canvas' : 'Studio'}`;
 }
+
+/* ---------- reorderable main navigation ---------- */
+const DEFAULT_NAV_ORDER = ['sequence', 'banks', 'route', 'fx', 'swing'];
+const NAV_TABS = {
+  sequence: {
+    label: 'Grid',
+    icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.6"/><rect x="14" y="3" width="7" height="7" rx="1.6"/><rect x="3" y="14" width="7" height="7" rx="1.6"/><rect x="14" y="14" width="7" height="7" rx="1.6"/></svg>'
+  },
+  banks: {
+    label: 'Patterns',
+    icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="4" rx="1.5"/><rect x="3" y="10" width="18" height="4" rx="1.5"/><rect x="3" y="16" width="18" height="4" rx="1.5"/></svg>'
+  },
+  route: {
+    label: 'Track',
+    icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19C13 19 11 5 19 5"/><circle cx="5" cy="19" r="2" fill="currentColor" stroke="none"/><circle cx="19" cy="5" r="2" fill="currentColor" stroke="none"/></svg>'
+  },
+  fx: {
+    label: 'FX',
+    icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>'
+  },
+  swing: {
+    label: 'Swing',
+    icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M3 12c2.5-8 5-8 7.5 0s5 8 7.5 0 3-5 3-5"/></svg>'
+  }
+};
+const NAV_ORDER_KEY = 'cavian.navOrder.v1';
+function normalizeNavOrder(list) {
+  if (!Array.isArray(list) || list.length !== DEFAULT_NAV_ORDER.length) return null;
+  const out = [];
+  for (const id of list) {
+    if (!NAV_TABS[id] || out.includes(id)) return null;
+    out.push(id);
+  }
+  return out.length === DEFAULT_NAV_ORDER.length ? out : null;
+}
+function loadNavOrderPref() {
+  try {
+    const saved = normalizeNavOrder(JSON.parse(localStorage.getItem(NAV_ORDER_KEY) || 'null'));
+    if (saved) state.navOrder = saved;
+  } catch (e) {}
+}
+function saveNavOrder() {
+  try { localStorage.setItem(NAV_ORDER_KEY, JSON.stringify(state.navOrder)); } catch (e) {}
+}
+function renderTabbar() {
+  const host = document.getElementById('navTabs');
+  const nav = document.getElementById('mainTabbar');
+  if (!host || !nav) return;
+  const order = normalizeNavOrder(state.navOrder) || DEFAULT_NAV_ORDER.slice();
+  state.navOrder = order;
+  host.innerHTML = order.map(id => {
+    const t = NAV_TABS[id];
+    return `<button data-action="set-tab" data-tab="${id}" aria-label="${t.label}">${t.icon}${t.label}</button>`;
+  }).join('');
+  nav.style.setProperty('--nav-cols', String(order.length + 1));
+}
+loadNavOrderPref();
 
 // preset loops + swing init
 for (let g = 0; g < 8; g++) {
@@ -3122,15 +3225,123 @@ function openSoundSheet() {
     <p class="sheet-sub">${where} Choose outputs, audio source, rig link and Aura color.</p>
     <div id="outputsDeck" aria-label="Outputs"></div>
     <p class="sound-help">Gates fire the 8 trigger/gate outputs. Sound plays 8 voices on two buses (CH1–4 left, CH5–8 right). Both runs them together. Changes save automatically.</p>
+    <div class="sound-local-block">
+      <div class="sl-text"><b>Browser sound</b><small>Plays locally when using Phone audio</small></div>
+      <div class="seg" role="group" aria-label="Browser sound">
+        <button class="${state.soundOn ? 'active' : ''}" data-action="sound-on" aria-pressed="${state.soundOn}">On</button>
+        <button class="${state.soundOn ? '' : 'active'}" data-action="sound-off" aria-pressed="${!state.soundOn}">Off</button>
+      </div>
+    </div>
     <div class="swing-actions" style="margin-top:12px;grid-template-columns:1fr"><button class="btn primary" data-action="close-sheet">Done</button></div>`);
   renderOutputsDeck();
+}
+
+function openAppearanceSheet(scrollTop = 0) {
+  const t = currentTheme();
+  const themeBtns = THEMES.map(th => `<button class="tpl-btn ${th.id === state.theme ? 'active' : ''}" data-action="pick-theme" data-theme="${th.id}" aria-pressed="${th.id === state.theme}"><i class="tsw" style="background:${th.sw.app};border-color:${th.sw.accent};box-shadow:inset 0 0 0 2px ${th.sw.pad}"></i>${th.name}</button>`).join('');
+  const brandBtns = BRANDS.map(b => `<button class="tpl-btn ${b.name === state.brand ? 'active' : ''}" data-action="pick-brand" data-brand="${b.name}" aria-pressed="${b.name === state.brand}">${b.name}</button>`).join('');
+  openSheet(`<h3 class="sheet-title">Appearance</h3>
+    <p class="sheet-sub">Make Studio yours. Changes apply instantly and this sheet stays open so you can compare.</p>
+    <div class="appearance-preview">
+      <span class="ap-swatch" aria-hidden="true" style="background:${t.sw.app};border-color:${t.sw.accent}"><i style="background:${t.sw.accent}"></i><i style="background:${t.sw.pad}"></i></span>
+      <div class="ap-info"><b>${escHtml(t.name)}</b><small>Current theme · ${escHtml(currentBrand().name)}</small></div>
+    </div>
+    <div class="appearance-section">
+      <div class="view-title">Theme</div>
+      <div class="theme-chips">${themeBtns}</div>
+      <p class="appearance-note">Tap any theme to preview it live. Your choice is saved on this device.</p>
+    </div>
+    <div class="appearance-section">
+      <div class="view-title">Working name</div>
+      <div class="brand-chips">${brandBtns}</div>
+      <p class="appearance-note">Changes the small name under CAVIAN in the header. Current: <b>Cavian ${escHtml(currentBrand().name)}</b>.</p>
+    </div>
+    <div class="swing-actions" style="margin-top:14px;grid-template-columns:1fr"><button class="btn primary" data-action="close-sheet">Done</button></div>`);
+  const body = sheet.querySelector('.sheet-body');
+  if (body && scrollTop) body.scrollTop = scrollTop;
+}
+
+function openArrangeSheet(scrollTop = 0) {
+  const iconMore = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>';
+  const grip = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M8 7h8M8 12h8M8 17h8"/></svg>';
+  const rows = state.navOrder.map((id, i) => {
+    const t = NAV_TABS[id];
+    return `<div class="arrange-row" data-tab="${id}">
+      <button class="arrange-grip" type="button" data-arrange-grip aria-label="Drag ${t.label} to reorder" title="Drag to reorder">${grip}</button>
+      <span class="arrange-ic" aria-hidden="true">${t.icon}</span>
+      <span class="arrange-name">${t.label}</span>
+      <span class="arrange-pos" aria-hidden="true">${i + 1}</span>
+      <div class="arrange-btns">
+        <button class="arrange-move" data-action="arrange-move" data-tab="${id}" data-dir="-1" aria-label="Move ${t.label} up" title="Move up" ${i === 0 ? 'disabled' : ''}>↑</button>
+        <button class="arrange-move" data-action="arrange-move" data-tab="${id}" data-dir="1" aria-label="Move ${t.label} down" title="Move down" ${i === state.navOrder.length - 1 ? 'disabled' : ''}>↓</button>
+      </div>
+    </div>`;
+  }).join('');
+  const preview = state.navOrder.map(id => `<span class="arrange-chip">${NAV_TABS[id].label}</span>`).join('') +
+    `<span class="arrange-chip fixed">More</span>`;
+  openSheet(`<h3 class="sheet-title">Arrange tabs</h3>
+    <p class="sheet-sub">Put your most-used view first. Drag the handles or use the arrows — the bottom bar updates live.</p>
+    <div class="arrange-preview" id="arrangePreview" aria-label="Bottom bar preview">${preview}</div>
+    <div class="arrange-list" id="arrangeList">
+      ${rows}
+      <div class="arrange-row fixed" aria-label="More stays last">
+        <span class="arrange-grip locked" aria-hidden="true">${grip}</span>
+        <span class="arrange-ic" aria-hidden="true">${iconMore}</span>
+        <span class="arrange-name">More</span>
+        <span class="arrange-fixed-note">Always last</span>
+      </div>
+    </div>
+    <div class="arrange-tip"><span aria-hidden="true">↕</span><span><b>Tip:</b> drag a row by its handle, or use the arrows for one-tap moves. Your order is saved on this device. <b>More</b> stays pinned last.</span></div>
+    <div class="arrange-actions">
+      <button class="btn ghost" data-action="arrange-reset">Reset order</button>
+      <button class="btn primary" data-action="close-sheet">Done</button>
+    </div>`);
+  const body = sheet.querySelector('.sheet-body');
+  if (body && scrollTop) body.scrollTop = scrollTop;
+}
+
+function updateArrangePreview() {
+  const el = document.getElementById('arrangePreview');
+  if (!el) return;
+  el.innerHTML = state.navOrder.map(id => `<span class="arrange-chip">${NAV_TABS[id].label}</span>`).join('') +
+    `<span class="arrange-chip fixed">More</span>`;
+}
+
+function moveNavTab(tab, dir) {
+  const i = state.navOrder.indexOf(tab);
+  const j = i + dir;
+  if (i < 0 || j < 0 || j >= state.navOrder.length) return false;
+  [state.navOrder[i], state.navOrder[j]] = [state.navOrder[j], state.navOrder[i]];
+  saveNavOrder();
+  renderTabbar();
+  renderTab();
+  return true;
+}
+
+function refreshArrangeSheet() {
+  if (!sheetBackdrop.classList.contains('open') || sheet.querySelector('.sheet-title')?.textContent.trim() !== 'Arrange tabs') return;
+  const body = sheet.querySelector('.sheet-body');
+  const scrollTop = body ? body.scrollTop : 0;
+  openArrangeSheet(scrollTop);
+  syncArrangeActive();
+}
+
+function syncArrangeActive() {
+  // renderTab() rebuilds the active nav classes after a reorder.
+  const nav = document.getElementById('mainTabbar');
+  if (!nav) return;
+  document.querySelectorAll('.tabbar button[data-tab]').forEach(b => {
+    const on = b.dataset.tab === state.tab;
+    b.classList.toggle('active', on);
+    if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+  });
 }
 
 function openMoreSheet() {
   const sound = state.hostOnline ? (state.hostedAudio ? 'ESP32 DAC' : 'Phone audio') : 'Phone audio · offline';
   const undo = state.undo ? `<button class="btn ghost" data-action="undo" style="width:100%;height:38px;margin-top:8px">↶ Undo ${escHtml(state.undo.label)}</button>` : '';
   openSheet(`<h3 class="sheet-title">More</h3>
-    <p class="sheet-sub">Sound, songs, snapshots and settings.</p>
+    <p class="sheet-sub">Sound, songs, snapshots and appearance.</p>
     <div class="more-list">
       <button class="more-row primary-row" data-action="open-sound">
         <span class="mr-main"><span class="mr-ic">${uiIcon('sound')}</span><span><b>Sound &amp; outputs</b><small>${escHtml(sound)} · Gates / Sound / Both · Aura</small></span></span>
@@ -3138,10 +3349,6 @@ function openMoreSheet() {
       </button>
       <button class="more-row" data-action="open-play-sounds">
         <span class="mr-main"><span class="mr-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg></span><span><b>Songs &amp; starters</b><small>${PLAY_PACKS.length - 1} ready-made songs + styles &amp; breaks</small></span></span>
-        <span class="mr-arrow" aria-hidden="true">›</span>
-      </button>
-      <button class="more-row" data-action="set-tab" data-tab="swing">
-        <span class="mr-main"><span class="mr-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M3 12c2.5-8 5-8 7.5 0s5 8 7.5 0 3-5 3-5"/></svg></span><span><b>Swing</b><small>Templates and per-step groove</small></span></span>
         <span class="mr-arrow" aria-hidden="true">›</span>
       </button>
       <button class="more-row" data-action="set-tab" data-tab="actions">
@@ -3156,8 +3363,16 @@ function openMoreSheet() {
         <span class="mr-main"><span class="mr-ic">${uiIcon('board')}</span><span><b>Custom samples</b><small>Upload a WAV to the ESP32</small></span></span>
         <span class="mr-arrow" aria-hidden="true">›</span>
       </button>
+      <button class="more-row" data-action="open-appearance">
+        <span class="mr-main"><span class="mr-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18c1.5 0 2.2-1 2.2-2.1 0-1.6-1.5-1.9-1.5-3.2 0-1 .8-1.7 2.2-1.7H17a4 4 0 0 0 4-4c0-4-4-7-9-7z"/><circle cx="7.5" cy="11" r="1.1" fill="currentColor" stroke="none"/><circle cx="11" cy="7.5" r="1.1" fill="currentColor" stroke="none"/><circle cx="15.5" cy="8.5" r="1.1" fill="currentColor" stroke="none"/></svg></span><span><b>Appearance</b><small>${escHtml(currentTheme().name)} theme · ${escHtml(currentBrand().name)}</small></span></span>
+        <span class="mr-arrow" aria-hidden="true">›</span>
+      </button>
+      <button class="more-row" data-action="open-arrange">
+        <span class="mr-main"><span class="mr-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/><circle cx="9" cy="7" r="2" fill="currentColor" stroke="none"/><circle cx="15" cy="12" r="2" fill="currentColor" stroke="none"/><circle cx="7" cy="17" r="2" fill="currentColor" stroke="none"/></svg></span><span><b>Arrange tabs</b><small>Reorder Grid, Patterns, Track, FX and Swing</small></span></span>
+        <span class="mr-arrow" aria-hidden="true">›</span>
+      </button>
       <button class="more-row" data-action="open-info">
-        <span class="mr-main"><span class="mr-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg></span><span><b>Help &amp; settings</b><small>Quick guide, theme and working name</small></span></span>
+        <span class="mr-main"><span class="mr-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg></span><span><b>Help &amp; guide</b><small>Quick guide, touch gestures and links</small></span></span>
         <span class="mr-arrow" aria-hidden="true">›</span>
       </button>
     </div>
@@ -3481,7 +3696,7 @@ function renderTab() {
   });
   const moreTab = document.getElementById('moreTab');
   if (moreTab) {
-    const on = state.tab === 'actions' || state.tab === 'swing';
+    const on = state.tab === 'actions';
     moreTab.classList.toggle('active', on);
     if (on) moreTab.setAttribute('aria-current', 'page'); else moreTab.removeAttribute('aria-current');
   }
@@ -4511,8 +4726,12 @@ function triggerStepSounds() {
 }
 
 function syncSoundButtons() {
-  document.querySelectorAll('#sheet [data-action="sound-on"]').forEach(b => b.classList.toggle('active', state.soundOn));
-  document.querySelectorAll('#sheet [data-action="sound-off"]').forEach(b => b.classList.toggle('active', !state.soundOn));
+  document.querySelectorAll('#sheet [data-action="sound-on"]').forEach(b => {
+    b.classList.toggle('active', state.soundOn); b.setAttribute('aria-pressed', String(state.soundOn));
+  });
+  document.querySelectorAll('#sheet [data-action="sound-off"]').forEach(b => {
+    b.classList.toggle('active', !state.soundOn); b.setAttribute('aria-pressed', String(!state.soundOn));
+  });
 }
 
 /* ---------- playback playhead ----------
@@ -5033,8 +5252,6 @@ function closeLaneSheetIfOpen() {
 }
 
 function openInfoSheet() {
-  const themeBtns = THEMES.map(t => `<button class="tpl-btn ${t.id === state.theme ? 'active' : ''}" data-action="pick-theme" data-theme="${t.id}"><i class="tsw" style="background:${t.sw.app};border-color:${t.sw.accent};box-shadow:inset 0 0 0 2px ${t.sw.pad}"></i>${t.name}</button>`).join('');
-  const brandBtns = BRANDS.map(b => `<button class="tpl-btn ${b.name === state.brand ? 'active' : ''}" data-action="pick-brand" data-brand="${b.name}">${b.name}</button>`).join('');
   openSheet(`
     <h3 class="sheet-title">Studio guide</h3>
     <p class="sheet-sub">One screen: build pads, copy to a new Pattern, then arrange them in Track. Changes save automatically.</p>
@@ -5050,28 +5267,9 @@ function openInfoSheet() {
       <li><b>Lane sheet (tap a lane name):</b> change its voice, play it, set <b>Hit chance</b> (0–100% per Pattern), choose <b>∞ Forever</b> or <b>×N with Fill</b>, and edit synth pitch notes.</li>
       <li><b>Patterns:</b> 8 Banks × 8 Patterns. <b>Copy</b> duplicates pads, notes, hit chance, swing and lane loops into the next empty slot or a new Bank row. <b>×N</b> marks Track usage; <b>RIG</b> marks a Pattern sent to the board.</li>
       <li><b>Track:</b> parts play in order with their own repeat count. <b>Follow</b> keeps the editor on the playing Pattern; turn it off to pin your edit while the Track keeps running. <b>✕</b> removes a part; the trash button clears the Pattern itself (Undo restores both).</li>
-      <li><b>FX:</b> dedicated VCO/synth and Sub bus effects before Aura. <b>Swing:</b> templates (all 8 lanes) or per-step groove. <b>Hardware buttons</b> and <b>Snapshots</b> live in <b>More</b>.</li>
+      <li><b>FX:</b> dedicated VCO/synth and Sub bus effects before Aura. <b>Swing:</b> templates (all 8 lanes) or per-step groove. <b>Arrange tabs</b>, <b>Appearance</b>, <b>Hardware buttons</b> and <b>Snapshots</b> live in <b>More</b>.</li>
       <li><b>Offline sketch:</b> when the ESP32 is offline, the browser plays and saves locally. <b>Send to rig</b> copies the Pattern to the module; on the device page linking is automatic.</li>
     </ul>
-    <details class="sheet-more">
-      <summary>Appearance &amp; working name</summary>
-      <div class="brand-picker">
-        <div class="view-title">Appearance</div>
-        <div class="theme-chips">${themeBtns}</div>
-      </div>
-      <div class="brand-picker">
-        <div class="view-title">Working name</div>
-        <div class="brand-chips">${brandBtns}</div>
-      </div>
-      <div class="brand-picker">
-        <div class="view-title">Browser sound</div>
-        <div class="seg" role="group" aria-label="Browser sound" style="display:inline-flex;margin:6px 0 8px">
-          <button class="${state.soundOn ? 'active' : ''}" data-action="sound-on" aria-pressed="${state.soundOn}">On</button>
-          <button class="${state.soundOn ? '' : 'active'}" data-action="sound-off" aria-pressed="${!state.soundOn}">Off</button>
-        </div>
-        <p class="hint" style="margin:0">Used for local/phone sound. Drums, Synth and FX voices are synthesised — no audio files needed.</p>
-      </div>
-    </details>
     <p class="hint" style="margin-top:12px"><a href="${BLANK_START ? 'studio.html' : 'studio.html?blank=1'}" style="color:var(--accent);font-weight:600;text-decoration:none">${BLANK_START ? '← Studio demo (House starter)' : 'Open blank studio canvas →'}</a> · <a href="index.html" style="color:var(--accent);font-weight:600;text-decoration:none">Classic mockup</a> · <a href="https://nikscave.github.io/Cavian-LaneShift/" target="_blank" rel="noopener" style="color:var(--accent);font-weight:600;text-decoration:none">VCV preview ↗</a></p>`);
 }
 function pipsHtml(info, showNow = true) {
@@ -5812,6 +6010,26 @@ function doAction(action, el) {
     case 'open-more':
       openMoreSheet();
       break;
+    case 'open-appearance':
+      openAppearanceSheet();
+      break;
+    case 'open-arrange':
+      openArrangeSheet();
+      break;
+    case 'arrange-move': {
+      const scroll = sheet.querySelector('.sheet-body')?.scrollTop || 0;
+      if (moveNavTab(el.dataset.tab, +el.dataset.dir || 0)) openArrangeSheet(scroll);
+      break;
+    }
+    case 'arrange-reset': {
+      state.navOrder = DEFAULT_NAV_ORDER.slice();
+      saveNavOrder();
+      renderTabbar();
+      renderTab();
+      openArrangeSheet();
+      toast('Tab order reset');
+      break;
+    }
     case 'open-play-sounds':
       openPlaySoundsSheet();
       break;
@@ -6703,20 +6921,28 @@ function doAction(action, el) {
       toast(`HW${slot + 1} cleared`);
       break;
     }
-    case 'pick-brand':
+    case 'pick-brand': {
       state.brand = el.dataset.brand;
       try { localStorage.setItem('cavian.brand', state.brand); } catch (err) {}
       updateBrand();
-      openInfoSheet();
+      if (sheetBackdrop.classList.contains('open') && sheet.querySelector('.sheet-title')?.textContent.trim() === 'Appearance') {
+        const scroll = sheet.querySelector('.sheet-body')?.scrollTop || 0;
+        openAppearanceSheet(scroll);
+      }
       toast(`Working name: Cavian ${state.brand}`);
       break;
-    case 'pick-theme':
+    }
+    case 'pick-theme': {
       state.theme = el.dataset.theme;
       try { localStorage.setItem('cavian.theme', state.theme); } catch (err) {}
       applyTheme();
-      closeSheet();
+      if (sheetBackdrop.classList.contains('open') && sheet.querySelector('.sheet-title')?.textContent.trim() === 'Appearance') {
+        const scroll = sheet.querySelector('.sheet-body')?.scrollTop || 0;
+        openAppearanceSheet(scroll);
+      }
       toast(`Theme: ${currentTheme().name}`);
       break;
+    }
   }
 }
 
@@ -6842,6 +7068,63 @@ function toggleGridDragCell(cell) {
   paintStepCellDom(cell, ch, s);
   if (window.CavianStudio && window.CavianStudio.scheduleSync) window.CavianStudio.scheduleSync(140);
 }
+
+let arrangeDrag = null;
+function readArrangeOrderFromDom() {
+  const list = document.getElementById('arrangeList');
+  if (!list) return;
+  const tabs = [...list.querySelectorAll('.arrange-row[data-tab]')].map(r => r.dataset.tab);
+  const order = normalizeNavOrder(tabs);
+  if (!order) return;
+  state.navOrder = order;
+  updateArrangePreview();
+}
+function startArrangeDrag(e) {
+  const grip = e.target && e.target.closest ? e.target.closest('.arrange-grip[data-arrange-grip]') : null;
+  if (!grip) return;
+  if (e.pointerType === 'mouse' && e.button !== 0) return;
+  const row = grip.closest('.arrange-row[data-tab]');
+  const list = document.getElementById('arrangeList');
+  if (!row || !list) return;
+  e.preventDefault();
+  arrangeDrag = { pointerId: e.pointerId, row, list, grip };
+  row.classList.add('dragging');
+  list.classList.add('dragging-list');
+  try { grip.setPointerCapture(e.pointerId); } catch (err) {}
+}
+function moveArrangeDrag(e) {
+  if (!arrangeDrag || e.pointerId !== arrangeDrag.pointerId) return;
+  e.preventDefault();
+  const { row, list } = arrangeDrag;
+  const y = e.clientY;
+  const rows = [...list.querySelectorAll('.arrange-row[data-tab]')].filter(r => r !== row);
+  for (const target of rows) {
+    const r = target.getBoundingClientRect();
+    if (y >= r.top && y <= r.bottom) {
+      const after = y > r.top + r.height / 2;
+      list.insertBefore(row, after ? target.nextSibling : target);
+      readArrangeOrderFromDom();
+      break;
+    }
+  }
+}
+function endArrangeDrag(e) {
+  if (!arrangeDrag || (e && e.pointerId !== arrangeDrag.pointerId)) return;
+  const d = arrangeDrag;
+  arrangeDrag = null;
+  d.row.classList.remove('dragging');
+  d.list.classList.remove('dragging-list');
+  try { d.grip.releasePointerCapture(d.pointerId); } catch (err) {}
+  readArrangeOrderFromDom();
+  saveNavOrder();
+  renderTabbar();
+  renderTab();
+  refreshArrangeSheet();
+}
+document.addEventListener('pointerdown', startArrangeDrag, { passive: false });
+document.addEventListener('pointermove', moveArrangeDrag, { passive: false });
+document.addEventListener('pointerup', endArrangeDrag);
+document.addEventListener('pointercancel', endArrangeDrag);
 
 let bpmDrag = null;
 let gridDrag = null;
@@ -8619,6 +8902,7 @@ function buildHostUiStateDoc() {
 function finishStudioBoot() {
   state.mode = 'studio';
   updateModeDom();
+  renderTabbar();
   updateTransportUI();
   renderTab();
   if (state.playing && state.hostUserDisabled) {
