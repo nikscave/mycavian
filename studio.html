@@ -3179,28 +3179,36 @@ function updatePlayGridDom() {
 function editContextHtml() {
   const e = state.editingTrackPart;
   if (!e) return '';
+  const pinned = !!(state.routeEnabled && state.route.length);
   return `<div class="edit-context-bar" role="status">
     <span class="ec-badge" aria-hidden="true">✎</span>
-    <span class="ec-text"><b>Editing ${escHtml(sectionName(e.g, e.p))}</b><small>Track part ${e.index + 1} of ${state.route.length} · looping this Pattern</small></span>
+    <span class="ec-text"><b>Editing ${escHtml(sectionName(e.g, e.p))}</b><small>Track part ${e.index + 1} of ${state.route.length} · ${pinned ? 'Track keeps playing · pinned here' : 'looping this Pattern'}</small></span>
     <button class="ec-done" data-action="edit-part-done" aria-label="Finish editing and return to Track">Back to Track</button>
   </div>`;
 }
 function editTrackPart(i) {
   const st = state.route[i];
   if (!st) return false;
+  const trackWasOn = !!(state.routeEnabled && state.route.length);
   state.editingTrackPart = { index: i, g: st.g, p: st.p };
-  state.routeEnabled = false;
-  state.routeIndex = 0;
-  state.routePlayed = 0;
-  state.cycleIndex = 0;
   state.group = st.g;
   state.preset = st.p;
-  state.playGroup = st.g;
-  state.playPreset = st.p;
-  state.hostTrackPosOverride = null;
   state.queuedAction = null;
   state.followRoute = false;
-  lockHostActivePattern(st.g, st.p);
+  if (trackWasOn) {
+    // Track keeps running on its own sequence; pin ONLY the editor to this part.
+    state.hostActiveHold = null;
+  } else {
+    // Loop Pattern mode: edit this part's Pattern as a standalone loop.
+    state.routeEnabled = false;
+    state.routeIndex = 0;
+    state.routePlayed = 0;
+    state.cycleIndex = 0;
+    state.playGroup = st.g;
+    state.playPreset = st.p;
+    state.hostTrackPosOverride = null;
+    lockHostActivePattern(st.g, st.p);
+  }
   return true;
 }
 
@@ -6637,17 +6645,25 @@ function doAction(action, el) {
     case 'edit-part-done': {
       const e = state.editingTrackPart;
       if (!e) break;
+      const trackWasOn = !!(state.routeEnabled && state.route.length);
       state.editingTrackPart = null;
       const hadRoute = state.route.length > 0;
       if (hadRoute) {
-        state.routeIndex = Math.max(0, Math.min(state.route.length - 1, e.index));
-        state.routePlayed = 0;
-        state.cycleIndex = 0;
-        state.queuedAction = null;
-        state.routeEnabled = true;
         state.followRoute = true;
-        routeSyncToCurrentStop();
-        queueHostTrackPosition(state.routeIndex, 0);
+        if (trackWasOn) {
+          // Track kept playing while pinned: adopt whichever part is playing
+          // now; do NOT jump the device back to the edited part.
+          state.queuedAction = null;
+          routeSyncToCurrentStop();
+        } else {
+          state.routeIndex = Math.max(0, Math.min(state.route.length - 1, e.index));
+          state.routePlayed = 0;
+          state.cycleIndex = 0;
+          state.queuedAction = null;
+          state.routeEnabled = true;
+          routeSyncToCurrentStop();
+          queueHostTrackPosition(state.routeIndex, 0);
+        }
         state.playPages = buildPlayPagesFromCurrent();
       }
       if (state.mode === 'play') {
@@ -6799,6 +6815,7 @@ function doAction(action, el) {
       break;
     }
     case 'edit-playing':
+      state.editingTrackPart = null;
       state.group = state.playGroup;
       state.preset = state.playPreset;
       state.tab = 'sequence';
@@ -6806,7 +6823,7 @@ function doAction(action, el) {
       break;
     case 'toggle-follow-route': {
       state.followRoute = !state.followRoute;
-      if (state.followRoute) routeSyncToCurrentStop();
+      if (state.followRoute) { state.editingTrackPart = null; routeSyncToCurrentStop(); }
       if (state.followRoute && state.tab === 'sequence') refreshVisibleLaneLines();
       if (state.tab === 'route') renderTab();
       updateContext();
@@ -6814,6 +6831,7 @@ function doAction(action, el) {
     }
     case 'follow-on':
       state.followRoute = true;
+      state.editingTrackPart = null;
       routeSyncToCurrentStop();
       renderTab();
       break;
@@ -9299,14 +9317,15 @@ function applyLiveState(live) {
 function applyDeviceTrack(t) {
   const result = { changed: false, structural: false, progress: false };
   if (!t || typeof t !== 'object') return result;
-  // While a Track part is pinned for editing, the editor owns the loop target;
-  // stale device ticks/status must not flip mode or edit target away from it.
-  if (state.editingTrackPart) return result;
   if (Array.isArray(t.parts)) {
     const local = (state.route || []).map(r => ({ g: r.g, p: r.p, repeat: r.repeat }));
     const remote = t.parts.map(r => ({ g: r.g | 0, p: r.p | 0, repeat: Math.max(1, Math.round(Number(r.repeat)) || 1) }));
     if (JSON.stringify(local) !== JSON.stringify(remote)) {
       state.route = remote; result.changed = true; result.structural = true;
+      if (state.editingTrackPart) {
+        const pi = findRoutePartIndex(state.editingTrackPart.g, state.editingTrackPart.p);
+        if (pi >= 0) state.editingTrackPart.index = pi;
+      }
     }
   }
   if (typeof t.enabled === 'boolean' && state.routeEnabled !== !!(t.enabled && state.route.length > 0)) {
@@ -9988,7 +10007,7 @@ bootStudio().catch(function (e) {
       });
       bpmChanged = true;
     }
-    if (!state.editingTrackPart) {
+    {
       if (tick.track && tick.track.enabled) state.hostActiveHold = null;
       var hasHg = typeof tick.activeGroup === 'number';
       var hasHp = typeof tick.activePreset === 'number';
@@ -10028,7 +10047,7 @@ bootStudio().catch(function (e) {
     if (oldStep !== state.currentStep) updatePlayhead(oldStep, state.currentStep);
     var trackPartChanged = false;
     var trackProgressChanged = false;
-    if (!state.editingTrackPart && tick.track && typeof tick.track === 'object') {
+    if (tick.track && typeof tick.track === 'object') {
       var localTickTrackKey = currentTrackKey();
       if (state.hostTrackSyncedKey && localTickTrackKey === state.hostTrackSyncedKey) {
         var revChanged = Number.isInteger(tick.track.configRev) &&
@@ -10126,7 +10145,7 @@ bootStudio().catch(function (e) {
       var statusChanged = false;
       var statusProgress = false;
       var trStatus = null;
-      if (!state.editingTrackPart && status && status.track && typeof status.track === 'object' &&
+      if (status && status.track && typeof status.track === 'object' &&
           state.hostTrackSyncedKey && currentTrackKey() === state.hostTrackSyncedKey) {
         var prevStatusIdx = state.routeIndex;
         var prevStatusEnabled = state.routeEnabled;
