@@ -519,8 +519,9 @@ button:focus-visible { outline: 2px dashed #fff; outline-offset: 2px; }
 .bank-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 12px; }
 .bank-actions .btn { height: 40px; }
 .bank-actions .wide { grid-column: 1 / -1; height: 36px; font-size: 11px; }
-.bank-copy-row { margin: 0 2px 10px; }
+.bank-copy-row { display: grid; gap: 6px; margin: 0 2px 10px; }
 .bank-copy-row .btn { width: 100%; height: 42px; font-size: 11px; letter-spacing: .04em; }
+.bank-copy-row .btn.ghost { height: 38px; }
 .play-track-bar { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; margin: 0 2px 6px; }
 .play-track-bar .seg button:disabled { opacity: .35; cursor: default; }
 .play-follow-btn { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 32px; flex: none; padding: 0; border-radius: 6px; border: 1px solid var(--line); background: var(--well); color: var(--muted); cursor: pointer; touch-action: manipulation; }
@@ -1084,7 +1085,7 @@ button:focus-visible { outline: 2px dashed #fff; outline-offset: 2px; }
       </button>
       <button class="slot-step" data-action="slot-next" aria-label="Next filled Pattern" title="Next filled Pattern">›</button>
     </div>
-    <button class="mode-chip" data-action="enter-play" aria-label="Switch to Play mode"><span class="mode-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.6"/><rect x="14" y="3" width="7" height="7" rx="1.6"/><rect x="3" y="14" width="7" height="7" rx="1.6"/><rect x="14" y="14" width="7" height="7" rx="1.6"/></svg></span><span>Play</span></button>
+    <button class="mode-chip" data-action="enter-play" aria-label="Switch to Perform view"><span class="mode-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.6"/><rect x="14" y="3" width="7" height="7" rx="1.6"/><rect x="3" y="14" width="7" height="7" rx="1.6"/><rect x="14" y="14" width="7" height="7" rx="1.6"/></svg></span><span>Perform</span></button>
   </div>
 
   <section class="outputs-deck" id="outputsDeck" aria-label="Outputs"></section>
@@ -1879,9 +1880,14 @@ function renderBanks() {
   state.route.forEach(r => { const k = r.g + '_' + r.p; routeCounts[k] = (routeCounts[k] || 0) + 1; });
   const hasSrc = densityOf(state.group, state.preset) > 0;
   const copyTarget = hasSrc ? nextEmptyPatternSlot(state.group, state.preset) : null;
+  const newRowTarget = hasSrc ? nextEmptyBankSlot(state.group) : null;
+  const showNewRowCopy = !!(newRowTarget && copyTarget && copyTarget.g === state.group && newRowTarget.g !== copyTarget.g);
   const copyLabel = copyTarget
     ? `Copy ${sectionShort(state.group, state.preset)} → ${sectionShort(copyTarget.g, copyTarget.p)}`
     : (hasSrc ? 'All 64 Patterns full' : 'Tap pads to build a Pattern first');
+  const newRowLabel = newRowTarget
+    ? `Copy ${sectionShort(state.group, state.preset)} → new row ${sectionShort(newRowTarget.g, newRowTarget.p)}`
+    : '';
   let h = `<section class="bank-wrap">
     <div class="bank-head">
       <div>
@@ -1891,6 +1897,7 @@ function renderBanks() {
     </div>
     <div class="bank-copy-row">
       <button class="btn primary" data-action="pattern-new-from-current" ${!copyTarget ? 'disabled' : ''} title="${copyTarget ? `Duplicate ${sectionName(state.group, state.preset)} (pads, notes, hit chance, swing, lane loops) into ${sectionName(copyTarget.g, copyTarget.p)}` : ''}"><svg class="btn-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>${copyLabel}</button>
+      ${showNewRowCopy ? `<button class="btn ghost" data-action="pattern-copy-new-bank" title="Duplicate ${sectionName(state.group, state.preset)} into the next empty Bank row — ${sectionName(newRowTarget.g, newRowTarget.p)}"><svg class="btn-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>${newRowLabel}</button>` : ''}
     </div>
     <div class="style-strip">
       <div class="view-title" style="font-family:'IBM Plex Mono',monospace;font-size:9px;font-weight:600;letter-spacing:.12em;color:var(--muted)">Start from a style</div>
@@ -2058,6 +2065,15 @@ function findRoutePartIndex(g, p) {
   return -1;
 }
 
+function nextEmptyBankSlot(g) {
+  for (let boff = 1; boff < 8; boff++) {
+    const ng = (g + boff) % 8;
+    for (let p = 0; p < 8; p++) {
+      if (densityOf(ng, p) === 0) return { g: ng, p };
+    }
+  }
+  return null;
+}
 function nextEmptyPatternSlot(g, fromP) {
   // Prefer the next empty slot in this Bank, then any empty slot in the next
   // Banks (64 Patterns total) — never block a variation just because one Bank
@@ -2079,12 +2095,13 @@ function nextEmptyPatternInBank(g, fromP) {
   return slot && slot.g === g ? slot.p : -1;
 }
 
-function createPatternFromCurrent(addToTrack) {
+function createPatternFromCurrent(addToTrack, forcedTarget) {
   state.editingTrackPart = null;
   const g = state.group;
   const src = state.preset;
   if (densityOf(g, src) === 0) return { ok: false, reason: 'empty-source' };
-  const slot = nextEmptyPatternSlot(g, src);
+  const slot = (forcedTarget && !densityOf(forcedTarget.g, forcedTarget.p) && !(forcedTarget.g === g && forcedTarget.p === src))
+    ? forcedTarget : nextEmptyPatternSlot(g, src);
   if (!slot) return { ok: false, reason: 'bank-full' };
   if (addToTrack && state.route.length >= 64) return { ok: false, reason: 'track-full' };
   const tg = slot.g, target = slot.p;
@@ -2706,6 +2723,7 @@ function updateModeDom() {
   studio.classList.toggle('hidden', isPlay);
   play.classList.toggle('hidden', !isPlay);
   document.body.classList.toggle('play-mode', isPlay);
+  try { document.title = `Cavian ${currentBrand().name} · ${isPlay ? 'Perform' : 'Studio'}`; } catch (e) {}
 }
 function sectionName(g, p) {
   const letter = 'ABCDEFGH'[p] || `P${p + 1}`;
@@ -4911,7 +4929,7 @@ function openInfoSheet() {
     <p class="sheet-sub">${BLANK_START ? 'Blank canvas — nothing is pre-built. Tap steps or CH# to start making a Pattern.' : 'Build Patterns on an 8×8 grid: choose styles and voices, edit pitch per step and shape gates. Changes save automatically.'}</p>
     <div class="sheet-block" style="border:1px solid var(--accent-border);background:var(--accent-soft);border-radius:10px;padding:10px 12px">
       <div class="view-title" style="font-family:'IBM Plex Mono',monospace;font-size:9.5px;font-weight:600;letter-spacing:.12em;color:var(--accent);text-transform:uppercase">Make a Track in 4 steps</div>
-      <p class="hint" style="margin:5px 0 0;line-height:1.65">1. In <b>Play</b>, tap a few pads to build a groove.<br>2. Open <b>Track</b> and tap <b>Copy to … + Track</b> (or use the <b>Copy</b> button at the top of Patterns).<br>3. Edit the new Pattern, then tap <b>Play Track</b>.<br>4. Changes save automatically.</p>
+      <p class="hint" style="margin:5px 0 0;line-height:1.65">1. In <b>Perform</b>, tap a few pads to build a groove.<br>2. Open <b>Track</b> and tap <b>Copy to … + Track</b> (or use the <b>Copy</b> button at the top of Patterns).<br>3. Edit the new Pattern, then tap <b>Play Track</b>.<br>4. Changes save automatically.</p>
     </div>
     <div class="info-row"><span class="info-swatch trigger"></span><div><b>Trigger</b><p>A short pulse fires on this step (value 1). Tap once from Off to set.</p></div></div>
     <div class="info-row"><span class="info-swatch gate"></span><div><b>Gate</b><p>The output stays open across the step (value 9). Tap twice from Off to set.</p></div></div>
@@ -4923,14 +4941,14 @@ function openInfoSheet() {
       <li><b>Output FX:</b> dedicated bus effects before Aura. VCO/synth bus: cutoff, resonance, chorus and reverb. Sub/bass bus: cutoff, resonance, drive and reverb. Drums stay dry. Presets: Dry, Neon, Cathedral, Acid and Deep Space.</li>
       <li><b>Sound source:</b> when a Cavian Host is online, audio plays on the <b>ESP32 PCM5102A DAC</b> by default. Use the <b>ESP32 sound / Phone sound</b> button at the top of Play (or the audio chip in Studio) to switch between the board DAC and this device's speaker. Phone audio also plays locally when the board is offline.</li>
       <li><b>Offline sketch ↔ live rig:</b> <b>Rig offline</b> means this page is a local sketch. <b>Send to rig</b> copies the Pattern (pads, voices/notes, loops/Fill, mutes, swing, BPM, outputs) to the module; the button then shows <b>On rig ✓</b> or <b>Update rig</b>, and Pattern tiles/Track parts get RIG marks. On the device this page is served from the board, so linking is automatic.</li>
-      <li><b>Play / Studio:</b> the <b>Play</b> button beside the slot bar opens the simpler Play view — voice-named lanes, one 8×8 grid, half-bar pages and the Songs &amp; starters library (${PLAY_PACKS.length - 1} ready-made songs and starters plus a blank grid). Tap <b>Studio</b> in Play to return with the same Pattern loaded.</li>
+      <li><b>Perform / Studio:</b> the <b>Perform</b> button beside the slot bar opens the simpler live view — voice-named lanes, one 8×8 grid, half-bar pages and the Songs &amp; starters library (${PLAY_PACKS.length - 1} ready-made songs and starters plus a blank grid). Tap <b>Studio</b> in Perform to return with the same Pattern loaded.</li>
       <li><b>Lanes:</b> all 8 channels × 8 steps on one screen, always <b>CH1–CH8</b> — the same grid and voice/note settings work with any output selection. The grid's playhead and active pads show the current step. Tap any step to edit; the lane you last touched gets the slim accent bar. Tap the speaker to mute. <b>Space</b> toggles Play/Stop (outside dialogs).</li>
       <li><b>Styles:</b> open <b>Patterns</b> and tap a style chip — House, Techno, Acid, Electro, Trap, Drum &amp; Bass or Blank — to load a complete starter: voices, key/scale, Patterns, Track, BPM and a matching set of Actions. Then tweak anything.</li>
       <li><b>Classic breaks:</b> the same Patterns screen has a <b>classic breaks</b> strip — Amen, Funky Drummer, Think, Apache, Impeach the President, Synthetic Substitution. Each is a 16-step recreation split across half-bar Patterns (a Pattern is 8 steps), chained ×1 in Track and credited on load. No recordings or samples are included.</li>
       <li><b>Voices &amp; pitch (tap CH#):</b> reassign the lane's voice or edit the 8-step note line on synth lanes. The <b>CH1–CH8 strip at the top of the sheet</b> switches lanes while you edit without closing it. Notes snap to the current key &amp; scale and show on the active pads. This is the <b>VCO / VCA line</b> workflow: Gate holds a VCA open for a sustained note, Trigger gives a short pulse. Each lane's sheet shows its sound bus — Out 1 (L) for CH1–CH4, Out 2 (R) for CH5–CH8.</li>
       <li><b>Hit chance (tap a lane):</b> each Pattern lane has a 0–100% chance that each active step fires. 100% always hits, 0% never; gates and hosted sound share the same roll. Set it with the slider or 100/75/50/25% presets in the lane sheet; non-100 lanes show a small % badge in the grid. Saved with the Pattern and snapshots.</li>
       <li><b>Lane loops (tap a lane):</b> each lane can loop its 8-step line <b>∞ forever</b> (e.g. a steady clap) or as a phrase of <b>×N passes</b> where the final pass plays its <b>Fill</b> line (e.g. kick ×4: passes 1–3 main, pass 4 fill). Lane loops apply to every output selection and show <b>2/4</b> or <b>∞</b> live.</li>
-      <li><b>Patterns:</b> Banks are rows, Patterns are columns. A <b>Bank</b> holds 8 Patterns; a <b>Pattern</b> is all 8 Lanes × 8 steps. Tap a Pattern to edit it in Lanes. The <b>Copy</b> button duplicates the current Pattern (pads, notes, hit chance, swing and lane loops) into the next empty slot as an independent copy. <b>×N</b> on a cell means that Pattern appears N times in the Track.</li>
+      <li><b>Patterns:</b> Banks are rows, Patterns are columns. A <b>Bank</b> holds 8 Patterns; a <b>Pattern</b> is all 8 Lanes × 8 steps. Tap a Pattern to edit it in Lanes. The <b>Copy</b> buttons duplicate the current Pattern (pads, notes, hit chance, swing and lane loops) into the next empty slot or a new Bank row as an independent copy. <b>×N</b> on a cell means that Pattern appears N times in the Track.</li>
       <li><b>Track:</b> the Track is your arrangement as a list of <b>parts</b>. Each part is a Bank·Pattern plus how many times it repeats (×N). <b>Loop Pattern</b> repeats the current Pattern; <b>Play Track</b> plays each part in order, then loops or stops. On the ESP32 the Track runs on the device — close the browser and it keeps playing. <b>Add to Track</b> adds what you're editing; <b>Pick Patterns…</b> taps several in order. Tap a part name to jump playback there; lane phrase counters restart at each part. <b>✕</b> removes a part from the Track (the Pattern stays in its bank); <b>Delete</b> clears the Pattern's pads and removes its Track parts — Undo restores both.</li>
       <li><b>Editing vs playing:</b> <b>Play target</b> is what Track/transport plays; <b>Edit target</b> is what Lanes shows. Fresh starters have <b>Follow Lanes</b> on, so the editor follows the Track while you just listen — the moment you touch a pad, mute, lane sheet, Pattern cell or groove it <b>pins</b> to your edit target and Track keeps playing (a “Playing … — Edit this →” ribbon appears in Lanes). Switch between <b>Follow Lanes</b> and <b>Keep editing</b> in Track.</li>
       <li><b>Actions:</b> 8 hardware-button slots. Each is a real performance action — mute scene, mute toggle, unmute all, transport, load Pattern, next/prev Pattern, or loop mode. <b>Instant</b> fires on press; <b>End of Pattern</b> queues until the next downbeat (while paused it fires immediately). <b>▶</b> test-fires, <b>✎</b> edits, removes or assigns a slot. Performance actions change playback and mutes; they leave your edit target alone unless Follow Lanes is on.</li>
@@ -6055,6 +6073,20 @@ function doAction(action, el) {
       state.tab = 'route';
       renderTab();
       refreshRoutePicker();
+      break;
+    }
+    case 'pattern-copy-new-bank': {
+      const target = nextEmptyBankSlot(state.group);
+      if (!target) { toast('All other Banks are full'); break; }
+      const res = createPatternFromCurrent(false, target);
+      if (!res.ok) {
+        toast(res.reason === 'empty-source' ? 'Current Pattern is empty — tap pads first' : 'Could not copy Pattern');
+        break;
+      }
+      if (state.mode === 'play') state.playPages = buildPlayPagesFromCurrent();
+      state.tab = 'sequence';
+      renderTab();
+      toast(`Copied ${sectionShort(res.srcG, res.src)} → ${sectionShort(res.g, res.target)} — editing it`);
       break;
     }
     case 'pattern-new-from-current':
