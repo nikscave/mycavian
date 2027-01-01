@@ -1048,6 +1048,27 @@ button:focus-visible { outline: 2px dashed #fff; outline-offset: 2px; }
 .snapshot-library-line b { color: var(--text); font-weight: 600; }
 
 
+
+/* ---------- device reset sheet ---------- */
+.more-row.danger-row { border-color: var(--danger-border); }
+.more-row.danger-row .mr-ic, .more-row.danger-row b { color: var(--danger); }
+.more-row:disabled { opacity: .45; cursor: default; }
+.reset-card { border: 1px solid var(--danger-border); background: var(--surface); border-radius: 10px; padding: 10px 11px; margin: 10px 0; }
+.reset-card h4 { margin: 0 0 5px; display: flex; justify-content: space-between; align-items: center; gap: 8px; font-family: 'Barlow', sans-serif; font-size: 13px; font-weight: 700; color: var(--text); }
+.reset-card h4 span { flex: none; font-family: 'IBM Plex Mono', monospace; font-size: 8px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.reset-card p { margin: 0 0 7px; color: var(--muted); font-size: 11.5px; line-height: 1.45; }
+.reset-card ul { margin: 0 0 8px 16px; padding: 0; color: var(--muted); font-size: 11px; line-height: 1.5; }
+.reset-card .btn { width: 100%; height: 40px; font-size: 10.5px; letter-spacing: .04em; text-transform: uppercase; }
+.btn.danger-solid { background: var(--danger); color: #fff; border-color: transparent; }
+.btn.danger-solid:hover { filter: brightness(1.08); }
+.reset-confirm-box { border: 1px solid var(--danger-border); background: var(--danger-soft); border-radius: 10px; padding: 11px 12px; margin: 10px 0; }
+.reset-confirm-box .rc-title { margin: 0 0 4px; font-family: 'Barlow', sans-serif; font-size: 15px; font-weight: 700; color: var(--danger); }
+.reset-confirm-box .rc-text { margin: 0 0 8px; color: var(--text); font-size: 11.5px; line-height: 1.5; }
+.reset-confirm-box .rc-btns { display: flex; gap: 6px; margin-top: 9px; }
+.reset-confirm-box .rc-btns .btn { flex: 1; height: 40px; font-size: 10.5px; }
+.reset-progress { padding: 10px 11px; margin: 8px 0; border: 1px solid var(--line-soft); border-radius: 9px; background: var(--well); color: var(--muted); font-family: 'IBM Plex Mono', monospace; font-size: 10px; line-height: 1.55; }
+.reset-progress b { color: var(--text); }
+
 /* ---------- toast ---------- */
 .toast { position: fixed; left: 50%; bottom: calc(78px + env(safe-area-inset-bottom)); transform: translate(-50%, 8px); max-width: min(92vw, 440px); background: var(--toast-bg); border: 1px solid var(--line); color: var(--toast-ink); padding: 9px 14px; border-radius: 7px; font-family: 'Barlow', sans-serif; font-size: 12px; font-weight: 600; letter-spacing: .01em; line-height: 1.3; text-align: center; opacity: 0; pointer-events: none; transition: opacity .16s ease, transform .16s ease; z-index: 70; white-space: normal; overflow-wrap: anywhere; box-shadow: 0 10px 26px rgba(0, 0, 0, .35); }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
@@ -1752,6 +1773,8 @@ const state = {
   activeSnapshot: null,
   snapshotDraftName: '',
   snapshotConfirm: null,
+  resetConfirm: null,
+  resetBusy: false,
   trackPane: 'track',
   savedTracks: [],
   savedPatterns: [],
@@ -3799,6 +3822,114 @@ function syncArrangeActive() {
   });
 }
 
+let resetPollTimer = null;
+function startDeviceResetPoll() {
+  if (resetPollTimer) clearTimeout(resetPollTimer);
+  let attempts = 0;
+  const tick = function () {
+    const statusEl = document.getElementById('resetProgress');
+    if (!statusEl) return;
+    attempts++;
+    if (attempts > 30) {
+      statusEl.innerHTML = '<b>Still waiting…</b> The board may still be restarting. Check Wi-Fi or reload Studio once it is reachable.';
+      return;
+    }
+    fetch('/api/status', { cache: 'no-store' }).then(function (r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
+    }).then(function (j) {
+      if (!j || j.status !== 'ok' || j.device !== 'CAVIAN2') throw new Error('not ready');
+      const actions = document.getElementById('resetDoneActions');
+      if (actions) actions.style.display = 'block';
+      statusEl.innerHTML = '<b>Board is back online</b> — content was erased. Reload Studio to load the clean device.';
+    }).catch(function () {
+      resetPollTimer = setTimeout(tick, 1500);
+    });
+  };
+  resetPollTimer = setTimeout(tick, 3000);
+}
+function openDeviceResetSheet() {
+  if (!deviceOnline()) { toast('Connect to the ESP32 to reset it'); return; }
+  if (state.resetBusy) return;
+  if (state.resetConfirm) {
+    const factory = state.resetConfirm === 'factory';
+    const body = factory
+      ? 'This permanently erases all device content <b>and</b> Wi-Fi/network configuration, including the NVS credential backup. The ESP32 restarts into the open <b>Cavian-Setup</b> hotspot (no password); you must reconnect to it and set up Wi-Fi again. There is no undo.'
+      : 'This permanently erases all content on the ESP32: Patterns and live sequence, ESP32 snapshots, custom WAV samples, Track/notes, hardware-button actions, FX/Aura settings and pattern names. Wi-Fi/network configuration is kept and the board reconnects automatically. There is no undo.';
+    openSheet(`<h3 class="sheet-title">${factory ? 'Delete content + network config?' : 'Delete content only?'}</h3>
+      <p class="sheet-sub">Confirm this destructive reset.</p>
+      <div class="reset-confirm-box" role="alert">
+        <div class="rc-title">${factory ? 'Erase everything on the ESP32' : 'Erase all device content'}</div>
+        <div class="rc-text">${body}</div>
+        <div class="hint" style="margin:0">Browser-only saved Tracks, Patterns, Sets and local snapshots stay in this browser. The ESP32 snapshot backup mirror in this browser will be cleared so deleted ESP32 snapshots do not auto-restore.</div>
+        <div class="rc-btns"><button class="btn ghost" data-action="reset-cancel">Cancel</button><button class="btn danger-solid" data-action="reset-confirm" data-scope="${state.resetConfirm}">${factory ? 'Erase content + network' : 'Erase content'}</button></div>
+      </div>`);
+    return;
+  }
+  openSheet(`<h3 class="sheet-title">Reset device</h3>
+    <p class="sheet-sub">Permanently erase data on the ESP32 and restart it. Choose what to erase — <b>there is no undo</b>.</p>
+    <div class="reset-card">
+      <h4>Delete content only <span>Keeps Wi-Fi</span></h4>
+      <p>Erases all user content stored on the ESP32:</p>
+      <ul><li>Patterns, live/autosaved sequence and ESP32 snapshot slots</li><li>Custom WAV samples and pattern names</li><li>Track, notes, hardware-button actions, FX/Aura and UI settings</li></ul>
+      <p>Keeps Wi-Fi/network configuration — the board reconnects automatically after restarting.</p>
+      <button class="btn ghost danger-soft" data-action="reset-ask" data-scope="content">Delete content only…</button>
+    </div>
+    <div class="reset-card">
+      <h4>Delete content + network config <span>Full reset</span></h4>
+      <p>Erases everything from the option above, plus Wi-Fi credentials and the NVS credential backup. The board restarts into the open <b>Cavian-Setup</b> hotspot; you must reconnect and set up Wi-Fi again.</p>
+      <button class="btn ghost danger-soft" data-action="reset-ask" data-scope="factory">Delete content + network…</button>
+    </div>
+    <p class="hint" style="margin-top:8px">Browser-only saved Tracks, Patterns, Sets and local snapshots stay in this browser. ESP32 snapshots can be backed up first from More → Snapshots → Download backup.</p>
+    <div class="swing-actions" style="margin-top:12px;grid-template-columns:1fr"><button class="btn ghost" data-action="close-sheet">Cancel</button></div>`);
+}
+async function performDeviceReset(scope) {
+  if (state.resetBusy) return;
+  state.resetConfirm = null;
+  state.resetBusy = true;
+  openSheet(`<h3 class="sheet-title">Resetting device…</h3>
+    <p class="sheet-sub">Sending the reset request to the ESP32. Do not unplug the board.</p>
+    <div class="reset-progress" id="resetProgress" role="status">Contacting the ESP32…</div>`);
+  try {
+    const r = await fetch('/api/reset', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ scope: scope === 'factory' ? 'factory' : 'content', confirm: true })
+    });
+    let j = {};
+    try { j = await r.json(); } catch (e) {}
+    if (!r.ok || j.ok === false) throw new Error(j.error || ('HTTP ' + r.status));
+    // Deleted ESP32 snapshots must not be auto-restored from this browser's mirror.
+    try {
+      localStorage.removeItem('cavian.snapshotBackup.v1');
+      localStorage.removeItem('cavian.activeSnapshot.v1');
+      localStorage.removeItem('cavian.hostUiState.v1');
+      localStorage.removeItem('cavian.setSession.v1');
+    } catch (e) {}
+    state.activeSnapshot = null;
+    updateSnapshotBanner();
+    state.resetBusy = false;
+    if (scope === 'factory') {
+      openSheet(`<h3 class="sheet-title">Reset started — reconnect Wi-Fi</h3>
+        <p class="sheet-sub">All ESP32 content and network configuration were erased. The board is restarting into the open <b>Cavian-Setup</b> hotspot (no password).</p>
+        <div class="reset-progress"><b>Next steps</b><br>1. On this phone/computer, join Wi-Fi <b>Cavian-Setup</b>.<br>2. Open <b>http://cavian.local/settings</b> or <b>http://192.168.4.1/settings</b>.<br>3. Choose your 2.4 GHz Wi-Fi and save.</div>
+        <p class="hint">The ESP32 snapshot backup mirror in this browser was cleared. Browser-only saved Tracks, Patterns, Sets and local snapshots remain in this browser.</p>
+        <div class="swing-actions" style="margin-top:12px;grid-template-columns:1fr"><button class="btn primary" data-action="close-sheet">Close</button></div>`);
+    } else {
+      openSheet(`<h3 class="sheet-title">Content erased — restarting</h3>
+        <p class="sheet-sub">The ESP32 is erasing content and restarting. Wi-Fi settings were kept; it should reconnect automatically.</p>
+        <div class="reset-progress" id="resetProgress" role="status">Waiting for the ESP32 to come back…</div>
+        <div id="resetDoneActions" style="display:none;margin-top:10px"><button class="btn primary" style="width:100%;height:42px" data-action="reload-page">Reload Studio</button></div>
+        <div class="swing-actions" style="margin-top:12px;grid-template-columns:1fr"><button class="btn ghost" data-action="close-sheet">Close</button></div>`);
+      startDeviceResetPoll();
+    }
+  } catch (err) {
+    state.resetBusy = false;
+    openSheet(`<h3 class="sheet-title">Reset not completed</h3>
+      <p class="sheet-sub">The ESP32 did not accept the reset request: ${escHtml(err && err.message || 'unknown error')}</p>
+      <p class="hint">Check the connection and try again.</p>
+      <div class="swing-actions" style="margin-top:12px;grid-template-columns:1fr 1fr"><button class="btn ghost" data-action="close-sheet">Close</button><button class="btn primary" data-action="open-device-reset">Try again</button></div>`);
+  }
+}
 function openMoreSheet() {
   const sound = state.hostOnline ? (state.hostedAudio ? 'ESP32 DAC' : 'Phone audio') : 'Phone audio · offline';
   const undo = state.undo ? `<button class="btn ghost" data-action="undo" style="width:100%;height:38px;margin-top:8px">↶ Undo ${escHtml(state.undo.label)}</button>` : '';
@@ -3835,6 +3966,10 @@ function openMoreSheet() {
       </button>
       <button class="more-row" data-action="open-info">
         <span class="mr-main"><span class="mr-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg></span><span><b>Help &amp; guide</b><small>Quick guide, touch gestures and links</small></span></span>
+        <span class="mr-arrow" aria-hidden="true">›</span>
+      </button>
+      <button class="more-row danger-row" data-action="open-device-reset" ${deviceOnline() ? '' : 'disabled'}>
+        <span class="mr-main"><span class="mr-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 3 20h18L12 3z"/><path d="M12 9v5M12 17v.5"/></svg></span><span><b>Reset device</b><small>${deviceOnline() ? 'Erase content only, or content + Wi-Fi config' : 'Connect to the ESP32 to reset'}</small></span></span>
         <span class="mr-arrow" aria-hidden="true">›</span>
       </button>
     </div>
@@ -5752,6 +5887,7 @@ function openInfoSheet() {
       <li><b>Track:</b> parts play in order with their own repeat count. <b>Follow</b> keeps the editor on the playing Pattern; turn it off to pin your edit while the Track keeps running. <b>✕</b> removes a part; the trash button clears the Pattern itself (Undo restores both).</li>
       <li><b>Sets (Track → Sets):</b> tap <b>Save Track</b> to keep a finished Track, then add sections named like Intro, Groove or Breakdown. <b>Play Set</b> runs each saved Track once and advances automatically. Saved Tracks, Patterns and Sets live in this browser and are included when you save a snapshot. Load a Track, Pattern or section independently to reuse it.</li>
       <li><b>Snapshots (More):</b> Save new snapshots without overwriting; <b>Overwrite</b> asks first. Snapshots include the saved Tracks, Patterns and Sets library. Saved ESP32 snapshots are mirrored in this browser and restore automatically after a firmware flash — use <b>Download backup</b> to move them to another browser.</li>
+      <li><b>Reset device (More → bottom):</b> permanently erase the ESP32 with two choices — <b>Delete content only</b> (keeps Wi-Fi) or <b>Delete content + network config</b> (restarts into the open Cavian-Setup hotspot). Both ask for confirmation; browser-only saved libraries/local snapshots stay in this browser.</li>
       <li><b>FX:</b> dedicated VCO/synth and Sub bus effects before Aura. <b>Swing:</b> templates apply to the selected lane only; drag its per-step bars else use <b>Copy → all channels</b> to apply that groove to every lane. <b>Arrange tabs</b>, <b>Appearance</b>, <b>Hardware buttons</b> and <b>Snapshots</b> live in <b>More</b>.</li>
       <li><b>ESP32 playback:</b> the board owns transport, Track and sound — closing or losing the browser keeps Loop/Track playback running. Reconnecting adopts the live state without restarting it. If you return while a Set section is playing, Studio reattaches to that Set and continues to the next section.</li>
       <li><b>Offline sketch:</b> when the ESP32 is offline, the browser plays and saves locally. <b>Send to rig</b> copies the Pattern to the module; on the device page linking is automatic.</li>
@@ -7410,6 +7546,24 @@ function doAction(action, el) {
       break;
     case 'open-more':
       openMoreSheet();
+      break;
+    case 'open-device-reset':
+      state.resetConfirm = null;
+      openDeviceResetSheet();
+      break;
+    case 'reset-ask':
+      state.resetConfirm = el.dataset.scope === 'factory' ? 'factory' : 'content';
+      openDeviceResetSheet();
+      break;
+    case 'reset-cancel':
+      state.resetConfirm = null;
+      openDeviceResetSheet();
+      break;
+    case 'reset-confirm':
+      performDeviceReset(el.dataset.scope === 'factory' ? 'factory' : 'content');
+      break;
+    case 'reload-page':
+      window.location.reload();
       break;
     case 'open-appearance':
       openAppearanceSheet();
