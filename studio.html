@@ -2617,7 +2617,7 @@ function refreshRoutePicker() {
 function renderSwing() {
   const vals = state.swing[state.group][state.preset][state.channel];
   let h = `<section class="swing-wrap">
-    <div class="seq-head"><span class="view-title">Swing</span><span class="hint" style="margin:0">Templates: all lanes · positive = late</span></div>
+    <div class="seq-head"><span class="view-title">Swing</span><span class="hint" style="margin:0">Templates: selected lane · positive = late</span></div>
     <div class="chips" role="group" aria-label="Channels">`;
   for (let c = 0; c < 8; c++) {
     const v = voiceOf(c);
@@ -2627,7 +2627,7 @@ function renderSwing() {
   TEMPLATE_NAMES.forEach((n, i) => h += `<button class="tpl-btn" data-action="swing-template" data-idx="${i}">${n}</button>`);
   h += `</div>
     <div class="groove-panel">
-      <div class="groove-head"><span class="view-title">Per-step groove · CH${state.channel + 1}</span><span class="hint" style="margin:0">drag bars</span></div>
+      <div class="groove-head"><span class="view-title">Per-step groove · CH${state.channel + 1}</span><span class="hint" style="margin:0">this lane only · drag bars</span></div>
       <div class="groove-cols">`;
   for (let s = 0; s < 8; s++) {
     const v = vals[s];
@@ -5372,7 +5372,7 @@ function openInfoSheet() {
       <li><b>Patterns:</b> 8 Banks × 8 Patterns. <b>Copy</b> duplicates pads, notes, hit chance, swing and lane loops into the next empty slot or a new Bank row. <b>×N</b> marks Track usage; <b>RIG</b> marks a Pattern sent to the board.</li>
       <li><b>Track:</b> parts play in order with their own repeat count. <b>Follow</b> keeps the editor on the playing Pattern; turn it off to pin your edit while the Track keeps running. <b>✕</b> removes a part; the trash button clears the Pattern itself (Undo restores both).</li>
       <li><b>Snapshots (More):</b> Save new snapshots without overwriting; <b>Overwrite</b> asks first. Saved ESP32 snapshots are mirrored in this browser and restore automatically after a firmware flash — use <b>Download backup</b> to move them to another browser.</li>
-      <li><b>FX:</b> dedicated VCO/synth and Sub bus effects before Aura. <b>Swing:</b> templates (all 8 lanes) or per-step groove. <b>Arrange tabs</b>, <b>Appearance</b>, <b>Hardware buttons</b> and <b>Snapshots</b> live in <b>More</b>.</li>
+      <li><b>FX:</b> dedicated VCO/synth and Sub bus effects before Aura. <b>Swing:</b> templates apply to the selected lane only; drag its per-step bars else use <b>Copy → all channels</b> to apply that groove to every lane. <b>Arrange tabs</b>, <b>Appearance</b>, <b>Hardware buttons</b> and <b>Snapshots</b> live in <b>More</b>.</li>
       <li><b>Offline sketch:</b> when the ESP32 is offline, the browser plays and saves locally. <b>Send to rig</b> copies the Pattern to the module; on the device page linking is automatic.</li>
     </ul>
     <p class="hint" style="margin-top:12px"><a href="${BLANK_START ? 'studio.html' : 'studio.html?blank=1'}" style="color:var(--accent);font-weight:600;text-decoration:none">${BLANK_START ? '← Studio demo (House starter)' : 'Open blank studio canvas →'}</a> · <a href="index.html" style="color:var(--accent);font-weight:600;text-decoration:none">Classic mockup</a> · <a href="https://nikscave.github.io/Cavian-LaneShift/" target="_blank" rel="noopener" style="color:var(--accent);font-weight:600;text-decoration:none">VCV preview ↗</a></p>`);
@@ -7361,10 +7361,10 @@ function doAction(action, el) {
     case 'swing-template': {
       const idx = +el.dataset.idx;
       pushUndo('template change', 'swing');
-      for (let c = 0; c < 8; c++) state.swing[state.group][state.preset][c] = [...TEMPLATES[idx]];
+      state.swing[state.group][state.preset][state.channel] = [...TEMPLATES[idx]];
       renderTab();
       if (window.CavianStudio && typeof window.CavianStudio.scheduleSync === 'function') window.CavianStudio.scheduleSync(120);
-      toast(`Template: ${TEMPLATE_NAMES[idx]} · all 8 lanes`);
+      toast(`Template: ${TEMPLATE_NAMES[idx]} · CH${state.channel + 1} only`);
       break;
     }
     case 'swing-copy-channels': {
