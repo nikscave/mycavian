@@ -314,12 +314,12 @@ button:focus-visible { outline: 2px dashed #fff; outline-offset: 2px; }
 /* ---------- context band ---------- */
 .context-row { display: flex; align-items: stretch; background: var(--surface); border-top: 1px solid var(--line-soft); border-bottom: 1px solid var(--line-soft); padding-right: calc(10px + env(safe-area-inset-right)); }
 .slot-stepper { flex: 1; min-width: 0; display: flex; align-items: stretch; padding-left: calc(2px + env(safe-area-inset-left)); }
-.slot-step { flex: none; width: 34px; border: 0; background: transparent; color: var(--muted); font-family: 'Barlow', sans-serif; font-size: 23px; font-weight: 500; line-height: 1; cursor: pointer; border-radius: 6px; touch-action: manipulation; }
+.slot-step { flex: none; width: 36px; min-height: 44px; border: 0; background: transparent; color: var(--muted); font-family: 'Barlow', sans-serif; font-size: 23px; font-weight: 500; line-height: 1; cursor: pointer; border-radius: 6px; touch-action: manipulation; }
 .slot-step:hover { background: var(--surface-2); color: var(--accent); }
 .slot-step:disabled { opacity: .25; cursor: default; }
 .context-pill {
   flex: 1; min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 8px;
-  padding: 9px 4px; border: 0;
+  min-height: 44px; padding: 8px 4px; border: 0;
   background: transparent; cursor: pointer; text-align: left; transition: background .12s;
 }
 .context-pill:hover { background: var(--surface-2); }
@@ -758,6 +758,8 @@ button:focus-visible { outline: 2px dashed #fff; outline-offset: 2px; }
 .snap-saved-row b { display: block; font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 600; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .snap-saved-row small { display: block; font-family: 'IBM Plex Mono', monospace; font-size: 8.5px; color: var(--dim); letter-spacing: .04em; margin-top: 1px; }
 .snap-saved-row .btn { min-height: 34px; padding: 0 10px; font-size: 10px; flex: none; }
+.lane-actions-row { display: flex; gap: 6px; margin-top: 7px; }
+.lane-actions-row .btn { flex: 1; min-width: 0; height: 38px; padding: 0 8px; font-size: 10.5px; letter-spacing: .04em; text-transform: uppercase; }
 .sheet .bank-grid { margin-top: 6px; }
 .sheet .bank-grid .bank-cell, .sheet .bank-grid .bank-g { min-height: 42px; }
 
@@ -869,6 +871,11 @@ button:focus-visible { outline: 2px dashed #fff; outline-offset: 2px; }
 .stop-del { height: 30px; padding: 0 9px; border-radius: 6px; border: 1px solid var(--danger-border); background: var(--danger-soft); color: var(--danger); font-family: 'Barlow', sans-serif; font-size: 10px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; }
 .stop-del:hover { background: var(--danger); color: #fff; border-color: transparent; }
 .stop-del svg { width: 12px; height: 12px; flex: none; }
+.stop-del.icon-only { width: 30px; padding: 0; justify-content: center; }
+.stop-del.icon-only svg { width: 13px; height: 13px; }
+.follow-toggle { min-height: 34px; height: 34px; padding: 0 10px; font-size: 10px; letter-spacing: .04em; text-transform: uppercase; }
+.follow-toggle .btn-ic { width: 15px; height: 15px; }
+.follow-toggle.on { border-color: var(--accent-border); background: var(--accent-soft); color: var(--accent); }
 .edit-context-bar { display: flex; align-items: center; gap: 8px; margin: 0 2px 8px; padding: 8px 9px; border: 1px solid var(--accent-border); background: var(--accent-soft); border-radius: 9px; }
 .edit-context-bar .ec-badge { width: 26px; height: 26px; border-radius: 6px; display: inline-flex; align-items: center; justify-content: center; background: var(--accent); color: var(--accent-ink); font-size: 14px; font-weight: 700; flex: none; }
 .edit-context-bar .ec-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; line-height: 1.15; }
@@ -957,6 +964,11 @@ button:focus-visible { outline: 2px dashed #fff; outline-offset: 2px; }
   .play-sounds-btn .ps-main { font-size: 11px; letter-spacing: .06em; }
   .sound-filter { padding: 0 9px; font-size: 9.5px; }
 }
+@media (max-width: 380px) {
+  .brand-sub { display: none; }
+  .sound-chip { padding: 0 7px; }
+  .context-copy { padding: 0 8px; }
+}
 @media (max-width: 350px) {
   .top { gap: 6px; padding: calc(12px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) 9px calc(10px + env(safe-area-inset-left)); }
   .brand { gap: 5px; }
@@ -966,7 +978,7 @@ button:focus-visible { outline: 2px dashed #fff; outline-offset: 2px; }
   .bpm-ctrl button { width: 30px; }
   .sound-filter { padding: 0 8px; }
   .bpm-val { min-width: 30px; font-size: 12.5px; }
-  .icon-btn { width: 36px; }
+  .sound-chip { height: 36px; font-size: 8px; padding: 0 6px; }
   .ruler, .lane { grid-template-columns: 40px 28px repeat(8, minmax(0, 1fr)); gap: 2px; }
   .lane-head .lh-name { font-size: 11px; }
   .lane-head .lh-loop { font-size: 8.5px; }
@@ -1052,6 +1064,50 @@ button:focus-visible { outline: 2px dashed #fff; outline-offset: 2px; }
   *, *::before, *::after { transition: none !important; animation: none !important; }
 }
 
+/* ---------- unified simplified shell ---------- */
+.sound-chip { display: inline-flex; align-items: center; gap: 5px; height: 38px; padding: 0 9px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--muted); font-family: 'IBM Plex Mono', monospace; font-size: 8.5px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; cursor: pointer; white-space: nowrap; touch-action: manipulation; }
+.sound-chip:hover { border-color: var(--line-strong); color: var(--text); }
+.sound-chip .sc-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--dim); flex: none; }
+.sound-chip.on { border-color: var(--accent-border); background: var(--accent-soft); color: var(--accent); }
+.sound-chip.on .sc-dot { background: var(--accent); box-shadow: 0 0 8px var(--accent-border); }
+.sound-chip.offline .sc-dot { background: var(--muted); }
+.context-copy { align-self: center; flex: none; display: inline-flex; align-items: center; gap: 5px; height: 38px; margin-left: 4px; padding: 0 10px; border-radius: 7px; border: 1px solid var(--accent-border); background: var(--accent-soft); color: var(--accent); font-family: 'Barlow', sans-serif; font-size: 10px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; cursor: pointer; white-space: nowrap; touch-action: manipulation; }
+.context-copy:hover { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
+.context-copy:disabled { opacity: .35; cursor: default; background: transparent; color: var(--muted); border-color: var(--line); }
+.context-copy svg { width: 15px; height: 15px; flex: none; }
+.context-row { padding-right: calc(8px + env(safe-area-inset-right)); }
+
+/* lanes: voice names, no legend wall */
+.seq-wrap { --pad-h: clamp(38px, 10.8vw, 48px); }
+.lane-head .lh-name { max-width: 100%; font-family: 'Barlow Condensed', sans-serif; font-size: 11px; font-weight: 700; letter-spacing: .035em; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lane-head .lh-loop { font-size: 8.5px; line-height: 1.1; }
+.lane-head .lh-prob { font-size: 7.5px; }
+.empty-hint { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 44px; margin: 8px 0 2px; border-radius: 9px; border: 1px dashed var(--line-strong); background: var(--surface); color: var(--muted); font-family: 'Barlow', sans-serif; font-size: 12px; font-weight: 600; cursor: pointer; }
+.empty-hint:hover { color: var(--text); border-color: var(--accent-border); }
+
+/* patterns tab: 64-grid first, library button below */
+.bank-lib-btn { width: 100%; height: 40px; margin-top: 8px; border-color: var(--accent-border); color: var(--accent); background: var(--accent-soft); font-size: 11px; letter-spacing: .05em; text-transform: uppercase; }
+.bank-lib-btn:hover { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
+.bank-actions.one { grid-template-columns: 1fr; }
+.bank-actions.one .btn { height: 40px; }
+
+/* more sheet rows */
+.more-list { display: grid; gap: 6px; margin-top: 10px; }
+.more-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 52px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line-soft); background: var(--surface); color: var(--text); text-align: left; cursor: pointer; touch-action: manipulation; }
+.more-row:hover { border-color: var(--line-strong); background: var(--surface-2); }
+.more-row .mr-main { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.more-row .mr-ic { display: inline-flex; width: 22px; height: 22px; color: var(--accent); flex: none; }
+.more-row .mr-ic svg { width: 22px; height: 22px; display: block; }
+.more-row b { display: block; font-size: 12.5px; font-weight: 700; }
+.more-row small { display: block; color: var(--muted); font-size: 10px; margin-top: 1px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.more-row .mr-arrow { color: var(--dim); font-size: 16px; flex: none; }
+.more-row.primary-row { border-color: var(--accent-border); background: var(--accent-soft); }
+.more-row.primary-row b { color: var(--accent); }
+
+/* sound sheet */
+.sheet #outputsDeck { margin: 0; padding: 0; border: 0; background: transparent; }
+.sound-help { color: var(--muted); font-size: 11px; line-height: 1.5; margin: 8px 2px 0; }
+
 </style>
 </head>
 <body>
@@ -1069,7 +1125,7 @@ button:focus-visible { outline: 2px dashed #fff; outline-offset: 2px; }
       <span class="bpm-val" id="bpmVal" data-action="bpm-edit" title="Drag to change BPM · tap to type (20–600)">124</span>
       <button data-action="bpm-inc" aria-label="Faster">+</button>
     </div>
-    <button class="icon-btn" data-action="open-info" aria-label="How to use">?</button>
+    <button class="sound-chip" id="soundChip" data-action="open-sound" aria-label="Sound settings"><span class="sc-dot" aria-hidden="true"></span><span class="sc-label" id="soundChipLabel">Phone</span></button>
   </header>
 
   <div class="context-row">
@@ -1085,38 +1141,34 @@ button:focus-visible { outline: 2px dashed #fff; outline-offset: 2px; }
       </button>
       <button class="slot-step" data-action="slot-next" aria-label="Next filled Pattern" title="Next filled Pattern">›</button>
     </div>
-    <button class="mode-chip" data-action="enter-play" aria-label="Switch to Perform view"><span class="mode-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.6"/><rect x="14" y="3" width="7" height="7" rx="1.6"/><rect x="3" y="14" width="7" height="7" rx="1.6"/><rect x="14" y="14" width="7" height="7" rx="1.6"/></svg></span><span>Perform</span></button>
+    <button class="context-copy" id="contextCopyBtn" data-action="pattern-new-from-current" aria-label="Copy current Pattern to next empty slot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg><span id="contextCopyLabel">Copy</span></button>
   </div>
-
-  <section class="outputs-deck" id="outputsDeck" aria-label="Outputs"></section>
 
   <main class="view" id="view"></main>
 
   <nav class="tabbar" aria-label="Views">
-    <button id="viewToggle" class="in-section" data-action="toggle-lane-patterns" data-target="banks" aria-label="Currently in Lanes — switch to Patterns">
-      <span class="vt-icon" id="viewToggleIcon"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="4" rx="1.5"/><rect x="3" y="10" width="18" height="4" rx="1.5" opacity=".8"/><rect x="3" y="16" width="18" height="4" rx="1.5" opacity=".6"/></svg></span>
-      <span id="viewToggleLabel">Patterns →</span>
+    <button data-action="set-tab" data-tab="sequence" aria-label="Grid">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.6"/><rect x="14" y="3" width="7" height="7" rx="1.6"/><rect x="3" y="14" width="7" height="7" rx="1.6"/><rect x="14" y="14" width="7" height="7" rx="1.6"/></svg>
+      Grid
     </button>
-    <button data-action="set-tab" data-tab="route">
+    <button data-action="set-tab" data-tab="banks" aria-label="Patterns">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="4" rx="1.5"/><rect x="3" y="10" width="18" height="4" rx="1.5"/><rect x="3" y="16" width="18" height="4" rx="1.5"/></svg>
+      Patterns
+    </button>
+    <button data-action="set-tab" data-tab="route" aria-label="Track">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19C13 19 11 5 19 5"/><circle cx="5" cy="19" r="2" fill="currentColor" stroke="none"/><circle cx="19" cy="5" r="2" fill="currentColor" stroke="none"/></svg>
       Track
     </button>
-    <button data-action="set-tab" data-tab="fx">
+    <button data-action="set-tab" data-tab="fx" aria-label="FX">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>
       FX
     </button>
-    <button data-action="set-tab" data-tab="swing">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 12c2.5-8 5-8 7.5 0s5 8 7.5 0 3-5 3-5"/></svg>
-      Swing
-    </button>
-    <button data-action="set-tab" data-tab="actions">
-      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M13.4 2 4.2 13.4h5.7L8.9 22l9.2-11.7h-5.8L13.4 2z"/></svg>
-      Actions
+    <button id="moreTab" data-action="open-more" aria-label="More">
+      <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>
+      More
     </button>
   </nav>
 </div>
-
-<div class="app play-app hidden" id="playApp" aria-label="Play mode"></div>
 
 <div class="sheet-backdrop" id="sheetBackdrop">
   <div class="sheet" id="sheet" role="dialog" aria-modal="true"></div>
@@ -1677,9 +1729,7 @@ function laneBadge(g, p, c) {
   return { txt: info.isFill ? 'FILL' : `${info.pass}/${repeat}`, cls: `finite ${info.isFill ? 'fillpass' : ''}`, isFill: info.isFill };
 }
 function activeSteps(g, p, c) {
-  if (state.mode === 'play') return state.cave[g][p][c]; // Play has no Fill controls: pads stay WYSIWYG
-  const info = laneLoopInfo(g, p, c);
-  return info.isFill ? info.ll.fillSteps : state.cave[g][p][c];
+  return state.cave[g][p][c];
 }
 
 /* ---------- outputs (shared pattern, gates + stereo sound buses) ---------- */
@@ -1772,7 +1822,7 @@ function updateNowRowDom() {
   if (!root) return;
   const sameEditPlay = state.group === state.playGroup && state.preset === state.playPreset;
   const trackNow = !!(state.routeEnabled && state.route.length);
-  const showNow = !!(state.playing || trackNow);
+  const showNow = !!(state.playing || trackNow) && !sameEditPlay;
   let row = root.querySelector('.now-row');
   if (!showNow) {
     if (row) row.remove();
@@ -1798,24 +1848,17 @@ function updateNowRowDom() {
 function renderSequence() {
   const sameEditPlay = state.group === state.playGroup && state.preset === state.playPreset;
   const trackNow = state.routeEnabled && state.route.length;
-  const showNow = state.playing || trackNow;
+  const showNow = (state.playing || trackNow) && !sameEditPlay;
   const nowKey = [state.playing ? 1 : 0, trackNow ? 1 : 0, state.playGroup, state.playPreset, state.group, state.preset].join('|');
   const nowRow = showNow ? `<div class="now-row" data-now-key="${nowKey}">
       <span class="now-dot"></span>
       <span class="now-label">${trackNow ? (state.playing ? 'Playing' : 'Track') : (state.playing ? 'Looping' : 'Loop')}</span>
       <span class="now-pattern">${escHtml(sectionName(state.playGroup, state.playPreset))}</span>
-      ${sameEditPlay ? '<span class="now-note">editing this</span>' : '<button class="now-btn" data-action="edit-playing">Edit this →</button>'}
+      <button class="now-btn" data-action="edit-playing">Edit this →</button>
     </div>` : '';
+  const empty = densityOf(state.group, state.preset) === 0
+    ? `<button class="empty-hint" data-action="open-play-sounds">Tap pads — or pick a song</button>` : '';
   let h = `<section class="seq-wrap">
-    <div class="seq-head">
-      <span class="view-title">Lanes</span>
-      <div class="legend">
-        <span class="lg"><i class="sw-trig"></i>Trigger</span>
-        <span class="lg"><i class="sw-gate"></i>Gate</span>
-        <span class="lg"><i class="sw-off"></i>Off</span>
-        <span class="lg"><i class="sw-play"></i>Playhead</span>
-      </div>
-    </div>
     ${editContextHtml()}
     ${nowRow}
     <div class="ruler" aria-hidden="true"><span></span><span></span>`;
@@ -1824,17 +1867,21 @@ function renderSequence() {
   for (let c = 0; c < 8; c++) {
     const sel = c === state.channel;
     const muted = state.muted[c];
+    const vInfo = voiceOf(c);
+    const laneName = playLaneName(vInfo);
+    const laneLabel = laneShortLabel(vInfo);
     const badge = laneBadge(state.group, state.preset, c);
     const loopTxt = badge.txt;
     const loopCls = badge.cls;
     const fillLine = badge.isFill ? state.laneLoops[state.group][state.preset][c].fillSteps : null;
     const line = state.cave[state.group][state.preset][c];
     const laneSynth = voiceIsSynth(c);
+    const prob = laneProbValue(state.group, state.preset, c);
     h += `<div class="lane ${sel ? 'selected' : ''} ${muted ? 'muted' : ''} ${badge.isFill ? 'fillpass' : ''}" data-lane="${c}">
-      <button class="lane-head" data-action="open-lane-loop" data-ch="${c}" aria-label="Channel ${c + 1} lane loops ${loopTxt}, hit chance ${laneProbValue(state.group, state.preset, c)}%. Open lane settings">
-        <span class="lh-name">CH${c + 1}</span><span class="lh-loop ${loopCls}">${loopTxt}</span><span class="lh-prob" ${laneProbValue(state.group, state.preset, c) >= 100 ? 'hidden' : ''}>${laneProbValue(state.group, state.preset, c)}%</span>
+      <button class="lane-head" data-action="open-lane-loop" data-ch="${c}" title="${escHtml(laneName)} · CH${c + 1}" aria-label="${escHtml(laneName)} lane, channel ${c + 1}, loop ${loopTxt}, hit chance ${prob}%. Open lane settings">
+        <span class="lh-name">${escHtml(laneLabel)}</span><span class="lh-sub"><span class="lh-loop ${loopCls}">${loopTxt}</span><span class="lh-prob" ${prob >= 100 ? 'hidden' : ''}>${prob}%</span></span>
       </button>
-      <button class="mute-btn" data-action="toggle-mute" data-ch="${c}" aria-pressed="${muted}" aria-label="${muted ? 'Unmute' : 'Mute'} channel ${c + 1}">${muted ? MUTE_SVG : SOUND_SVG}</button>`;
+      <button class="mute-btn" data-action="toggle-mute" data-ch="${c}" aria-pressed="${muted}" aria-label="${muted ? 'Unmute' : 'Mute'} ${escHtml(laneName)}">${muted ? MUTE_SVG : SOUND_SVG}</button>`;
     for (let s = 0; s < 8; s++) {
       const v = line[s];
       const cls = v === 1 ? 'trig' : (v === 9 ? 'gate' : 'off');
@@ -1845,14 +1892,14 @@ function renderSequence() {
       const fillExtra = fillLine && fillVal !== 0 && v === 0;
       const fillDrop = fillLine && fillVal === 0 && v !== 0;
       const fillAria = fillLine ? `, Fill line ${fillVal === 1 ? 'trigger' : (fillVal === 9 ? 'gate' : 'off')}` : '';
-      h += `<button class="step-cell ${cls} ${ph} ${showNote ? 'has-note' : ''} ${fillExtra ? 'fill-extra' : ''} ${fillDrop ? 'fill-drop' : ''}" data-action="toggle-step" data-ch="${c}" data-step="${s}" aria-label="Channel ${c + 1}, step ${s + 1}: ${cls}${showNote ? ' ' + noteTxt : ''}${fillAria}">${showNote ? `<span class="note-tag">${noteTxt}</span>` : ''}</button>`;
+      h += `<button class="step-cell ${cls} ${ph} ${showNote ? 'has-note' : ''} ${fillExtra ? 'fill-extra' : ''} ${fillDrop ? 'fill-drop' : ''}" data-action="toggle-step" data-ch="${c}" data-step="${s}" aria-label="${escHtml(laneName)} lane, step ${s + 1}: ${cls}${showNote ? ' ' + noteTxt : ''}${fillAria}">${showNote ? `<span class="note-tag">${noteTxt}</span>` : ''}</button>`;
     }
     h += `</div>`;
   }
+  h += empty;
   h += `</section>`;
   return h;
 }
-
 function densityOf(g, p) {
   let n = 0;
   for (let c = 0; c < 8; c++) for (let s = 0; s < 8; s++) if (state.cave[g][p][c][s] !== 0) n++;
@@ -1898,16 +1945,6 @@ function renderBanks() {
     <div class="bank-copy-row">
       <button class="btn primary" data-action="pattern-new-from-current" ${!copyTarget ? 'disabled' : ''} title="${copyTarget ? `Duplicate ${sectionName(state.group, state.preset)} (pads, notes, hit chance, swing, lane loops) into ${sectionName(copyTarget.g, copyTarget.p)}` : ''}"><svg class="btn-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>${copyLabel}</button>
       ${showNewRowCopy ? `<button class="btn ghost" data-action="pattern-copy-new-bank" title="Duplicate ${sectionName(state.group, state.preset)} into the next empty Bank row — ${sectionName(newRowTarget.g, newRowTarget.p)}"><svg class="btn-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>${newRowLabel}</button>` : ''}
-    </div>
-    <div class="style-strip">
-      <div class="view-title" style="font-family:'IBM Plex Mono',monospace;font-size:9px;font-weight:600;letter-spacing:.12em;color:var(--muted)">Start from a style</div>
-      <div class="style-chips"><button class="style-chip demo-chip" data-action="load-factory-demo" title="Load the bundled original factory techno track">★ Factory demo · Iron Bells</button>${STYLES.map(st => `<button class="style-chip ${state.currentStyle === st.id ? 'active' : ''}" ${st.id === 'blank' ? 'data-action="load-style-blank"' : `data-action="load-style" data-style="${st.id}"`}>${st.name}</button>`).join('')}</div>
-      <div class="break-block">
-        <div class="view-title" style="font-family:'IBM Plex Mono',monospace;font-size:9px;font-weight:600;letter-spacing:.12em;color:var(--muted)">Or start from a classic break</div>
-        <div class="break-grid">${BREAK_STYLES.map(st => `<button class="break-chip ${state.currentStyle === st.id ? 'active' : ''}" data-action="load-style" data-style="${st.id}" aria-label="Load the ${st.name} break — ${st.bpm} BPM, ${st.bars} bar${st.bars > 1 ? 's' : ''}"><span class="bc-name">${escHtml(st.shortName)}</span><span class="bc-meta">${st.bpm} BPM · ${st.bars} bar${st.bars > 1 ? 's' : ''}</span></button>`).join('')}</div>
-        <p class="break-note">16-step recreations split into half-bar Patterns (each Pattern is 8 steps) and chained ×1 in the Track. No recordings — credits appear below when loaded.</p>
-      </div>
-      <div class="style-info" id="styleInfo">${currentStyleInfo()}</div>
       ${state.undo && (state.undo.where === 'style' || state.undo.where === 'pattern') ? `<button class="undo-chip" data-action="undo">↶ Undo ${state.undo.label}</button>` : ''}
     </div>
     <div class="bank-grid"><div></div>`;
@@ -1937,10 +1974,9 @@ function renderBanks() {
   }
   h += `</div>
     ${emptyBanks.length ? `<button class="btn ghost" data-action="toggle-empty-banks" style="width:100%;height:34px;margin-top:8px;font-size:11px">${state.showEmptyBanks ? 'Hide empty Banks' : `Show ${hiddenCount} empty Bank${hiddenCount === 1 ? '' : 's'}`}</button>` : ''}
-    <div class="bank-actions">
+    <button class="btn bank-lib-btn" data-action="open-play-sounds"><svg class="btn-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>Songs &amp; starters · styles &amp; breaks</button>
+    <div class="bank-actions one">
       <button class="btn ghost wide" data-action="route-add-current"><svg class="btn-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add to Track</button>
-      <button class="btn ghost" data-action="open-snapshots" data-mode="save">Save snapshot</button>
-      <button class="btn ghost" data-action="open-snapshots" data-mode="load">Load snapshot</button>
     </div>
 
   </section>`;
@@ -1990,11 +2026,8 @@ function renderRoute() {
     </div>
     ${route.length ? `<div class="hint" style="margin:8px 0 0">${route.length} part${route.length === 1 ? '' : 's'} · ${totalPasses} pattern pass${totalPasses === 1 ? '' : 'es'}</div>` : ''}
     <div class="route-loop-row" style="margin-top:10px;margin-bottom:10px">
-      <span class="hint" style="margin:0">On part change</span>
-      <div class="seg" role="group" aria-label="When Track changes part">
-        <button class="${!state.followRoute ? 'active' : ''}" data-action="follow-off" aria-pressed="${!state.followRoute}">Keep editing</button>
-        <button class="${state.followRoute ? 'active' : ''}" data-action="follow-on" aria-pressed="${state.followRoute}">Follow Lanes</button>
-      </div>
+      <span class="hint" style="margin:0">${state.followRoute ? 'Following the playing Pattern' : 'Editing pinned while Track plays'}</span>
+      <button class="btn ghost follow-toggle ${state.followRoute ? 'on' : ''}" data-action="toggle-follow-route" aria-pressed="${state.followRoute}" title="Follow the playing Pattern as Track advances"><svg class="btn-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s4-6.5 10-6.5S22 12 22 12s-4 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.6" fill="currentColor" stroke="none"/></svg>${state.followRoute ? 'Follow' : 'Follow off'}</button>
     </div>`;
   if (state.undo && (state.undo.where === 'route' || state.undo.where === 'part' || state.undo.where === 'pattern')) {
     h += `<button class="btn ghost route-undo" data-action="undo">↶ Undo ${state.undo.label}</button>`;
@@ -2029,7 +2062,7 @@ function renderRoute() {
           <button data-action="route-rep-inc" data-i="${i}" aria-label="One play more">+</button>
         </div>
         <button class="stop-edit" data-action="edit-part" data-i="${i}" aria-label="Edit ${escHtml(sectionName(stop.g, stop.p))} from Track part ${i + 1}" title="Edit this Pattern">✎ Edit</button>
-        <button class="stop-del" data-action="route-delete-section" data-i="${i}" aria-label="Delete ${escHtml(sectionName(stop.g, stop.p))} — clears its pads and removes it from Track" title="Delete Pattern from bank"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>Delete</button>
+        <button class="stop-del icon-only" data-action="route-delete-section" data-i="${i}" aria-label="Delete ${escHtml(sectionName(stop.g, stop.p))} — clears its pads and removes it from Track" title="Delete Pattern from bank"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg></button>
         ${rig && rig.synced ? '<span class="stop-rig" title="Pattern is on the rig">ON RIG</span>' : (rig && rig.stale ? '<span class="stop-rig stale" title="Pattern changed since it was sent to the rig">UPDATE RIG</span>' : '')}
         <span class="stop-progress">${prog}</span>
       </div>
@@ -2652,6 +2685,21 @@ function updateContext() {
     else sub = `▶ Playing ${sectionName(state.playGroup, state.playPreset)}`;
   }
   document.getElementById('ctxSub').textContent = sub;
+  const copyBtn = document.getElementById('contextCopyBtn');
+  const copyLbl = document.getElementById('contextCopyLabel');
+  if (copyBtn) {
+    copyBtn.classList.toggle('hidden', state.tab === 'banks');
+    const hasSrc = densityOf(state.group, state.preset) > 0;
+    const target = hasSrc ? nextEmptyPatternSlot(state.group, state.preset) : null;
+    const shortTarget = target ? (target.g === state.group ? ('ABCDEFGH'[target.p] || `P${target.p + 1}`) : sectionShort(target.g, target.p)) : '';
+    copyBtn.disabled = !target;
+    if (copyLbl) copyLbl.textContent = target ? `Copy → ${shortTarget}` : (hasSrc ? 'Full' : 'Copy');
+    copyBtn.setAttribute('aria-label', target
+      ? `Copy ${sectionName(state.group, state.preset)} to ${sectionName(target.g, target.p)}`
+      : (hasSrc ? 'All 64 Patterns are full' : 'Current Pattern is empty'));
+    copyBtn.title = target ? `Copy ${sectionShort(state.group, state.preset)} → ${sectionName(target.g, target.p)}` : '';
+  }
+  updateSoundChip();
   updateNowRowDom();
 }
 
@@ -2715,15 +2763,31 @@ function playLaneName(v) {
   if (v.id === 'chat') return 'Hat';
   return VOICE_SHORT[v.id] || v.name;
 }
+function laneShortLabel(v) {
+  if (v.id === 'ohat') return 'O.Hat';
+  if (v.id === 'bongolo') return 'LoBongo';
+  if (v.id === 'pianochord') return 'Pno Ch';
+  return VOICE_SHORT[v.id] || v.name;
+}
 function updateModeDom() {
   const studio = document.getElementById('app');
-  const play = document.getElementById('playApp');
-  if (!studio || !play) return;
-  const isPlay = state.mode === 'play';
-  studio.classList.toggle('hidden', isPlay);
-  play.classList.toggle('hidden', !isPlay);
-  document.body.classList.toggle('play-mode', isPlay);
-  try { document.title = `Cavian ${currentBrand().name} · ${isPlay ? 'Perform' : 'Studio'}`; } catch (e) {}
+  if (studio) studio.classList.remove('hidden');
+  document.body.classList.remove('play-mode');
+  try { document.title = `Cavian ${currentBrand().name} · Studio`; } catch (e) {}
+}
+function updateSoundChip() {
+  const chip = document.getElementById('soundChip');
+  if (!chip) return;
+  const label = document.getElementById('soundChipLabel');
+  const online = !!state.hostOnline;
+  const board = online && !!state.hostedAudio;
+  const txt = board ? 'ESP32' : (online ? 'Phone' : 'Offline');
+  if (label) label.textContent = txt;
+  chip.classList.toggle('on', board);
+  chip.classList.toggle('offline', !online);
+  chip.setAttribute('aria-label', board
+    ? 'Sound settings — sound plays on ESP32 DAC'
+    : (online ? 'Sound settings — sound plays on this device' : 'Sound settings — device offline, local browser sound'));
 }
 function sectionName(g, p) {
   const letter = 'ABCDEFGH'[p] || `P${p + 1}`;
@@ -2950,12 +3014,7 @@ function playSourceBtnHtml() {
   return `<button class="play-source-btn ${hosted ? 'on' : ''}" data-action="toggle-audio-source" aria-label="${hosted ? 'Sound from ESP32 — tap for phone audio' : 'Sound from this device — tap for ESP32 audio'}" title="${hosted ? 'Sound plays on the ESP32 DAC — tap for phone audio' : 'Sound plays on this phone/computer — tap for ESP32 DAC'}"><span class="src-dot" aria-hidden="true"></span>${hosted ? 'ESP32 sound' : 'Phone sound'}</button>`;
 }
 function updatePlaySourceDom() {
-  const slot = document.getElementById('playSourceSlot');
-  if (!slot) return;
-  const key = state.hostOnline ? (state.hostedAudio ? 'board' : 'phone') : 'off';
-  if (slot.dataset.srcKey === key) return;
-  slot.dataset.srcKey = key;
-  slot.innerHTML = playSourceBtnHtml();
+  updateSoundChip();
 }
 function renderPlay() {
   const el = document.getElementById('playApp');
@@ -3056,6 +3115,55 @@ function renderPlay() {
   updatePlaySourceDom();
 }
 
+function openSoundSheet() {
+  const board = state.hostOnline && !!state.hostedAudio;
+  const where = !state.hostOnline ? 'Device offline — browser sound is playing locally.' : (board ? 'Sound is playing on the ESP32 DAC.' : 'Sound is playing on this phone / computer.');
+  openSheet(`<h3 class="sheet-title">Sound</h3>
+    <p class="sheet-sub">${where} Choose outputs, audio source, rig link and Aura color.</p>
+    <div id="outputsDeck" aria-label="Outputs"></div>
+    <p class="sound-help">Gates fire the 8 trigger/gate outputs. Sound plays 8 voices on two buses (CH1–4 left, CH5–8 right). Both runs them together. Changes save automatically.</p>
+    <div class="swing-actions" style="margin-top:12px;grid-template-columns:1fr"><button class="btn primary" data-action="close-sheet">Done</button></div>`);
+  renderOutputsDeck();
+}
+
+function openMoreSheet() {
+  const sound = state.hostOnline ? (state.hostedAudio ? 'ESP32 DAC' : 'Phone audio') : 'Phone audio · offline';
+  const undo = state.undo ? `<button class="btn ghost" data-action="undo" style="width:100%;height:38px;margin-top:8px">↶ Undo ${escHtml(state.undo.label)}</button>` : '';
+  openSheet(`<h3 class="sheet-title">More</h3>
+    <p class="sheet-sub">Sound, songs, snapshots and settings.</p>
+    <div class="more-list">
+      <button class="more-row primary-row" data-action="open-sound">
+        <span class="mr-main"><span class="mr-ic">${uiIcon('sound')}</span><span><b>Sound &amp; outputs</b><small>${escHtml(sound)} · Gates / Sound / Both · Aura</small></span></span>
+        <span class="mr-arrow" aria-hidden="true">›</span>
+      </button>
+      <button class="more-row" data-action="open-play-sounds">
+        <span class="mr-main"><span class="mr-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg></span><span><b>Songs &amp; starters</b><small>${PLAY_PACKS.length - 1} ready-made songs + styles &amp; breaks</small></span></span>
+        <span class="mr-arrow" aria-hidden="true">›</span>
+      </button>
+      <button class="more-row" data-action="set-tab" data-tab="swing">
+        <span class="mr-main"><span class="mr-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M3 12c2.5-8 5-8 7.5 0s5 8 7.5 0 3-5 3-5"/></svg></span><span><b>Swing</b><small>Templates and per-step groove</small></span></span>
+        <span class="mr-arrow" aria-hidden="true">›</span>
+      </button>
+      <button class="more-row" data-action="set-tab" data-tab="actions">
+        <span class="mr-main"><span class="mr-ic"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13.4 2 4.2 13.4h5.7L8.9 22l9.2-11.7h-5.8L13.4 2z"/></svg></span><span><b>Hardware buttons</b><small>8 performance action slots</small></span></span>
+        <span class="mr-arrow" aria-hidden="true">›</span>
+      </button>
+      <button class="more-row" data-action="open-snapshots" data-mode="save">
+        <span class="mr-main"><span class="mr-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h11l3 3v15H5z"/><path d="M8 3v6h7V3M8 21v-7h8v7"/></svg></span><span><b>Snapshots</b><small>Save, load and send to the ESP32</small></span></span>
+        <span class="mr-arrow" aria-hidden="true">›</span>
+      </button>
+      <button class="more-row" data-action="open-samples">
+        <span class="mr-main"><span class="mr-ic">${uiIcon('board')}</span><span><b>Custom samples</b><small>Upload a WAV to the ESP32</small></span></span>
+        <span class="mr-arrow" aria-hidden="true">›</span>
+      </button>
+      <button class="more-row" data-action="open-info">
+        <span class="mr-main"><span class="mr-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg></span><span><b>Help &amp; settings</b><small>Quick guide, theme and working name</small></span></span>
+        <span class="mr-arrow" aria-hidden="true">›</span>
+      </button>
+    </div>
+    ${undo}`);
+}
+
 function openPlaySoundsSheet() {
   const activeId = state.currentPack;
   let filt = state.playSoundFilter || 'all';
@@ -3082,6 +3190,15 @@ function openPlaySoundsSheet() {
     });
     h += `</div></div>`;
   });
+  const styleChips = STYLES.map(st => `<button class="style-chip ${state.currentStyle === st.id ? 'active' : ''}" ${st.id === 'blank' ? 'data-action="load-style-blank"' : `data-action="load-style" data-style="${st.id}"`}>${st.name}</button>`).join('');
+  const breakChips = BREAK_STYLES.map(st => `<button class="break-chip ${state.currentStyle === st.id ? 'active' : ''}" data-action="load-style" data-style="${st.id}" aria-label="Load the ${st.name} break — ${st.bpm} BPM, ${st.bars} bar${st.bars > 1 ? 's' : ''}"><span class="bc-name">${escHtml(st.shortName)}</span><span class="bc-meta">${st.bpm} BPM · ${st.bars} bar${st.bars > 1 ? 's' : ''}</span></button>`).join('');
+  h += `<details class="sheet-more">
+    <summary>Quick styles &amp; classic breaks</summary>
+    <div class="style-chips">${styleChips}</div>
+    <div class="break-grid" style="margin-top:8px">${breakChips}</div>
+    <p class="break-note">Styles load a complete starter (voices, key, Patterns, Track, BPM, actions). Classic breaks are 16-step recreations split across half-bar Patterns, chained ×1 in Track. No recordings.</p>
+    <div class="style-info" id="styleInfo">${currentStyleInfo()}</div>
+  </details>`;
   openSheet(h);
 }
 
@@ -3149,19 +3266,12 @@ function updateLaneProbControls(ch) {
     b.classList.toggle('active', on);
     b.setAttribute('aria-pressed', String(on));
   });
-  const badge = state.mode === 'play'
-    ? document.querySelector(`#playApp .play-lane[data-lane="${ch}"] .pl-prob`)
-    : document.querySelector(`.seq-wrap .lane[data-lane="${ch}"] .lh-prob`);
+  const badge = document.querySelector(`.seq-wrap .lane[data-lane="${ch}"] .lh-prob`);
   if (badge) { badge.textContent = v + '%'; badge.hidden = v >= 100; }
-  const head = state.mode === 'play'
-    ? document.querySelector(`#playApp .play-lane[data-lane="${ch}"] .play-lane-head`)
-    : document.querySelector(`.seq-wrap .lane[data-lane="${ch}"] .lane-head`);
+  const head = document.querySelector(`.seq-wrap .lane[data-lane="${ch}"] .lane-head`);
   if (head) {
-    if (state.mode === 'play') {
-      head.setAttribute('aria-label', `${playLaneName(voiceOf(ch))} lane — hit chance ${v}% — change sound`);
-    } else {
-      head.setAttribute('aria-label', `Channel ${ch + 1} lane loops ${laneBadge(state.group, state.preset, ch).txt}, hit chance ${v}%. Open lane settings`);
-    }
+    const laneName = playLaneName(voiceOf(ch));
+    head.setAttribute('aria-label', `${laneName} lane, channel ${ch + 1}, loop ${laneBadge(state.group, state.preset, ch).txt}, hit chance ${v}%. Open lane settings`);
   }
 }
 function setLaneProbability(ch, val) {
@@ -3169,7 +3279,6 @@ function setLaneProbability(ch, val) {
   if (!state.prob || !state.prob[state.group] || !state.prob[state.group][state.preset]) state.prob = defaultProbGrid();
   state.prob[state.group][state.preset][ch] = v;
   updateLaneProbControls(ch);
-  if (state.mode === 'play') state._playLaneDirty = true;
   if (window.CavianStudio && window.CavianStudio.scheduleSync) window.CavianStudio.scheduleSync(120);
 }
 function openPlayLaneSheet(ch) {
@@ -3223,6 +3332,12 @@ function openPlayLaneSheet(ch) {
 }
 
 function setMode(mode) {
+  // Legacy alias: Perform was merged into the single Studio screen.
+  state.mode = 'studio';
+  closeSheet();
+  state.tab = 'sequence';
+  renderTab();
+  return;
   const next = mode === 'studio' ? 'studio' : 'play';
   if (state.mode === next) return;
   closeSheet();
@@ -3350,7 +3465,6 @@ function loadPlayPack(id, opts = {}) {
 }
 
 function renderTab() {
-  if (state.mode === 'play') { renderPlay(); return; }
   updateModeDom();
   const view = document.getElementById('view');
   if (state.tab === 'sequence') view.innerHTML = renderSequence();
@@ -3365,7 +3479,12 @@ function renderTab() {
     b.classList.toggle('active', on);
     if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
   });
-  updateViewToggle();
+  const moreTab = document.getElementById('moreTab');
+  if (moreTab) {
+    const on = state.tab === 'actions' || state.tab === 'swing';
+    moreTab.classList.toggle('active', on);
+    if (on) moreTab.setAttribute('aria-current', 'page'); else moreTab.removeAttribute('aria-current');
+  }
   updateContext();
   document.getElementById('bpmVal').textContent = state.bpm;
   updateTransportUI();
@@ -3435,8 +3554,8 @@ function updateTransportUI() {
     const lbl = btn.querySelector('.tr-label');
     if (lbl) lbl.textContent = state.playing ? 'Stop' : 'Play';
   });
-  if (state.mode === 'studio') updateContext();
-  if (state.mode === 'studio' && state.tab === 'sequence') updateNowRowDom();
+  updateContext();
+  if (state.tab === 'sequence') updateNowRowDom();
 }
 
 /* ---------- mock audio engine (Web Audio, synthesised — no samples) ---------- */
@@ -4875,12 +4994,10 @@ const sheetBackdrop = document.getElementById('sheetBackdrop');
 const sheet = document.getElementById('sheet');
 let lastFocusBeforeSheet = null;
 function setSheetBackgroundInert(on) {
-  ['app', 'playApp'].forEach(id => {
-    const el = document.getElementById(id);
-    if (!el) return;
-    if (on) { el.setAttribute('inert', ''); el.setAttribute('aria-hidden', 'true'); }
-    else { el.removeAttribute('inert'); el.removeAttribute('aria-hidden'); }
-  });
+  const el = document.getElementById('app');
+  if (!el) return;
+  if (on) { el.setAttribute('inert', ''); el.setAttribute('aria-hidden', 'true'); }
+  else { el.removeAttribute('inert'); el.removeAttribute('aria-hidden'); }
 }
 function openSheet(html) {
   const staleToast = document.getElementById('toast');
@@ -4901,20 +5018,12 @@ function openSheet(html) {
 }
 function closeSheet() {
   const wasOpen = sheetBackdrop.classList.contains('open');
-  const playDirty = state._playLaneDirty;
   state.laneSheetCh = null;
   state.actionDraft = null;
   state._playLaneDirty = false;
   sheetBackdrop.classList.remove('open');
   setSheetBackgroundInert(false);
-  if (wasOpen && playDirty && state.mode === 'play') {
-    renderPlay();
-    const lh = document.querySelector(`#playApp .play-lane[data-lane="${state.channel}"] .play-lane-head`);
-    if (lh) { try { lh.focus({ preventScroll: true }); } catch (e) {} }
-    lastFocusBeforeSheet = null;
-    return;
-  }
-  if (wasOpen && lastFocusBeforeSheet && document.contains(lastFocusBeforeSheet) && !lastFocusBeforeSheet.closest('.hidden')) {
+  if (wasOpen && lastFocusBeforeSheet && document.contains(lastFocusBeforeSheet)) {
     try { lastFocusBeforeSheet.focus({ preventScroll: true }); } catch (e) {}
   }
   lastFocusBeforeSheet = null;
@@ -4924,62 +5033,47 @@ function closeLaneSheetIfOpen() {
 }
 
 function openInfoSheet() {
+  const themeBtns = THEMES.map(t => `<button class="tpl-btn ${t.id === state.theme ? 'active' : ''}" data-action="pick-theme" data-theme="${t.id}"><i class="tsw" style="background:${t.sw.app};border-color:${t.sw.accent};box-shadow:inset 0 0 0 2px ${t.sw.pad}"></i>${t.name}</button>`).join('');
+  const brandBtns = BRANDS.map(b => `<button class="tpl-btn ${b.name === state.brand ? 'active' : ''}" data-action="pick-brand" data-brand="${b.name}">${b.name}</button>`).join('');
   openSheet(`
     <h3 class="sheet-title">Studio guide</h3>
-    <p class="sheet-sub">${BLANK_START ? 'Blank canvas — nothing is pre-built. Tap steps or CH# to start making a Pattern.' : 'Build Patterns on an 8×8 grid: choose styles and voices, edit pitch per step and shape gates. Changes save automatically.'}</p>
+    <p class="sheet-sub">One screen: build pads, copy to a new Pattern, then arrange them in Track. Changes save automatically.</p>
     <div class="sheet-block" style="border:1px solid var(--accent-border);background:var(--accent-soft);border-radius:10px;padding:10px 12px">
-      <div class="view-title" style="font-family:'IBM Plex Mono',monospace;font-size:9.5px;font-weight:600;letter-spacing:.12em;color:var(--accent);text-transform:uppercase">Make a Track in 4 steps</div>
-      <p class="hint" style="margin:5px 0 0;line-height:1.65">1. In <b>Perform</b>, tap a few pads to build a groove.<br>2. Open <b>Track</b> and tap <b>Copy to … + Track</b> (or use the <b>Copy</b> button at the top of Patterns).<br>3. Edit the new Pattern, then tap <b>Play Track</b>.<br>4. Changes save automatically.</p>
+      <div class="view-title" style="font-family:'IBM Plex Mono',monospace;font-size:9.5px;font-weight:600;letter-spacing:.12em;color:var(--accent);text-transform:uppercase">Make a song in 4 steps</div>
+      <p class="hint" style="margin:5px 0 0;line-height:1.65">1. On <b>Grid</b>, tap pads to build a Pattern.<br>2. Tap <b>Copy</b> in the top bar (or Patterns) to duplicate it into the next empty slot.<br>3. Edit the copy, then open <b>Track</b> and add both parts.<br>4. Press <b>Play Track</b> — or load a ready-made song from <b>Songs &amp; starters</b>.</p>
     </div>
-    <div class="info-row"><span class="info-swatch trigger"></span><div><b>Trigger</b><p>A short pulse fires on this step (value 1). Tap once from Off to set.</p></div></div>
-    <div class="info-row"><span class="info-swatch gate"></span><div><b>Gate</b><p>The output stays open across the step (value 9). Tap twice from Off to set.</p></div></div>
-    <div class="info-row"><span class="info-swatch off"></span><div><b>Off</b><p>No trigger on this step. Tap a Trigger or Gate to return here.</p></div></div>
-    <div class="info-row"><span class="info-swatch play"></span><div><b>Playhead</b><p>Outline shows the column currently playing; its step number 1–8 lights up too.</p></div></div>
+    <div class="info-row"><span class="info-swatch trigger"></span><div><b>Hit</b><p>Tap a pad once — a short trigger fires on that step.</p></div></div>
+    <div class="info-row"><span class="info-swatch gate"></span><div><b>Hold</b><p>Tap the same pad again — the gate stays open across the step. Tap once more to turn it off.</p></div></div>
+    <div class="info-row"><span class="info-swatch play"></span><div><b>Playhead</b><p>Outlined pads and the lit number show the current step. Swipe sideways across a lane to paint several steps; swipe vertically to scroll.</p></div></div>
     <ul class="info-list">
-      <li><b>Outputs, not modes:</b> the deck below the slot bar chooses <b>Gates</b>, <b>Sound</b> or <b>Both</b> for the same 8×8 Pattern. <b>Gates</b> fires the 8 trigger/gate outputs; <b>Sound</b> plays 8 voices on two buses (<b>Out 1/L = CH1–4</b>, <b>Out 2/R = CH5–8</b>); <b>Both</b> runs them together. Transport, BPM, loops, mute, swing and Track are shared.</li>
-      <li><b>Aura:</b> stereo color on the DAC output — Clean (dry), Glass (bright resonant comb), Haze (warm chorus bloom) or Pulse (tempo-synced filter gate). It works on every voice and Pattern; saved with the session.</li>
-      <li><b>Output FX:</b> dedicated bus effects before Aura. VCO/synth bus: cutoff, resonance, chorus and reverb. Sub/bass bus: cutoff, resonance, drive and reverb. Drums stay dry. Presets: Dry, Neon, Cathedral, Acid and Deep Space.</li>
-      <li><b>Sound source:</b> when a Cavian Host is online, audio plays on the <b>ESP32 PCM5102A DAC</b> by default. Use the <b>ESP32 sound / Phone sound</b> button at the top of Play (or the audio chip in Studio) to switch between the board DAC and this device's speaker. Phone audio also plays locally when the board is offline.</li>
-      <li><b>Offline sketch ↔ live rig:</b> <b>Rig offline</b> means this page is a local sketch. <b>Send to rig</b> copies the Pattern (pads, voices/notes, loops/Fill, mutes, swing, BPM, outputs) to the module; the button then shows <b>On rig ✓</b> or <b>Update rig</b>, and Pattern tiles/Track parts get RIG marks. On the device this page is served from the board, so linking is automatic.</li>
-      <li><b>Perform / Studio:</b> the <b>Perform</b> button beside the slot bar opens the simpler live view — voice-named lanes, one 8×8 grid, half-bar pages and the Songs &amp; starters library (${PLAY_PACKS.length - 1} ready-made songs and starters plus a blank grid). Tap <b>Studio</b> in Perform to return with the same Pattern loaded.</li>
-      <li><b>Lanes:</b> all 8 channels × 8 steps on one screen, always <b>CH1–CH8</b> — the same grid and voice/note settings work with any output selection. The grid's playhead and active pads show the current step. Tap any step to edit; the lane you last touched gets the slim accent bar. Tap the speaker to mute. <b>Space</b> toggles Play/Stop (outside dialogs).</li>
-      <li><b>Styles:</b> open <b>Patterns</b> and tap a style chip — House, Techno, Acid, Electro, Trap, Drum &amp; Bass or Blank — to load a complete starter: voices, key/scale, Patterns, Track, BPM and a matching set of Actions. Then tweak anything.</li>
-      <li><b>Classic breaks:</b> the same Patterns screen has a <b>classic breaks</b> strip — Amen, Funky Drummer, Think, Apache, Impeach the President, Synthetic Substitution. Each is a 16-step recreation split across half-bar Patterns (a Pattern is 8 steps), chained ×1 in Track and credited on load. No recordings or samples are included.</li>
-      <li><b>Voices &amp; pitch (tap CH#):</b> reassign the lane's voice or edit the 8-step note line on synth lanes. The <b>CH1–CH8 strip at the top of the sheet</b> switches lanes while you edit without closing it. Notes snap to the current key &amp; scale and show on the active pads. This is the <b>VCO / VCA line</b> workflow: Gate holds a VCA open for a sustained note, Trigger gives a short pulse. Each lane's sheet shows its sound bus — Out 1 (L) for CH1–CH4, Out 2 (R) for CH5–CH8.</li>
-      <li><b>Hit chance (tap a lane):</b> each Pattern lane has a 0–100% chance that each active step fires. 100% always hits, 0% never; gates and hosted sound share the same roll. Set it with the slider or 100/75/50/25% presets in the lane sheet; non-100 lanes show a small % badge in the grid. Saved with the Pattern and snapshots.</li>
-      <li><b>Lane loops (tap a lane):</b> each lane can loop its 8-step line <b>∞ forever</b> (e.g. a steady clap) or as a phrase of <b>×N passes</b> where the final pass plays its <b>Fill</b> line (e.g. kick ×4: passes 1–3 main, pass 4 fill). Lane loops apply to every output selection and show <b>2/4</b> or <b>∞</b> live.</li>
-      <li><b>Patterns:</b> Banks are rows, Patterns are columns. A <b>Bank</b> holds 8 Patterns; a <b>Pattern</b> is all 8 Lanes × 8 steps. Tap a Pattern to edit it in Lanes. The <b>Copy</b> buttons duplicate the current Pattern (pads, notes, hit chance, swing and lane loops) into the next empty slot or a new Bank row as an independent copy. <b>×N</b> on a cell means that Pattern appears N times in the Track.</li>
-      <li><b>Track:</b> the Track is your arrangement as a list of <b>parts</b>. Each part is a Bank·Pattern plus how many times it repeats (×N). <b>Loop Pattern</b> repeats the current Pattern; <b>Play Track</b> plays each part in order, then loops or stops. On the ESP32 the Track runs on the device — close the browser and it keeps playing. <b>Add to Track</b> adds what you're editing; <b>Pick Patterns…</b> taps several in order. Tap a part name to jump playback there; lane phrase counters restart at each part. <b>✕</b> removes a part from the Track (the Pattern stays in its bank); <b>Delete</b> clears the Pattern's pads and removes its Track parts — Undo restores both.</li>
-      <li><b>Editing vs playing:</b> <b>Play target</b> is what Track/transport plays; <b>Edit target</b> is what Lanes shows. Fresh starters have <b>Follow Lanes</b> on, so the editor follows the Track while you just listen — the moment you touch a pad, mute, lane sheet, Pattern cell or groove it <b>pins</b> to your edit target and Track keeps playing (a “Playing … — Edit this →” ribbon appears in Lanes). Switch between <b>Follow Lanes</b> and <b>Keep editing</b> in Track.</li>
-      <li><b>Actions:</b> 8 hardware-button slots. Each is a real performance action — mute scene, mute toggle, unmute all, transport, load Pattern, next/prev Pattern, or loop mode. <b>Instant</b> fires on press; <b>End of Pattern</b> queues until the next downbeat (while paused it fires immediately). <b>▶</b> test-fires, <b>✎</b> edits, removes or assigns a slot. Performance actions change playback and mutes; they leave your edit target alone unless Follow Lanes is on.</li>
-      <li><b>Swing:</b> tap a template to set all 8 lanes at once, or drag the 8 bars to fine-tune the selected lane. <b>Copy → all channels</b> / <b>Copy → Bank</b> copy the current lane. Editing any groove pins Lanes automatically.</li>
-      <li><b>Slot bar:</b> the current Bank·Pattern pill (for example B1 · P1) opens the <b>64 Patterns</b> grid (8 Banks × 8 Patterns). Tap any Pattern to edit and loop it; the <b>‹ ›</b> arrows step between filled Patterns without leaving your view. <b>Patterns &amp; styles</b> opens the starter and snapshot controls.</li>
-      <li><b>VCV Rack module preview:</b> Cavian LaneShift is a 24 HP VCV Rack module by <b>YourModulesMayVary</b> — standalone engine, gates, audio, editable voices/notes and per-lane OUT 1 / OUT 2 sends. Live ESP32 sync is planned. <a href="https://nikscave.github.io/Cavian-LaneShift/" target="_blank" rel="noopener" style="color:var(--accent);font-weight:600;text-decoration:none">Open the interactive preview ↗</a> · <a href="https://instagram.com/yourmodulesmayvary" target="_blank" rel="noopener" style="color:var(--accent);font-weight:600;text-decoration:none">@yourmodulesmayvary</a></li>
+      <li><b>Sound chip (top right):</b> shows <b>ESP32</b>, <b>Phone</b> or <b>Offline</b>. Tap it for Gates / Sound / Both, audio source, rig link/send and Aura color.</li>
+      <li><b>Lane sheet (tap a lane name):</b> change its voice, play it, set <b>Hit chance</b> (0–100% per Pattern), choose <b>∞ Forever</b> or <b>×N with Fill</b>, and edit synth pitch notes.</li>
+      <li><b>Patterns:</b> 8 Banks × 8 Patterns. <b>Copy</b> duplicates pads, notes, hit chance, swing and lane loops into the next empty slot or a new Bank row. <b>×N</b> marks Track usage; <b>RIG</b> marks a Pattern sent to the board.</li>
+      <li><b>Track:</b> parts play in order with their own repeat count. <b>Follow</b> keeps the editor on the playing Pattern; turn it off to pin your edit while the Track keeps running. <b>✕</b> removes a part; the trash button clears the Pattern itself (Undo restores both).</li>
+      <li><b>FX:</b> dedicated VCO/synth and Sub bus effects before Aura. <b>Swing:</b> templates (all 8 lanes) or per-step groove. <b>Hardware buttons</b> and <b>Snapshots</b> live in <b>More</b>.</li>
+      <li><b>Offline sketch:</b> when the ESP32 is offline, the browser plays and saves locally. <b>Send to rig</b> copies the Pattern to the module; on the device page linking is automatic.</li>
     </ul>
-    <div class="brand-picker">
-      <div class="view-title">Browser sound</div>
-      <div class="seg" role="group" aria-label="Browser sound" style="display:inline-flex;margin:6px 0 8px">
-        <button class="${state.soundOn ? 'active' : ''}" data-action="sound-on" aria-pressed="${state.soundOn}">On</button>
-        <button class="${state.soundOn ? '' : 'active'}" data-action="sound-off" aria-pressed="${!state.soundOn}">Off</button>
-      </div>
-      <p class="hint">Used when <b>Sound</b> is selected (Sound or Both). In Gates, browser sound is muted while gate LEDs mirror the hardware outputs. Voices are synthesised in the browser; no samples. Reassign any lane's voice in its CH# sheet: Drums, Synth or FX. Synth lanes have a note per step (Trigger = short VCA envelope, Gate = held VCA envelope); chordal voices use the note as the chord root and the scale picks major/minor. Editing is silent — use <b>Play voice</b> to audition. The browser mix runs through a master compressor with global reverb, tempo-synced dotted-8th delay and kick sidechain pump.</p>
-    </div>
     <details class="sheet-more">
-      <summary>Appearance &amp; prototype options</summary>
+      <summary>Appearance &amp; working name</summary>
       <div class="brand-picker">
-      <div class="view-title">Appearance</div>
-      <div class="theme-chips">${THEMES.map(t => `<button class="tpl-btn ${t.id === state.theme ? 'active' : ''}" data-action="pick-theme" data-theme="${t.id}"><i class="tsw" style="background:${t.sw.app};border-color:${t.sw.accent};box-shadow:inset 0 0 0 2px ${t.sw.pad}"></i>${t.name}</button>`).join('')}</div>
-      <p class="hint">Baked-in themes, saved on this device. Current: <b>${currentTheme().name}</b>.</p>
-    </div>
-    <div class="brand-picker">
-      <div class="view-title">Working name</div>
-      <div class="brand-chips">${BRANDS.map(b => `<button class="tpl-btn ${b.name === state.brand ? 'active' : ''}" data-action="pick-brand" data-brand="${b.name}">${b.name}</button>`).join('')}</div>
-      <p class="hint">Tap a name to preview it on the phone header. Working title: <b>Cavian ${currentBrand().name}</b>.</p>
+        <div class="view-title">Appearance</div>
+        <div class="theme-chips">${themeBtns}</div>
+      </div>
+      <div class="brand-picker">
+        <div class="view-title">Working name</div>
+        <div class="brand-chips">${brandBtns}</div>
+      </div>
+      <div class="brand-picker">
+        <div class="view-title">Browser sound</div>
+        <div class="seg" role="group" aria-label="Browser sound" style="display:inline-flex;margin:6px 0 8px">
+          <button class="${state.soundOn ? 'active' : ''}" data-action="sound-on" aria-pressed="${state.soundOn}">On</button>
+          <button class="${state.soundOn ? '' : 'active'}" data-action="sound-off" aria-pressed="${!state.soundOn}">Off</button>
+        </div>
+        <p class="hint" style="margin:0">Used for local/phone sound. Drums, Synth and FX voices are synthesised — no audio files needed.</p>
       </div>
     </details>
-    <p class="hint" style="margin-top:12px"><a href="${BLANK_START ? 'studio.html' : 'studio.html?blank=1'}" style="color:var(--accent);font-weight:600;text-decoration:none">${BLANK_START ? '← Studio demo (House starter)' : 'Open blank studio canvas →'}</a> · <a href="index.html" style="color:var(--accent);font-weight:600;text-decoration:none">Classic mockup</a></p>`);
+    <p class="hint" style="margin-top:12px"><a href="${BLANK_START ? 'studio.html' : 'studio.html?blank=1'}" style="color:var(--accent);font-weight:600;text-decoration:none">${BLANK_START ? '← Studio demo (House starter)' : 'Open blank studio canvas →'}</a> · <a href="index.html" style="color:var(--accent);font-weight:600;text-decoration:none">Classic mockup</a> · <a href="https://nikscave.github.io/Cavian-LaneShift/" target="_blank" rel="noopener" style="color:var(--accent);font-weight:600;text-decoration:none">VCV preview ↗</a></p>`);
 }
-
 function pipsHtml(info, showNow = true) {
   let p = '';
   for (let i = 1; i <= info.repeat; i++) {
@@ -4993,7 +5087,8 @@ function refreshLaneSheetLive() {
   if (!sheetBackdrop.classList.contains('open')) return;
   const title = sheet.querySelector('.sheet-title');
   const ch = state.laneSheetCh;
-  if (!title || !title.textContent.startsWith(`CH${ch + 1} · `)) return;
+  const voiceName = playLaneName(voiceOf(ch));
+  if (!title || title.textContent !== `${voiceName} · CH${ch + 1}`) return;
   const status = document.getElementById('laneSheetStatus');
   const pips = document.getElementById('laneSheetPips');
   if (!status || !pips) return;
@@ -5074,18 +5169,20 @@ function openLaneLoopSheet(ch) {
     const lv = voiceOf(i);
     laneChips += `<button class="chip ${i === ch ? 'active' : ''}" data-action="sheet-switch-lane" data-ch="${i}" aria-pressed="${i === ch}" aria-label="Edit channel ${i + 1}, ${escHtml(lv.name)}"><span class="chip-num">${i + 1}</span><span class="chip-voice">${escHtml(playLaneName(lv))}</span></button>`;
   }
-  let h = `<h3 class="sheet-title">CH${ch + 1} · ${escHtml(vName)}</h3>
-    <p class="sheet-sub">${synth ? 'Synth / VCO lane' : (voiceOf(ch).group === 'FX' ? 'FX lane (one-shot)' : 'Drum lane')} · ${ch < 4 ? 'Out 1 (L)' : 'Out 2 (R)'} · Lane loops · B${state.group + 1} · P${state.preset + 1}</p>
+  let h = `<h3 class="sheet-title">${escHtml(playLaneName(voiceOf(ch)))} · CH${ch + 1}</h3>
+    <p class="sheet-sub">${synth ? 'Synth / VCO lane' : (voiceOf(ch).group === 'FX' ? 'FX lane (one-shot)' : 'Drum lane')} · ${ch < 4 ? 'Out 1 (L)' : 'Out 2 (R)'} · B${state.group + 1} · P${state.preset + 1}</p>
     <div class="sheet-block" style="margin-top:8px">
       <div class="view-title">Lane · switch while editing</div>
       <div class="chips" role="group" aria-label="Switch lane" style="margin-bottom:0">${laneChips}</div>
     </div>
     <div class="sheet-block">
-      <div class="view-title">Voice</div>
+      <div class="view-title">Sound</div>
       <select id="laneVoice" class="select" data-ch="${ch}" aria-label="Voice for channel ${ch + 1}" style="margin-top:6px">${voiceOptions}</select>
-      <button class="btn ghost" style="height:32px;padding:0 11px;font-size:11px;margin-top:8px" data-action="open-samples">Custom sample library…</button>
+      <div class="lane-actions-row">
+        <button class="btn ghost" data-action="open-samples">Samples…</button>
+        <button class="btn ghost" data-action="audition-voice" data-ch="${ch}">Play ${escHtml(vName)}</button>
+      </div>
     </div>
-    <div style="margin:0 0 10px"><button class="btn ghost" style="height:32px;padding:0 11px;font-size:11px;letter-spacing:.04em;text-transform:uppercase" data-action="audition-voice" data-ch="${ch}">Play ${escHtml(vName)} voice</button></div>
     ${pitchBlock}
     ${laneProbControlsHtml(ch)}
     <div class="sheet-block">
@@ -5704,10 +5801,16 @@ function doAction(action, el) {
       break;
     }
     case 'enter-play':
-      setMode('play');
-      break;
     case 'enter-studio':
-      setMode('studio');
+      closeSheet();
+      state.tab = 'sequence';
+      renderTab();
+      break;
+    case 'open-sound':
+      openSoundSheet();
+      break;
+    case 'open-more':
+      openMoreSheet();
       break;
     case 'open-play-sounds':
       openPlaySoundsSheet();
@@ -5996,15 +6099,9 @@ function doAction(action, el) {
     case 'toggle-follow-route': {
       state.followRoute = !state.followRoute;
       if (state.followRoute) routeSyncToCurrentStop();
-      if (state.mode === 'play') {
-        updatePlayGridDom();
-        updatePlayTrackDom();
-        updatePlayPlayingPages();
-      } else {
-        if (state.followRoute && state.tab === 'sequence') refreshVisibleLaneLines();
-        if (state.tab === 'route') updateTrackTabProgress();
-        updateContext();
-      }
+      if (state.followRoute && state.tab === 'sequence') refreshVisibleLaneLines();
+      if (state.tab === 'route') renderTab();
+      updateContext();
       break;
     }
     case 'follow-on':
@@ -6173,6 +6270,7 @@ function doAction(action, el) {
       chooseSlot(+el.dataset.g, +el.dataset.p);
       break;
     case 'set-tab':
+      closeSheet();
       state.tab = el.dataset.tab;
       renderTab();
       break;
@@ -6300,24 +6398,14 @@ function doAction(action, el) {
       const ch = +el.dataset.ch;
       state.muted[ch] = !state.muted[ch];
       renderTab();
-      if (state.mode === 'play') {
-        const mb = document.querySelector(`#playApp .play-lane[data-lane="${ch}"] .mute-btn`);
-        if (mb) { try { mb.focus({ preventScroll: true }); } catch (e) {} }
-        toast(`${voiceOf(ch).name} lane ${state.muted[ch] ? 'muted' : 'unmuted'}`);
-      }
       break;
     }
     case 'toggle-step': {
       const ch = +el.dataset.ch, s = +el.dataset.step;
       const arr = state.cave[state.group][state.preset][ch];
-      if (state.mode === 'play') arr[s] = arr[s] === 0 ? 1 : 0;
-      else arr[s] = arr[s] === 0 ? 1 : (arr[s] === 1 ? 9 : 0);
+      arr[s] = arr[s] === 0 ? 1 : (arr[s] === 1 ? 9 : 0);
       state.channel = ch;
       renderTab();
-      if (state.mode === 'play') {
-        const nb = document.querySelector(`#playApp .play-pad[data-ch="${ch}"][data-step="${s}"]`);
-        if (nb) { try { nb.focus({ preventScroll: true }); } catch (e) {} }
-      }
       break;
     }
     case 'edit-loops-off':
@@ -6741,11 +6829,7 @@ function paintStepCellDom(cell, ch, s) {
   const noteTxt = showNote ? noteName(state.notes[state.group][state.preset][ch][s]) : '';
   cell.innerHTML = showNote ? `<span class="note-tag">${noteTxt}</span>` : '';
   const word = v === 1 ? 'trig' : (v === 9 ? 'gate' : 'off');
-  cell.setAttribute('aria-label', `Channel ${ch + 1}, step ${s + 1}: ${word}${showNote ? ' ' + noteTxt : ''}`);
-  if (state.mode === 'play') {
-    const metaEl = document.querySelector('#playApp .play-meta span:last-child');
-    if (metaEl && /empty/i.test(metaEl.textContent) && densityOf(state.group, state.preset) > 0) metaEl.textContent = 'your beat';
-  }
+  cell.setAttribute('aria-label', `${escHtml(playLaneName(voiceOf(ch)))} lane, step ${s + 1}: ${word}${showNote ? ' ' + noteTxt : ''}`);
 }
 function toggleGridDragCell(cell) {
   const ch = +cell.dataset.ch;
@@ -6753,8 +6837,7 @@ function toggleGridDragCell(cell) {
   if (!Number.isInteger(ch) || !Number.isInteger(s) || ch < 0 || ch > 7 || s < 0 || s > 7) return;
   if (pinEditing()) toast(editingPinToast());
   const arr = state.cave[state.group][state.preset][ch];
-  if (state.mode === 'play') arr[s] = arr[s] === 0 ? 1 : 0;
-  else arr[s] = arr[s] === 0 ? 1 : (arr[s] === 1 ? 9 : 0);
+  arr[s] = arr[s] === 0 ? 1 : (arr[s] === 1 ? 9 : 0);
   state.channel = ch;
   paintStepCellDom(cell, ch, s);
   if (window.CavianStudio && window.CavianStudio.scheduleSync) window.CavianStudio.scheduleSync(140);
@@ -6872,7 +6955,7 @@ function finishPointerDrag(e) {
   if (gridDrag && e.pointerId === gridDrag.id) {
     gridDrag = null;
     window.__cavianGridPointerAt = performance.now();
-    if (state.mode === 'play') renderPlay(); else renderTab();
+    renderTab();
     updateTransportUI();
     if (window.CavianStudio && window.CavianStudio.scheduleSync) window.CavianStudio.scheduleSync(80);
   }
@@ -7979,7 +8062,7 @@ const DEFAULT_PLAY_PACK = 'play-amen';
 
 function currentStyleInfo() {
   const pk = typeof playPackById === 'function' ? playPackById(state.currentPack) : null;
-  if (pk) return `<b>${escHtml(pk.name)}</b> — ${escHtml(pk.credit)} Loaded from Play · ${pk.bpm} BPM · ${NOTE_NAMES[pk.rootPc % 12]} ${(SCALES[pk.scaleId] || SCALES.minor).name}. Edit anything here, then return to Play.`;
+  if (pk) return `<b>${escHtml(pk.name)}</b> — ${escHtml(pk.credit)} Loaded · ${pk.bpm} BPM · ${NOTE_NAMES[pk.rootPc % 12]} ${(SCALES[pk.scaleId] || SCALES.minor).name}. Edit anything here.`;
   const st = findStarter(state.currentStyle);
   if (!st) return 'Pick a style or a classic break to load a complete starter groove, then edit anything.';
   if (st.id === 'blank') return 'Blank canvas — nothing loaded. Switch to Lanes and tap steps to build.';
@@ -8534,9 +8617,10 @@ function buildHostUiStateDoc() {
   return doc;
 }
 function finishStudioBoot() {
+  state.mode = 'studio';
   updateModeDom();
   updateTransportUI();
-  if (state.mode === 'play') renderPlay(); else renderTab();
+  renderTab();
   if (state.playing && state.hostUserDisabled) {
     ensureAudio();
     restartTimer(true);
@@ -8549,12 +8633,9 @@ function finishStudioBoot() {
 async function bootStudio() {
   updateBrand();
   applyTheme();
-  const modeQ = new URLSearchParams(location.search).get('mode');
-  let startMode = modeQ === 'studio' || modeQ === 'play' ? modeQ : null;
-  if (!startMode) { try { startMode = localStorage.getItem('cavian.mode'); } catch (e) {} }
-  if (startMode !== 'play' && startMode !== 'studio') startMode = 'play';
-  if (BLANK_START) startMode = 'studio';
-  state.mode = startMode;
+  // One unified Studio screen. ?mode=play|studio and old saved values are accepted as aliases.
+  state.mode = 'studio';
+  try { localStorage.removeItem('cavian.mode'); } catch (e) {}
   state.playing = false;
   window.__cavianBootState = { pending: true, hydrated: false, hydrateFailed: false };
   let deviceStatus = null;
@@ -8581,8 +8662,6 @@ async function bootStudio() {
       if (!restoredLocal) {
         if (BLANK_START) {
           state.currentStyle = 'blank'; state.currentPack = null; state.tab = 'sequence';
-        } else if (state.mode === 'play') {
-          loadPlayPack(DEFAULT_PLAY_PACK, { fromUser: false, autoplay: false });
         } else {
           loadStyle('house', false);
         }
