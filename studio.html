@@ -934,6 +934,23 @@ button:focus-visible { outline: 2px dashed #fff; outline-offset: 2px; }
 .pack-card .pc-play { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--accent-border); background: var(--accent-soft); color: var(--accent); display: flex; align-items: center; justify-content: center; font-size: 9px; line-height: 1; }
 .pack-card.active .pc-play { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
 
+
+/* ---------- active snapshot banner + snapshot name field ---------- */
+.snapshot-banner { display: flex; align-items: center; gap: 6px; width: auto; min-height: 34px; margin: 7px calc(12px + env(safe-area-inset-right)) 0 calc(12px + env(safe-area-inset-left)); padding: 0 9px; border-radius: 8px; border: 1px solid var(--accent-border); background: var(--accent-soft); color: var(--accent); cursor: pointer; text-align: left; touch-action: manipulation; }
+.snapshot-banner:hover { border-color: var(--accent); }
+.snapshot-banner .sb-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 8px var(--accent-border); flex: none; }
+.snapshot-banner .sb-label { flex: none; font-family: 'IBM Plex Mono', monospace; font-size: 8px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; opacity: .8; }
+.snapshot-banner .sb-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 600; }
+.snapshot-banner .sb-arrow { flex: none; color: var(--accent); font-size: 15px; line-height: 1; }
+.snapshot-current-line { margin: 0 0 10px; padding: 7px 9px; border-radius: 7px; border: 1px solid var(--line-soft); background: var(--well); color: var(--muted); font-family: 'IBM Plex Mono', monospace; font-size: 9.5px; line-height: 1.45; }
+.snapshot-current-line b { color: var(--text); font-weight: 600; }
+.snapshot-name-field { display: flex; flex-direction: column; gap: 5px; margin: 0 0 10px; }
+.snapshot-name-field label { font-family: 'IBM Plex Mono', monospace; font-size: 9px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.snapshot-name-field input { width: 100%; height: 42px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--text); padding: 0 11px; font-family: 'IBM Plex Mono', monospace; font-size: 12px; font-weight: 500; }
+.snapshot-name-field input:focus { outline: 2px dashed var(--accent-border); outline-offset: 1px; border-color: var(--accent-border); }
+.snap-cell.active-snap { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.snap-saved-row.active-snap { border-color: var(--accent-border); background: var(--accent-soft); }
+
 /* ---------- toast ---------- */
 .toast { position: fixed; left: 50%; bottom: calc(78px + env(safe-area-inset-bottom)); transform: translate(-50%, 8px); max-width: min(92vw, 440px); background: var(--toast-bg); border: 1px solid var(--line); color: var(--toast-ink); padding: 9px 14px; border-radius: 7px; font-family: 'Barlow', sans-serif; font-size: 12px; font-weight: 600; letter-spacing: .01em; line-height: 1.3; text-align: center; opacity: 0; pointer-events: none; transition: opacity .16s ease, transform .16s ease; z-index: 70; white-space: normal; overflow-wrap: anywhere; box-shadow: 0 10px 26px rgba(0, 0, 0, .35); }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
@@ -1212,6 +1229,8 @@ button:focus-visible { outline: 2px dashed #fff; outline-offset: 2px; }
     </div>
     <button class="context-copy" id="contextCopyBtn" data-action="pattern-new-from-current" aria-label="Copy current Pattern to next empty slot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg><span id="contextCopyLabel">Copy</span></button>
   </div>
+
+  <button class="snapshot-banner hidden" id="snapshotBanner" data-action="open-snapshots" data-mode="load" aria-label="Current snapshot"></button>
 
   <main class="view" id="view"></main>
 
@@ -1626,6 +1645,8 @@ const state = {
   hostHydrated: false,
   hostOfflineLocal: false,
   hostActiveHold: null,
+  activeSnapshot: null,
+  snapshotDraftName: '',
   _deviceFlags: null,
   notes: [],
   noteEditStep: 0,
@@ -1663,6 +1684,16 @@ try {
   // Remember an explicit "listen in browser" choice so a page refresh does not
   // auto-link hosted audio and silence the browser monitor mid-song.
   if (localStorage.getItem('cavian.browserAudio') === '1') state.hostUserDisabled = true;
+} catch (e) {}
+try {
+  const s = JSON.parse(localStorage.getItem('cavian.activeSnapshot.v1') || 'null');
+  if (s && typeof s === 'object' && typeof s.name === 'string' && s.name.trim()) {
+    state.activeSnapshot = {
+      name: s.name.trim().slice(0, 60),
+      key: typeof s.key === 'string' ? s.key : '',
+      scope: s.scope === 'local' ? 'local' : 'esp32'
+    };
+  }
 } catch (e) {}
 function currentTheme() { return THEMES.find(t => t.id === state.theme) || THEMES[0]; }
 function applyTheme() {
@@ -3714,6 +3745,7 @@ function renderTab() {
     if (on) moreTab.setAttribute('aria-current', 'page'); else moreTab.removeAttribute('aria-current');
   }
   updateContext();
+  updateSnapshotBanner();
   document.getElementById('bpmVal').textContent = state.bpm;
   updateTransportUI();
   renderOutputsDeck();
@@ -5756,6 +5788,59 @@ async function refreshDeviceSnapshots(rerender) {
     }
   } catch (e) {}
 }
+function saveActiveSnapshotPref() {
+  try {
+    if (state.activeSnapshot && state.activeSnapshot.name) {
+      localStorage.setItem('cavian.activeSnapshot.v1', JSON.stringify(state.activeSnapshot));
+    } else {
+      localStorage.removeItem('cavian.activeSnapshot.v1');
+    }
+  } catch (e) {}
+}
+function updateSnapshotBanner() {
+  const el = document.getElementById('snapshotBanner');
+  if (!el) return;
+  const snap = state.activeSnapshot;
+  if (!snap || !snap.name) {
+    el.classList.add('hidden');
+    el.innerHTML = '';
+    el.removeAttribute('data-key');
+    return;
+  }
+  el.classList.remove('hidden');
+  el.dataset.key = snap.key || '';
+  el.dataset.scope = snap.scope || 'esp32';
+  el.innerHTML = `<span class="sb-dot" aria-hidden="true"></span><span class="sb-label">Snapshot</span><span class="sb-name">${escHtml(snap.name)}</span><span class="sb-arrow" aria-hidden="true">›</span>`;
+  el.setAttribute('aria-label', `Current snapshot: ${snap.name} — open snapshots`);
+}
+function setActiveSnapshot(info) {
+  if (!info || !info.name) {
+    state.activeSnapshot = null;
+  } else {
+    state.activeSnapshot = {
+      name: String(info.name).trim().slice(0, 60),
+      key: typeof info.key === 'string' ? info.key : '',
+      scope: info.scope === 'local' ? 'local' : 'esp32'
+    };
+    state.snapshotDraftName = state.activeSnapshot.name;
+  }
+  saveActiveSnapshotPref();
+  updateSnapshotBanner();
+}
+function readSnapshotDraftName() {
+  const inp = document.getElementById('snapshotNameInput');
+  const raw = inp ? inp.value : state.snapshotDraftName;
+  const name = String(raw || '').trim().slice(0, 60) || 'Cavian Sketch';
+  state.snapshotDraftName = name;
+  return name;
+}
+function snapshotActiveLabel() {
+  const a = state.activeSnapshot;
+  if (!a || !a.name) return '';
+  const where = a.scope === 'local' ? 'this browser' : (a.key ? `ESP32 slot ${a.key.replace('_', '·')}` : 'ESP32');
+  return `Current snapshot: <b>${escHtml(a.name)}</b> · ${escHtml(where)}`;
+}
+
 function openSnapshotsSheet(mode, skipRefresh, tabOverride) {
   state.snapshotMode = mode;
   const online = deviceOnline();
@@ -5763,6 +5848,12 @@ function openSnapshotsSheet(mode, skipRefresh, tabOverride) {
   if (!online) tab = 'local';
   state.snapshotTab = tab;
   let h = `<h3 class="sheet-title">${mode === 'save' ? 'Save snapshot' : 'Load snapshot'}</h3>`;
+  const curLine = snapshotActiveLabel();
+  if (curLine) h += `<p class="snapshot-current-line">${curLine}</p>`;
+  if (mode === 'save') {
+    const draft = state.snapshotDraftName || (state.activeSnapshot && state.activeSnapshot.name) || 'Cavian Sketch';
+    h += `<div class="snapshot-name-field"><label for="snapshotNameInput">Snapshot name</label><input id="snapshotNameInput" type="text" maxlength="60" value="${escHtml(draft)}" placeholder="Cavian Sketch" autocomplete="off" aria-label="Snapshot name"></div>`;
+  }
   if (online) {
     h += `<div class="seg snap-tabs" role="tablist" aria-label="Snapshot storage">
       <button class="${tab === 'local' ? 'active' : ''}" data-action="snapshot-tab" data-tab="local" role="tab" aria-selected="${tab === 'local'}">This device</button>
@@ -5772,7 +5863,7 @@ function openSnapshotsSheet(mode, skipRefresh, tabOverride) {
   if (tab === 'local') {
     h += `<p class="sheet-sub">Saved in this browser on this device — works offline. Export a file to move a beat to another device/browser or import it onto the ESP32.</p>
       <div class="snap-tools">
-        <button class="btn ghost" data-action="local-save-current">Save current</button>
+        <button class="btn ghost" data-action="local-save-current">${mode === 'save' ? 'Save here' : 'Save current'}</button>
         <label class="btn ghost" for="snapshotImportLocalFile">Import file<input id="snapshotImportLocalFile" type="file" accept=".json,.cavian-snapshot.json,application/json" hidden></label>
         <button class="btn ghost" data-action="export-current-snapshot">Export current</button>
       </div>`;
@@ -5783,7 +5874,8 @@ function openSnapshotsSheet(mode, skipRefresh, tabOverride) {
       h += `<div class="snap-saved-list">`;
       rows.forEach(([id, s]) => {
         const when = s.updatedAt ? new Date(s.updatedAt).toLocaleDateString() : '';
-        h += `<div class="snap-saved-row"><span><b>${escHtml(s.name)}</b><small>On this device${when ? ' · ' + escHtml(when) : ''}</small></span>
+        const isActive = !!(state.activeSnapshot && state.activeSnapshot.scope === 'local' && state.activeSnapshot.key === id);
+        h += `<div class="snap-saved-row ${isActive ? 'active-snap' : ''}"><span><b>${escHtml(s.name)}</b><small>${isActive ? 'Current · ' : ''}On this device${when ? ' · ' + escHtml(when) : ''}</small></span>
           <div style="display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end">
             <button class="btn ghost" data-action="local-snapshot-load" data-id="${escHtml(id)}">Load</button>
             ${online ? `<button class="btn ghost" data-action="local-snapshot-send" data-id="${escHtml(id)}">→ ESP32</button>` : ''}
@@ -5807,7 +5899,8 @@ function openSnapshotsSheet(mode, skipRefresh, tabOverride) {
         const key = `${slot}_${box}`;
         const snap = state.snapshots[key];
         const num = `${slot}·${box + 1}`;
-        h += `<button class="snap-cell ${snap ? 'saved' : ''} ${snap && !snap.state ? 'remote' : ''}" data-action="snap-cell" data-key="${key}" title="${snap ? escHtml(snap.name) : 'Empty'}">${num}</button>`;
+        const isActive = !!(state.activeSnapshot && state.activeSnapshot.scope === 'esp32' && state.activeSnapshot.key === key);
+        h += `<button class="snap-cell ${snap ? 'saved' : ''} ${snap && !snap.state ? 'remote' : ''} ${isActive ? 'active-snap' : ''}" data-action="snap-cell" data-key="${key}" title="${snap ? escHtml(snap.name) : 'Empty'}" aria-label="${snap ? `Slot ${slot}·${box + 1}: ${escHtml(snap.name)}${isActive ? ' (current)' : ''}` : `Empty slot ${slot}·${box + 1}`}">${num}</button>`;
       }
     }
     h += `</div><p class="hint">ESP32 slots 1·1–8·8 are the module’s own snapshot library${store}. Import a snapshot file here to store a beat on the module; it then shows up from any browser.</p>`;
@@ -5815,14 +5908,9 @@ function openSnapshotsSheet(mode, skipRefresh, tabOverride) {
   openSheet(h);
   if (!skipRefresh && online && tab === 'esp32') refreshDeviceSnapshots(true);
 }
-function snapStateName(key, fallback) {
-  const raw = window.prompt('Snapshot name', fallback);
-  if (raw === null) return null;
-  return raw.trim() || fallback;
-}
-async function saveSnapshotCell(key, stateObj) {
-  const name = snapStateName(key, state.snapshots[key]?.name || `Snapshot ${key.replace('_', '·')}`);
-  if (name === null) return null;
+async function saveSnapshotCell(key, stateObj, nameArg) {
+  const name = String(nameArg || readSnapshotDraftName()).trim().slice(0, 60) || 'Cavian Sketch';
+  state.snapshotDraftName = name;
   try {
     const res = await uploadSnapshotToDevice(name, stateObj, key, true);
     if (!res.ok) { toast(res.error); return null; }
@@ -6701,11 +6789,10 @@ function doAction(action, el) {
       break;
     }
     case 'local-save-current': {
-      const raw = window.prompt('Snapshot name', 'Cavian Sketch');
-      if (raw === null) break;
-      const label = raw.trim() || 'Cavian Sketch';
+      const label = readSnapshotDraftName();
       const id = saveLocalSnapshot(label, buildUiStateDoc());
       if (!id) { toast('Browser storage full — could not save snapshot'); break; }
+      setActiveSnapshot({ name: label, key: id, scope: 'local' });
       openSnapshotsSheet(state.snapshotMode, true, 'local');
       toast(`Saved "${label}" on this device`);
       break;
@@ -6716,6 +6803,7 @@ function doAction(action, el) {
       state.undo = null;
       state.tab = 'sequence';
       applyState(snap.state);
+      setActiveSnapshot({ name: snap.name, key: el.dataset.id, scope: 'local' });
       toast(`Loaded "${snap.name}"`);
       break;
     }
@@ -6730,6 +6818,7 @@ function doAction(action, el) {
       if (!snap) break;
       if (!window.confirm(`Delete "${snap.name}" from this device?`)) break;
       deleteLocalSnapshot(el.dataset.id);
+      if (state.activeSnapshot && state.activeSnapshot.scope === 'local' && state.activeSnapshot.key === el.dataset.id) setActiveSnapshot(null);
       openSnapshotsSheet(state.snapshotMode, true, 'local');
       toast(`Deleted "${snap.name}" from this device`);
       break;
@@ -6758,8 +6847,10 @@ function doAction(action, el) {
       const key = el.dataset.key;
       if (state.snapshotMode === 'save') {
         const captured = buildUiStateDoc();
-        saveSnapshotCell(key, captured).then(res => {
+        const saveName = readSnapshotDraftName();
+        saveSnapshotCell(key, captured, saveName).then(res => {
           if (!res) return;
+          setActiveSnapshot({ name: res.name, key: res.key, scope: 'esp32' });
           const keep = sheet.querySelector('.sheet-body')?.scrollTop || 0;
           openSnapshotsSheet('save', true, 'esp32');
           const nb = sheet.querySelector('.sheet-body'); if (nb) nb.scrollTop = keep;
@@ -6774,10 +6865,12 @@ function doAction(action, el) {
             state.undo = null;
             state.tab = 'sequence';
             applyState(stateObj);
+            setActiveSnapshot({ name: snap.name, key, scope: 'esp32' });
             toast(`Loaded "${snap.name}"`);
           } else if (snap.cave) {
             state.cave = deepCopy(snap.cave);
             closeSheet(); renderTab();
+            setActiveSnapshot({ name: snap.name, key, scope: 'esp32' });
             toast(`Loaded "${snap.name}"`);
           } else {
             toast('Snapshot unavailable');
@@ -7023,6 +7116,7 @@ document.addEventListener('change', (e) => {
 
 document.addEventListener('input', (e) => {
   if (e.target && e.target.id === 'actionName' && state.actionDraft) state.actionDraft.a.name = e.target.value;
+  if (e.target && e.target.id === 'snapshotNameInput') state.snapshotDraftName = e.target.value;
   if (e.target && e.target.id === 'laneProbRange') {
     setLaneProbability(+e.target.dataset.ch, e.target.value);
   }
@@ -8680,6 +8774,14 @@ function mergeUiStateDoc(doc) {
   if (doc.fx) setFxPreset(doc.fx);
   if (typeof doc.currentPack === 'string' || doc.currentPack === null) state.currentPack = doc.currentPack;
   if (Array.isArray(doc.playPages)) state.playPages = deepCopy(doc.playPages);
+  if (doc.activeSnapshot && typeof doc.activeSnapshot === 'object' && typeof doc.activeSnapshot.name === 'string' && doc.activeSnapshot.name.trim()) {
+    state.activeSnapshot = {
+      name: doc.activeSnapshot.name.trim().slice(0, 60),
+      key: typeof doc.activeSnapshot.key === 'string' ? doc.activeSnapshot.key : '',
+      scope: doc.activeSnapshot.scope === 'local' ? 'local' : 'esp32'
+    };
+    saveActiveSnapshotPref();
+  }
   if (typeof doc.routeEnabled !== 'boolean' && Array.isArray(doc.route) && doc.route.length) state.routeEnabled = true;
   state.routeIndex = Math.max(0, Math.min(Math.max(0, state.route.length - 1), state.routeIndex));
 }
@@ -8900,6 +9002,7 @@ function buildHostUiStateDoc() {
   if (fxPreset) doc.fx = deepCopy(fxPreset);
   if (state.currentPack !== undefined) doc.currentPack = state.currentPack;
   if (Array.isArray(state.playPages)) doc.playPages = deepCopy(state.playPages);
+  if (state.activeSnapshot) doc.activeSnapshot = deepCopy(state.activeSnapshot);
   doc.rootPc = state.rootPc;
   doc.scaleId = state.scaleId;
   const sparse = [];
@@ -9326,19 +9429,30 @@ bootStudio().catch(function (e) {
     if (!hostOnline() || !state.hostHydrated) return Promise.resolve(false);
     window.__cavianHostTransportHoldUntil = Date.now() + 1200;
     if (syncTimer) { clearTimeout(syncTimer); syncTimer = null; }
-    // Flush only actually-dirty state (usually nothing), never force-reupload
-    // the full pattern/notes/session/track before Play/Stop.
-    return Promise.resolve(syncNow(false)).then(function () {
-      return window.CavianHost.post('/api/host/transport', { playing: !!playing });
-    }).then(function (st) {
-      if (!playing) {
+    if (!playing) {
+      // Stop is urgent: post the transport command immediately. Do NOT wait
+      // behind syncChain or pending pattern/notes/track writes — those can take
+      // seconds on flash-backed WiFi and made Stop feel laggy. Once the device
+      // has stopped, flush dirty state in the background.
+      return window.CavianHost.post('/api/host/transport', { playing: false }).then(function (st) {
+        syncNow(false).catch(function () {});
         // Firmware persists autosave/track/audio shortly after the stop
         // response; defer the heavier UI-state PUT so an immediate restart is
         // not queued behind flash writes. Skipped automatically if playback
         // resumes first.
         loadDeferredUiState();
         schedulePersistUiState(250);
-      }
+        return true;
+      }).catch(function (err) {
+        window.__cavianHostLastTransportError = String(err && err.message || err);
+        return false;
+      });
+    }
+    // Start: flush dirty state first so the device begins with the current
+    // Pattern/notes/Track, then start transport.
+    return Promise.resolve(syncNow(false)).then(function () {
+      return window.CavianHost.post('/api/host/transport', { playing: true });
+    }).then(function (st) {
       return true;
     }).catch(function (err) {
       window.__cavianHostLastTransportError = String(err && err.message || err);
