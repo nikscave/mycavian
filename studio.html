@@ -4201,7 +4201,7 @@ function queueHostTrackJump(index, pass) {
 }
 
 function togglePlayback() {
-  if (state.setPlayback) state.setPlayback = null;
+  if (state.setPlayback) state.setPlayback = null; clearSetSession();
   state.playing = !state.playing;
   if (state.playing) {
     if (soundActive()) ensureAudio();
@@ -5410,7 +5410,7 @@ function hostActiveSwitchAllowed(group, preset) {
 function switchPlayPattern(g, p) {
   // Tapping a Pattern means "show me / loop this one": what you see is what
   // you hear. Track mode is resumed deliberately with Play Track.
-  state.setPlayback = null;
+  state.setPlayback = null; clearSetSession();
   state.editingTrackPart = null;
   state.routeEnabled = false;
   state.routeIndex = 0;
@@ -5753,6 +5753,7 @@ function openInfoSheet() {
       <li><b>Sets (Track → Sets):</b> tap <b>Save Track</b> to keep a finished Track, then add sections named like Intro, Groove or Breakdown. <b>Play Set</b> runs each saved Track once and advances automatically. Saved Tracks, Patterns and Sets live in this browser and are included when you save a snapshot. Load a Track, Pattern or section independently to reuse it.</li>
       <li><b>Snapshots (More):</b> Save new snapshots without overwriting; <b>Overwrite</b> asks first. Snapshots include the saved Tracks, Patterns and Sets library. Saved ESP32 snapshots are mirrored in this browser and restore automatically after a firmware flash — use <b>Download backup</b> to move them to another browser.</li>
       <li><b>FX:</b> dedicated VCO/synth and Sub bus effects before Aura. <b>Swing:</b> templates apply to the selected lane only; drag its per-step bars else use <b>Copy → all channels</b> to apply that groove to every lane. <b>Arrange tabs</b>, <b>Appearance</b>, <b>Hardware buttons</b> and <b>Snapshots</b> live in <b>More</b>.</li>
+      <li><b>ESP32 playback:</b> the board owns transport, Track and sound — closing or losing the browser keeps Loop/Track playback running. Reconnecting adopts the live state without restarting it. If you return while a Set section is playing, Studio reattaches to that Set and continues to the next section.</li>
       <li><b>Offline sketch:</b> when the ESP32 is offline, the browser plays and saves locally. <b>Send to rig</b> copies the Pattern to the module; on the device page linking is automatic.</li>
     </ul>
     <p class="hint" style="margin-top:12px"><a href="${BLANK_START ? 'studio.html' : 'studio.html?blank=1'}" style="color:var(--accent);font-weight:600;text-decoration:none">${BLANK_START ? '← Studio demo (House starter)' : 'Open blank studio canvas →'}</a> · <a href="index.html" style="color:var(--accent);font-weight:600;text-decoration:none">Classic mockup</a> · <a href="https://nikscave.github.io/Cavian-LaneShift/" target="_blank" rel="noopener" style="color:var(--accent);font-weight:600;text-decoration:none">VCV preview ↗</a></p>`);
@@ -6693,6 +6694,7 @@ const SAVED_TRACK_PREFIX = 'cavian.savedTrack.v1.';
 const SAVED_PATTERN_PREFIX = 'cavian.savedPattern.v1.';
 const SETS_KEY = 'cavian.sets.v1';
 const ACTIVE_SET_KEY = 'cavian.activeSet.v1';
+const SET_SESSION_KEY = 'cavian.setSession.v1';
 const SECTION_NAME_PRESETS = ['Intro', 'Groove', 'Build', 'Breakdown', 'Peak', 'Climax', 'Outro'];
 
 function newLocalId(prefix) {
@@ -7026,9 +7028,44 @@ function removeSavedTrack(id) {
   if (state.activeSavedTrackId === id) { state.activeSavedTrackId = null; state.activeSavedTrackName = ''; }
   refreshSavedTracks();
 }
+function clearSetSession() {
+  try { localStorage.removeItem(SET_SESSION_KEY); } catch (e) {}
+}
+function saveSetSession() {
+  const sp = state.setPlayback;
+  try {
+    if (sp && sp.active) localStorage.setItem(SET_SESSION_KEY, JSON.stringify({ version: 1, setId: sp.setId, index: sp.index }));
+    else localStorage.removeItem(SET_SESSION_KEY);
+  } catch (e) {}
+}
+async function restoreSetSessionIfPlaying() {
+  let raw = null;
+  try { raw = JSON.parse(localStorage.getItem(SET_SESSION_KEY) || 'null'); } catch (e) {}
+  if (!raw || typeof raw.setId !== 'string' || !Number.isInteger(raw.index)) return false;
+  if (!state.playing) { clearSetSession(); return false; }
+  const set = getSetById(raw.setId);
+  if (!set || !Array.isArray(set.sections) || !set.sections.length) { clearSetSession(); return false; }
+  const idx = Math.max(0, Math.min(set.sections.length - 1, raw.index));
+  const sec = set.sections[idx];
+  if (!sec) { clearSetSession(); return false; }
+  const decoded = await decodeSavedTrackRecord(sec.trackId);
+  if (!state.playing) { clearSetSession(); return false; }
+  if (!decoded || !Array.isArray(decoded.state.route) || !decoded.state.route.length) { clearSetSession(); return false; }
+  const norm = r => [r && r.g | 0, r && r.p | 0, Math.max(1, Math.round(Number(r && r.repeat) || 1))];
+  const sameRoute = JSON.stringify((state.route || []).map(norm)) === JSON.stringify(decoded.state.route.map(norm));
+  const savedBpm = Number(decoded.state.bpm);
+  const sameBpm = !Number.isFinite(savedBpm) || Math.abs(Number(state.bpm) - savedBpm) <= 0.5;
+  if (!sameRoute || !sameBpm || state.routeLoopAll !== false || !state.routeEnabled) {
+    clearSetSession();
+    return false;
+  }
+  state.setPlayback = { setId: set.id, index: idx, active: true, busy: false, advanceScheduled: false };
+  state.trackPane = 'sets';
+  return true;
+}
 function stopSetPlayback() {
   const active = !!(state.setPlayback && state.setPlayback.active);
-  state.setPlayback = null;
+  state.setPlayback = null; clearSetSession();
   if (active && state.playing) togglePlayback();
 }
 async function loadSavedTrackIntoStudio(id) {
@@ -7036,7 +7073,7 @@ async function loadSavedTrackIntoStudio(id) {
   if (!decoded) { toast('Could not read saved Track'); return; }
   const rec = decoded.rec;
   if (state.setPlayback && state.setPlayback.active) {
-    state.setPlayback = null;
+    state.setPlayback = null; clearSetSession();
     if (state.playing) { state.playing = false; updateTransportUI(); await syncHostTransport(false); }
   }
   state.undo = null;
@@ -7078,10 +7115,10 @@ function advanceSetPlayback() {
   const sp = state.setPlayback;
   if (!sp || !sp.active || sp.busy) return;
   const set = getSetById(sp.setId);
-  if (!set) { state.setPlayback = null; return; }
+  if (!set) { state.setPlayback = null; clearSetSession(); return; }
   const next = sp.index + 1;
   if (next >= set.sections.length) {
-    state.setPlayback = null;
+    state.setPlayback = null; clearSetSession();
     state.playing = false;
     state.routeEnabled = false;
     state.routeIndex = 0;
@@ -7097,6 +7134,7 @@ function advanceSetPlayback() {
   sp.busy = true;
   sp.index = next;
   sp.advanceScheduled = false;
+  saveSetSession();
   if (state.playing) { state.playing = false; updateTransportUI(); }
   renderTab();
   startSetSection(next).finally(() => {
@@ -7109,7 +7147,7 @@ async function startSetSection(index) {
   const set = getSetById(sp.setId);
   const sec = set && set.sections[index];
   if (!sec) {
-    state.setPlayback = null;
+    state.setPlayback = null; clearSetSession();
     state.playing = false;
     updateTransportUI();
     renderTab();
@@ -7119,7 +7157,7 @@ async function startSetSection(index) {
   const decoded = await decodeSavedTrackRecord(sec.trackId);
   if (!state.setPlayback || state.setPlayback !== sp || !sp.active) return;
   if (!decoded || !Array.isArray(decoded.state.route) || !decoded.state.route.length) {
-    state.setPlayback = null;
+    state.setPlayback = null; clearSetSession();
     state.playing = false;
     updateTransportUI();
     renderTab();
@@ -7163,13 +7201,14 @@ async function playSetFrom(index = 0) {
   const set = activeSet();
   if (!set || !set.sections.length) { toast('Add sections to this Set first'); return; }
   if (state.playing) {
-    state.setPlayback = null;
+    state.setPlayback = null; clearSetSession();
     state.playing = false;
     updateTransportUI();
     await syncHostTransport(false);
   }
   const sp = { setId: set.id, index: Math.max(0, index), active: true, busy: true, advanceScheduled: false };
   state.setPlayback = sp;
+  saveSetSession();
   renderTab();
   try { await startSetSection(sp.index); }
   finally {
@@ -7543,7 +7582,7 @@ function doAction(action, el) {
     }
     case 'play-song-start': {
       if (!state.route.length) break;
-      state.setPlayback = null;
+      state.setPlayback = null; clearSetSession();
       state.routeEnabled = true;
       state.routeIndex = 0;
       state.routePlayed = 0;
@@ -7739,7 +7778,7 @@ function doAction(action, el) {
       if (!set) break;
       if (!window.confirm(`Delete Set "${set.name}"? Saved Tracks stay in the library.`)) break;
       if (state.setPlayback && state.setPlayback.setId === set.id) {
-        state.setPlayback = null;
+        state.setPlayback = null; clearSetSession();
         if (state.playing) {
           state.playing = false;
           updateTransportUI();
@@ -7814,7 +7853,7 @@ function doAction(action, el) {
       break;
     case 'route-mode-on':
       if (state.mode === 'play') { openPlaySongSheet(); break; }
-      state.setPlayback = null;
+      state.setPlayback = null; clearSetSession();
       state.editingTrackPart = null;
       if (!state.route.length) { toast('Add a Pattern to the Track first'); break; }
       if (state.followRoute) closeLaneSheetIfOpen();
@@ -7830,7 +7869,7 @@ function doAction(action, el) {
       renderTab();
       break;
     case 'route-mode-off':
-      state.setPlayback = null;
+      state.setPlayback = null; clearSetSession();
       state.editingTrackPart = null;
       state.routeEnabled = false;
       state.routePlayed = 0;
@@ -7846,7 +7885,7 @@ function doAction(action, el) {
       break;
     case 'route-jump': {
       const i = +el.dataset.i;
-      state.setPlayback = null;
+      state.setPlayback = null; clearSetSession();
       state.editingTrackPart = null;
       state.routeIndex = i;
       state.routePlayed = 0;
@@ -10552,6 +10591,11 @@ function finishStudioBoot() {
   const bootToast = document.getElementById('toast');
   if (bootToast) bootToast.classList.remove('show');
   if (FLASH_BACKUP) setTimeout(() => { initFlashBackupFlow(); }, 0);
+  if (state.playing && state.hostHydrated) {
+    restoreSetSessionIfPlaying().then(function (ok) {
+      if (ok) { renderTab(); toast('Reattached to playing Set'); }
+    }).catch(function () {});
+  }
 }
 async function bootStudio() {
   updateBrand();
@@ -11188,6 +11232,22 @@ bootStudio().catch(function (e) {
         }).catch(function () { window.__cavianHydrating = false; });
       }
       return;
+    }
+    var statusTransportChanged = false;
+    if (status && status.sequencer && typeof status.sequencer.running === 'boolean') {
+      var statusHold = Date.now() < (window.__cavianHostTransportHoldUntil || 0);
+      if (!statusHold && state.playing !== status.sequencer.running) {
+        state.playing = status.sequencer.running;
+        if (!state.playing) state.queuedAction = null;
+        statusTransportChanged = true;
+        updateTransportUI();
+        restartTimer(state.playing);
+        if (!state.playing) schedulePersistUiState(250);
+      }
+    }
+    if (statusTransportChanged && !state.playing && state.setPlayback &&
+        state.setPlayback.active && !state.setPlayback.busy) {
+      scheduleSetAdvance(220);
     }
     if (!state.playing) loadDeferredUiState();
     if (!state.hostedAudio && state.hostUserDisabled && !window.__cavianLocalSyncMarked) {

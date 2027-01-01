@@ -1,7 +1,7 @@
 {
   "$schema": "https://esphome.github.io/esp-web-tools/manifest.schema.json",
   "name": "Cavian LaneShift",
-  "version": "2.0.0-alpha.26",
+  "version": "2.0.0-alpha.27",
   "new_install_prompt_erase": false,
   "builds": [
     {
@@ -20,11 +20,11 @@
           "offset": 57344
         },
         {
-          "path": "cavian-laneshift-2.0.0-alpha.26-app.bin",
+          "path": "cavian-laneshift-2.0.0-alpha.27-app.bin",
           "offset": 65536
         },
         {
-          "path": "cavian-laneshift-2.0.0-alpha.26-littlefs.bin",
+          "path": "cavian-laneshift-2.0.0-alpha.27-littlefs.bin",
           "offset": 2162688
         }
       ]

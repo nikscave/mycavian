@@ -8,7 +8,7 @@
 
 ## The module
 
-8 lanes × 8 steps, 8 gate/trigger outputs, a master clock and stereo PCM5102A audio in 6 HP. The browser Studio is served by the ESP32 itself, so patterns, timing and audio stay on the hardware even if the laptop closes.
+8 lanes × 8 steps, 8 gate/trigger outputs, a master clock and stereo PCM5102A audio in 6 HP. The browser Studio is served by the ESP32 itself, so patterns, timing and audio stay on the hardware even if the laptop closes, the browser disconnects, or the phone sleeps; reconnecting simply reattaches to the playing state.
 
 <table>
 <tr>
