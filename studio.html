@@ -374,7 +374,7 @@ button:focus-visible { outline: 2px dashed #fff; outline-offset: 2px; }
 .rig-send.stale { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
 .rig-send:active { transform: translateY(1px); }
 
-/* ---------- audio routing (ESP32 / Phone / Both) ---------- */
+/* ---------- audio routing (Module / Phone / Both) ---------- */
 .audio-mode-wrap { margin-top: 9px; padding-top: 9px; border-top: 1px solid var(--line-soft); }
 .audio-mode-label { margin: 0 2px 5px; font-family: 'IBM Plex Mono', monospace; font-size: 8.5px; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; color: var(--dim); }
 .audio-mode-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 3px; border: 1px solid var(--line); border-radius: 8px; background: var(--well); }
@@ -2095,20 +2095,20 @@ function renderOutputsDeck() {
     ? (linked ? (state.hostedAudio ? uiIcon('board') : uiIcon('link')) : uiIcon('unlink'))
     : (mode === 'both' ? uiIcon('both') : (mode === 'phone' ? uiIcon('phone') : uiIcon('board')));
   const srcLabel = !online
-    ? (linked ? (state.hostedAudio ? 'ESP32 audio' : 'Rig linked · live') : 'Rig offline · link')
-    : (mode === 'both' ? 'Both · phone + ESP32' : (mode === 'phone' ? 'Phone audio' : 'ESP32 audio'));
+    ? (linked ? (state.hostedAudio ? 'Module audio' : 'Rig linked · live') : 'Rig offline · link')
+    : (mode === 'both' ? 'Both · phone + module' : (mode === 'phone' ? 'Phone audio' : 'Module audio'));
   const srcTitle = !online
-    ? (linked ? (state.hostedAudio ? 'Host audio active on the ESP32 — tap for local browser audio' : 'Rig linked (simulated) — tap to go offline') : 'Rig offline — tap to link / send to the ESP32')
-    : (mode === 'both' ? 'Phone + ESP32: browser sound plus board gates/DAC — tap to cycle routing'
+    ? (linked ? (state.hostedAudio ? 'Host audio active on the module — tap for local browser audio' : 'Rig linked (simulated) — tap to go offline') : 'Rig offline — tap to link / send to the module')
+    : (mode === 'both' ? 'Phone + module: browser sound plus board gates/DAC — tap to cycle routing'
       : (mode === 'phone' ? 'Phone only: board DAC and gates muted — tap to cycle routing'
-        : 'ESP32 only: board DAC and gates — tap to cycle routing'));
-  const nextLabel = mode === 'esp32' ? 'Phone' : (mode === 'phone' ? 'Both' : 'ESP32');
+        : 'Module only: board DAC and gates — tap to cycle routing'));
+  const nextLabel = mode === 'esp32' ? 'Phone' : (mode === 'phone' ? 'Both' : 'Module');
   const modeBtn = (id, label, sub, title) => `<button class="audio-mode-btn ${mode === id ? 'active' : ''}" data-action="set-audio-mode" data-mode="${id}" role="radio" aria-checked="${mode === id}" title="${title}" aria-label="${label}: ${title}"><b>${label}</b><small>${sub}</small></button>`;
   const modeHelp = mode === 'both'
-    ? '<b>Phone + ESP32:</b> sound plays in this browser/phone <b>and</b> the ESP32 keeps sending its gate triggers and DAC audio.'
+    ? '<b>Phone + module:</b> sound plays in this browser/phone <b>and</b> the module keeps sending its gate triggers and DAC audio.'
     : (mode === 'phone'
-      ? '<b>Phone only:</b> sound plays in this browser/phone; ESP32 DAC and gate outputs are muted. Pick <b>Both</b> to keep them on.'
-      : '<b>ESP32 only:</b> gates and sound come from the board. Pick <b>Both</b> to also hear sound on this phone/computer.');
+      ? '<b>Phone only:</b> sound plays in this browser/phone; module DAC and gate outputs are muted. Pick <b>Both</b> to keep them on.'
+      : '<b>Module only:</b> gates and sound come from the board. Pick <b>Both</b> to also hear sound on this phone/computer.');
   el.innerHTML = `<div class="out-switch" role="group" aria-label="Outputs">
       ${btn('gates', 'Gates', '8 gate outs', 'Gates only — 8 trigger/gate outputs')}
       ${btn('sound', 'Sound', '2 stereo buses', 'Sound only — 8 voices on 2 stereo buses: CH1–4 = Out 1 (left), CH5–8 = Out 2 (right)')}
@@ -2121,9 +2121,9 @@ function renderOutputsDeck() {
     ${online ? `<div class="audio-mode-wrap">
       <div class="audio-mode-label">Audio routing</div>
       <div class="audio-mode-grid" role="radiogroup" aria-label="Audio routing">
-        ${modeBtn('esp32', 'ESP32', 'Board only', 'Sound and gate triggers from the ESP32; browser is silent')}
-        ${modeBtn('phone', 'Phone', 'Browser only', 'Sound in this browser/phone; ESP32 DAC and gates muted')}
-        ${modeBtn('both', 'Both', 'Phone + board', 'Play sound in this browser/phone while ESP32 keeps sending triggers and DAC audio')}
+        ${modeBtn('esp32', 'Module', 'Module only', 'Sound and gate triggers from the module; browser is silent')}
+        ${modeBtn('phone', 'Phone', 'Browser only', 'Sound in this browser/phone; module DAC and gates muted')}
+        ${modeBtn('both', 'Both', 'Phone + module', 'Play sound in this browser/phone while the module keeps sending triggers and DAC audio')}
       </div>
       <p class="audio-mode-help">${modeHelp}</p>
     </div>` : ''}
@@ -2638,7 +2638,7 @@ function renderTrackEditor() {
     <div class="route-head">
       <div>
         <div class="view-title">Track</div>
-        <div class="bank-sub">${state.routeEnabled ? (hosted ? 'Played in order by the ESP32 — keeps running if you close the browser' : 'Plays these Patterns in order') : 'Loop Pattern — the current Pattern repeats on its own'}</div>
+        <div class="bank-sub">${state.routeEnabled ? (hosted ? 'Played in order by the module — keeps running if you close the browser' : 'Plays these Patterns in order') : 'Loop Pattern — the current Pattern repeats on its own'}</div>
       </div>
       <div class="track-head-actions">
         <button class="btn ghost track-load-btn" data-action="open-track-library">Load Track</button>
@@ -2646,7 +2646,7 @@ function renderTrackEditor() {
       </div>
     </div>
     ${renderTrackPaneTabsHtml()}
-    ${hosted ? '<div class="track-device-note">● ESP32 OWNS THIS TRACK · edits save to the device</div>' : ''}
+    ${hosted ? '<div class="track-device-note">● MODULE OWNS THIS TRACK · edits save to the device</div>' : ''}
     ${editContextHtml()}
     <div class="seg route-modebar" role="group" aria-label="Track playback">
       <button class="${state.routeEnabled ? '' : 'active'}" data-action="route-mode-off" aria-pressed="${!state.routeEnabled}">Loop Pattern</button>
@@ -3409,14 +3409,14 @@ function updateSoundChip() {
   const label = document.getElementById('soundChipLabel');
   const online = !!state.hostOnline;
   const mode = online ? (state.audioMode || 'esp32') : 'offline';
-  const txt = !online ? 'Offline' : (mode === 'both' ? 'Both' : (mode === 'phone' ? 'Phone' : 'ESP32'));
+  const txt = !online ? 'Offline' : (mode === 'both' ? 'Both' : (mode === 'phone' ? 'Phone' : 'Module'));
   if (label) label.textContent = txt;
   chip.classList.toggle('on', online && mode !== 'phone');
   chip.classList.toggle('offline', !online);
   chip.setAttribute('aria-label', !online
     ? 'Sound settings — device offline, local browser sound'
-    : (mode === 'both' ? 'Sound settings — browser sound plus ESP32 gates and DAC'
-      : (mode === 'phone' ? 'Sound settings — sound plays on this device; ESP32 outputs muted' : 'Sound settings — sound plays on ESP32 DAC')));
+    : (mode === 'both' ? 'Sound settings — browser sound plus module gates and DAC'
+      : (mode === 'phone' ? 'Sound settings — sound plays on this device; module outputs muted' : 'Sound settings — sound plays on the module DAC')));
 }
 function sectionName(g, p) {
   const letter = 'ABCDEFGH'[p] || `P${p + 1}`;
@@ -3503,8 +3503,8 @@ function playTrackInfo() {
   const part = trackOn ? state.route[idx] : null;
   const pass = part ? Math.min((state.routePlayed || 0) + 1, Math.max(1, part.repeat || 1)) : 0;
   const status = trackOn
-    ? `<b>${state.playing ? '▶' : '❚❚'} Part ${idx + 1}/${len}</b> · ${sectionName(part.g, part.p)} ×${pass}/${Math.max(1, part.repeat || 1)}${isHostedAudio() ? ' · ESP32' : ''}`
-    : `<b>Loop</b> · ${sectionName(state.playGroup, state.playPreset)} repeats${isHostedAudio() ? ' · ESP32' : ''}`;
+    ? `<b>${state.playing ? '▶' : '❚❚'} Part ${idx + 1}/${len}</b> · ${sectionName(part.g, part.p)} ×${pass}/${Math.max(1, part.repeat || 1)}${isHostedAudio() ? ' · Module' : ''}`
+    : `<b>Loop</b> · ${sectionName(state.playGroup, state.playPreset)} repeats${isHostedAudio() ? ' · Module' : ''}`;
   return { len, trackOn, idx, part, pass, status };
 }
 function playTrackBarHtml() {
@@ -3649,8 +3649,8 @@ function editTrackPart(i) {
 function playSourceBtnHtml() {
   if (!state.hostOnline) return '';
   const mode = state.audioMode || 'esp32';
-  const label = mode === 'both' ? 'Phone + ESP32' : (mode === 'phone' ? 'Phone sound' : 'ESP32 sound');
-  const next = mode === 'esp32' ? 'Phone' : (mode === 'phone' ? 'Both (phone + ESP32)' : 'ESP32');
+  const label = mode === 'both' ? 'Phone + module' : (mode === 'phone' ? 'Phone sound' : 'Module sound');
+  const next = mode === 'esp32' ? 'Phone' : (mode === 'phone' ? 'Both (phone + Module)' : 'Module');
   return `<button class="play-source-btn ${mode !== 'phone' ? 'on' : ''}" data-action="toggle-audio-source" aria-label="Audio: ${label} — tap for ${next}" title="Audio: ${label} — tap for ${next}"><span class="src-dot" aria-hidden="true"></span>${label}</button>`;
 }
 function updatePlaySourceDom() {
@@ -3744,7 +3744,7 @@ function renderPlay() {
           <span>Aura</span><b>${escHtml(auraMode(state.aura).name)}</b>
         </button>
       </div>
-      <div class="play-save-note">${state.hostOfflineLocal ? 'Auto-saved in this browser' : 'Auto-saved on the ESP32'}</div>
+      <div class="play-save-note">${state.hostOfflineLocal ? 'Auto-saved in this browser' : 'Auto-saved on the module'}</div>
     </footer>`;
   el.__pagesKey = null;
   const bar = el.querySelector('.play-track-bar');
@@ -3758,8 +3758,8 @@ function renderPlay() {
 function openSoundSheet() {
   const mode = state.audioMode || 'esp32';
   const where = !state.hostOnline ? 'Device offline — browser sound is playing locally.'
-    : (mode === 'both' ? 'Sound plays in this browser/phone and on the ESP32 (Both).'
-      : (mode === 'phone' ? 'Sound is playing on this phone / computer.' : 'Sound is playing on the ESP32 DAC.'));
+    : (mode === 'both' ? 'Sound plays in this browser/phone and on the module (Both).'
+      : (mode === 'phone' ? 'Sound is playing on this phone / computer.' : 'Sound is playing on the module DAC.'));
   openSheet(`<h3 class="sheet-title">Sound</h3>
     <p class="sheet-sub">${where} Choose board outputs, audio routing, browser sound and Aura color.</p>
     <div id="outputsDeck" aria-label="Outputs"></div>
@@ -3897,29 +3897,29 @@ function startDeviceResetPoll() {
   resetPollTimer = setTimeout(tick, 3000);
 }
 function openDeviceResetSheet() {
-  if (!deviceOnline()) { toast('Connect to the ESP32 to reset it'); return; }
+  if (!deviceOnline()) { toast('Connect to the module to reset it'); return; }
   if (state.resetBusy) return;
   if (state.resetConfirm) {
     const factory = state.resetConfirm === 'factory';
     const body = factory
-      ? 'This permanently erases all device content <b>and</b> Wi-Fi/network configuration, including the NVS credential backup. The ESP32 restarts into the open <b>Cavian-Setup</b> hotspot (no password); you must reconnect to it and set up Wi-Fi again. There is no undo.'
-      : 'This permanently erases all content on the ESP32: Patterns and live sequence, ESP32 snapshots, custom WAV samples, Track/notes, hardware-button actions, FX/Aura settings and pattern names. Wi-Fi/network configuration is kept and the board reconnects automatically. There is no undo.';
+      ? 'This permanently erases all device content <b>and</b> Wi-Fi/network configuration, including the NVS credential backup. The module restarts into the open <b>Cavian-Setup</b> hotspot (no password); you must reconnect to it and set up Wi-Fi again. There is no undo.'
+      : 'This permanently erases all content on the module: Patterns and live sequence, Module snapshots, custom WAV samples, Track/notes, hardware-button actions, FX/Aura settings and pattern names. Wi-Fi/network configuration is kept and the board reconnects automatically. There is no undo.';
     openSheet(`<h3 class="sheet-title">${factory ? 'Delete content + network config?' : 'Delete content only?'}</h3>
       <p class="sheet-sub">Confirm this destructive reset.</p>
       <div class="reset-confirm-box" role="alert">
-        <div class="rc-title">${factory ? 'Erase everything on the ESP32' : 'Erase all device content'}</div>
+        <div class="rc-title">${factory ? 'Erase everything on the module' : 'Erase all device content'}</div>
         <div class="rc-text">${body}</div>
-        <div class="hint" style="margin:0">Browser-only saved Tracks, Patterns, Sets and local snapshots stay in this browser. The ESP32 snapshot backup mirror in this browser will be cleared so deleted ESP32 snapshots do not auto-restore.</div>
+        <div class="hint" style="margin:0">Browser-only saved Tracks, Patterns, Sets and local snapshots stay in this browser. The module snapshot backup mirror in this browser will be cleared so deleted Module snapshots do not auto-restore.</div>
         <div class="rc-btns"><button class="btn ghost" data-action="reset-cancel">Cancel</button><button class="btn danger-solid" data-action="reset-confirm" data-scope="${state.resetConfirm}">${factory ? 'Erase content + network' : 'Erase content'}</button></div>
       </div>`);
     return;
   }
   openSheet(`<h3 class="sheet-title">Reset device</h3>
-    <p class="sheet-sub">Permanently erase data on the ESP32 and restart it. Choose what to erase — <b>there is no undo</b>.</p>
+    <p class="sheet-sub">Permanently erase data on the module and restart it. Choose what to erase — <b>there is no undo</b>.</p>
     <div class="reset-card">
       <h4>Delete content only <span>Keeps Wi-Fi</span></h4>
-      <p>Erases all user content stored on the ESP32:</p>
-      <ul><li>Patterns, live/autosaved sequence and ESP32 snapshot slots</li><li>Custom WAV samples and pattern names</li><li>Track, notes, hardware-button actions, FX/Aura and UI settings</li></ul>
+      <p>Erases all user content stored on the module:</p>
+      <ul><li>Patterns, live/autosaved sequence and module snapshot slots</li><li>Custom WAV samples and pattern names</li><li>Track, notes, hardware-button actions, FX/Aura and UI settings</li></ul>
       <p>Keeps Wi-Fi/network configuration — the board reconnects automatically after restarting.</p>
       <button class="btn ghost danger-soft" data-action="reset-ask" data-scope="content">Delete content only…</button>
     </div>
@@ -3928,7 +3928,7 @@ function openDeviceResetSheet() {
       <p>Erases everything from the option above, plus Wi-Fi credentials and the NVS credential backup. The board restarts into the open <b>Cavian-Setup</b> hotspot; you must reconnect and set up Wi-Fi again.</p>
       <button class="btn ghost danger-soft" data-action="reset-ask" data-scope="factory">Delete content + network…</button>
     </div>
-    <p class="hint" style="margin-top:8px">Browser-only saved Tracks, Patterns, Sets and local snapshots stay in this browser. ESP32 snapshots can be backed up first from More → Snapshots → Download backup.</p>
+    <p class="hint" style="margin-top:8px">Browser-only saved Tracks, Patterns, Sets and local snapshots stay in this browser. module snapshots can be backed up first from More → Snapshots → Download backup.</p>
     <div class="swing-actions" style="margin-top:12px;grid-template-columns:1fr"><button class="btn ghost" data-action="close-sheet">Cancel</button></div>`);
 }
 async function performDeviceReset(scope) {
@@ -3936,8 +3936,8 @@ async function performDeviceReset(scope) {
   state.resetConfirm = null;
   state.resetBusy = true;
   openSheet(`<h3 class="sheet-title">Resetting device…</h3>
-    <p class="sheet-sub">Sending the reset request to the ESP32. Do not unplug the board.</p>
-    <div class="reset-progress" id="resetProgress" role="status">Contacting the ESP32…</div>`);
+    <p class="sheet-sub">Sending the reset request to the module. Do not unplug the board.</p>
+    <div class="reset-progress" id="resetProgress" role="status">Contacting the module…</div>`);
   try {
     const r = await fetch('/api/reset', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -3946,7 +3946,7 @@ async function performDeviceReset(scope) {
     let j = {};
     try { j = await r.json(); } catch (e) {}
     if (!r.ok || j.ok === false) throw new Error(j.error || ('HTTP ' + r.status));
-    // Deleted ESP32 snapshots must not be auto-restored from this browser's mirror.
+    // Deleted module snapshots must not be auto-restored from this browser's mirror.
     try {
       localStorage.removeItem('cavian.snapshotBackup.v1');
       localStorage.removeItem('cavian.activeSnapshot.v1');
@@ -3958,14 +3958,14 @@ async function performDeviceReset(scope) {
     state.resetBusy = false;
     if (scope === 'factory') {
       openSheet(`<h3 class="sheet-title">Reset started — reconnect Wi-Fi</h3>
-        <p class="sheet-sub">All ESP32 content and network configuration were erased. The board is restarting into the open <b>Cavian-Setup</b> hotspot (no password).</p>
+        <p class="sheet-sub">All module content and network configuration were erased. The board is restarting into the open <b>Cavian-Setup</b> hotspot (no password).</p>
         <div class="reset-progress"><b>Next steps</b><br>1. On this phone/computer, join Wi-Fi <b>Cavian-Setup</b>.<br>2. Open <b>http://cavian.local/settings</b> or <b>http://192.168.4.1/settings</b>.<br>3. Choose your 2.4 GHz Wi-Fi and save.</div>
-        <p class="hint">The ESP32 snapshot backup mirror in this browser was cleared. Browser-only saved Tracks, Patterns, Sets and local snapshots remain in this browser.</p>
+        <p class="hint">The module snapshot backup mirror in this browser was cleared. Browser-only saved Tracks, Patterns, Sets and local snapshots remain in this browser.</p>
         <div class="swing-actions" style="margin-top:12px;grid-template-columns:1fr"><button class="btn primary" data-action="close-sheet">Close</button></div>`);
     } else {
       openSheet(`<h3 class="sheet-title">Content erased — restarting</h3>
-        <p class="sheet-sub">The ESP32 is erasing content and restarting. Wi-Fi settings were kept; it should reconnect automatically.</p>
-        <div class="reset-progress" id="resetProgress" role="status">Waiting for the ESP32 to come back…</div>
+        <p class="sheet-sub">The module is erasing content and restarting. Wi-Fi settings were kept; it should reconnect automatically.</p>
+        <div class="reset-progress" id="resetProgress" role="status">Waiting for the module to come back…</div>
         <div id="resetDoneActions" style="display:none;margin-top:10px"><button class="btn primary" style="width:100%;height:42px" data-action="reload-page">Reload Studio</button></div>
         <div class="swing-actions" style="margin-top:12px;grid-template-columns:1fr"><button class="btn ghost" data-action="close-sheet">Close</button></div>`);
       startDeviceResetPoll();
@@ -3973,14 +3973,14 @@ async function performDeviceReset(scope) {
   } catch (err) {
     state.resetBusy = false;
     openSheet(`<h3 class="sheet-title">Reset not completed</h3>
-      <p class="sheet-sub">The ESP32 did not accept the reset request: ${escHtml(err && err.message || 'unknown error')}</p>
+      <p class="sheet-sub">The module did not accept the reset request: ${escHtml(err && err.message || 'unknown error')}</p>
       <p class="hint">Check the connection and try again.</p>
       <div class="swing-actions" style="margin-top:12px;grid-template-columns:1fr 1fr"><button class="btn ghost" data-action="close-sheet">Close</button><button class="btn primary" data-action="open-device-reset">Try again</button></div>`);
   }
 }
 function openMoreSheet() {
   const mode = state.audioMode || 'esp32';
-  const sound = state.hostOnline ? (mode === 'both' ? 'Phone + ESP32 DAC' : (mode === 'phone' ? 'Phone audio' : 'ESP32 DAC')) : 'Phone audio · offline';
+  const sound = state.hostOnline ? (mode === 'both' ? 'Phone + module DAC' : (mode === 'phone' ? 'Phone audio' : 'Module DAC')) : 'Phone audio · offline';
   const undo = state.undo ? `<button class="btn ghost" data-action="undo" style="width:100%;height:38px;margin-top:8px">↶ Undo ${escHtml(state.undo.label)}</button>` : '';
   openSheet(`<h3 class="sheet-title">More</h3>
     <p class="sheet-sub">Sound, songs, snapshots and appearance.</p>
@@ -4002,7 +4002,7 @@ function openMoreSheet() {
         <span class="mr-arrow" aria-hidden="true">›</span>
       </button>
       <button class="more-row" data-action="open-samples">
-        <span class="mr-main"><span class="mr-ic">${uiIcon('board')}</span><span><b>Custom samples</b><small>Upload a WAV to the ESP32</small></span></span>
+        <span class="mr-main"><span class="mr-ic">${uiIcon('board')}</span><span><b>Custom samples</b><small>Upload a WAV to the module</small></span></span>
         <span class="mr-arrow" aria-hidden="true">›</span>
       </button>
       <button class="more-row" data-action="open-appearance">
@@ -4018,7 +4018,7 @@ function openMoreSheet() {
         <span class="mr-arrow" aria-hidden="true">›</span>
       </button>
       <button class="more-row danger-row" data-action="open-device-reset" ${deviceOnline() ? '' : 'disabled'}>
-        <span class="mr-main"><span class="mr-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 3 20h18L12 3z"/><path d="M12 9v5M12 17v.5"/></svg></span><span><b>Reset device</b><small>${deviceOnline() ? 'Erase content only, or content + Wi-Fi config' : 'Connect to the ESP32 to reset'}</small></span></span>
+        <span class="mr-main"><span class="mr-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 3 20h18L12 3z"/><path d="M12 9v5M12 17v.5"/></svg></span><span><b>Reset device</b><small>${deviceOnline() ? 'Erase content only, or content + Wi-Fi config' : 'Connect to the module to reset'}</small></span></span>
         <span class="mr-arrow" aria-hidden="true">›</span>
       </button>
     </div>
@@ -4150,7 +4150,7 @@ function openPlayLaneSheet(ch) {
   const notesArr = state.notes[state.group][state.preset][ch];
   const line = state.cave[state.group][state.preset][ch];
   const editStep = Math.max(0, Math.min(7, state.noteEditStep || 0));
-  const voiceOptions = ['Drums', 'Synth', 'FX', 'Custom'].map(grp => `<optgroup label="${grp === 'Synth' ? 'Synth (VCO / VCA)' : (grp === 'FX' ? 'FX (one-shot)' : (grp === 'Custom' ? 'Custom samples (ESP32 LittleFS)' : grp))}">${VOICES.filter(v => v.group === grp).map(v => `<option value="${v.id}" ${v.id === state.voices[ch] ? 'selected' : ''}>${v.name}</option>`).join('')}</optgroup>`).join('');
+  const voiceOptions = ['Drums', 'Synth', 'FX', 'Custom'].map(grp => `<optgroup label="${grp === 'Synth' ? 'Synth (VCO / VCA)' : (grp === 'FX' ? 'FX (one-shot)' : (grp === 'Custom' ? 'Custom samples (module storage)' : grp))}">${VOICES.filter(v => v.group === grp).map(v => `<option value="${v.id}" ${v.id === state.voices[ch] ? 'selected' : ''}>${v.name}</option>`).join('')}</optgroup>`).join('');
   let chips = '';
   for (let i = 0; i < 8; i++) {
     const lv = voiceOf(i);
@@ -4394,7 +4394,7 @@ function togglePlayback() {
     state.queuedAction = null;
   }
   // Transport is an explicit command. Session syncs never carry `playing`, so a
-  // browser reload/tab close can't accidentally pause the ESP32.
+  // browser reload/tab close can't accidentally pause the module.
   syncHostTransport(state.playing);
   updateTransportUI();
   restartTimer(state.playing);
@@ -4762,7 +4762,7 @@ function playVoiceById(ctx, t, id, gate, note, origin) {
   if (id === 'kick') pumpMusic(ctx, t);
   try {
   if (id === 'sample') {
-    // Hosted mode plays the uploaded LittleFS sample on the ESP32; offline
+    // Hosted mode plays the uploaded LittleFS sample on the module; offline
     // preview uses a short click stand-in for the custom sample voice.
     noiseBurst(ctx, t, gate ? 0.12 : 0.055, 0.22, 'bandpass', 1400, 0.9);
     return;
@@ -5391,7 +5391,7 @@ function syncSoundButtons() {
 
 /* ---------- playback playhead ----------
  * The UI owns a local monotonic animation clock (performance.now anchored),
- * independent of ESP32 step ticks. When hosted audio is active, host_tick
+ * independent of Module step ticks. When hosted audio is active, host_tick
  * messages act only as semi-regular touchpoints: small step disagreements
  * gently slew the next visual edge, large jumps snap, and the local clock keeps
  * animating while host ticks are delayed, throttled or missing entirely. */
@@ -5585,7 +5585,7 @@ function pinEditing() {
 
 function lockHostActivePattern(g, p) {
   // Keep local Pattern choice authoritative while the browser disables Track
-  // and pushes the new active Bank·Pattern to the ESP32. Without this, the
+  // and pushes the new active Bank·Pattern to the module. Without this, the
   // next host_tick/status still reporting the old Pattern would snap the UI
   // (and the outgoing sync payload) back before the device acknowledges it.
   if (state.hostOnline) state.hostActiveHold = { group: g, preset: p, until: Date.now() + 3000 };
@@ -5936,16 +5936,16 @@ function openInfoSheet() {
     <div class="info-row"><span class="info-swatch gate"></span><div><b>Hold</b><p>Tap the same pad again — the gate stays open across the step. Tap once more to turn it off.</p></div></div>
     <div class="info-row"><span class="info-swatch play"></span><div><b>Playhead</b><p>Outlined pads and the lit number show the current step. Swipe sideways across a lane to paint several steps; swipe vertically to scroll.</p></div></div>
     <ul class="info-list">
-      <li><b>Sound chip (top right):</b> shows <b>ESP32</b>, <b>Phone</b>, <b>Both</b> or <b>Offline</b>. Tap it for Gates / Sound / Both, <b>Audio routing</b> and Aura color. Choose <b>Both</b> to hear sound in this browser/phone while the ESP32 still sends its gate triggers and DAC audio.</li>
+      <li><b>Sound chip (top right):</b> shows <b>Module</b>, <b>Phone</b>, <b>Both</b> or <b>Offline</b>. Tap it for Gates / Sound / Both, <b>Audio routing</b> and Aura color. Choose <b>Both</b> to hear sound in this browser/phone while the module still sends its gate triggers and DAC audio.</li>
       <li><b>Lane sheet (tap a lane name):</b> change its voice, play it, set <b>Hit chance</b> (0–100% per Pattern), choose <b>∞ Forever</b> or <b>×N with Fill</b>, and edit synth pitch notes.</li>
       <li><b>Patterns:</b> 8 Banks × 8 Patterns. <b>Copy</b> duplicates pads, notes, hit chance, swing and lane loops into the next empty slot or a new Bank row. <b>×N</b> marks Track usage; <b>RIG</b> marks a Pattern sent to the board. <b>Save Pattern</b> keeps a reusable named Pattern; <b>Pattern Library</b> loads one into the selected slot or adds a copy to the Track.</li>
       <li><b>Track:</b> parts play in order with their own repeat count. <b>Follow</b> keeps the editor on the playing Pattern; turn it off to pin your edit while the Track keeps running. <b>✕</b> removes a part; the trash button clears the Pattern itself (Undo restores both).</li>
       <li><b>Sets (Track → Sets):</b> tap <b>Save Track</b> to keep a finished Track, then add sections named like Intro, Groove or Breakdown. <b>Play Set</b> runs each saved Track once and advances automatically. Saved Tracks, Patterns and Sets live in this browser and are included when you save a snapshot. Load a Track, Pattern or section independently to reuse it.</li>
-      <li><b>Snapshots (More):</b> Save new snapshots without overwriting; <b>Overwrite</b> asks first. Snapshots include the saved Tracks, Patterns and Sets library. Saved ESP32 snapshots are mirrored in this browser and restore automatically after a firmware flash — use <b>Download backup</b> to move them to another browser.</li>
-      <li><b>Reset device (More → bottom):</b> permanently erase the ESP32 with two choices — <b>Delete content only</b> (keeps Wi-Fi) or <b>Delete content + network config</b> (restarts into the open Cavian-Setup hotspot). Both ask for confirmation; browser-only saved libraries/local snapshots stay in this browser.</li>
+      <li><b>Snapshots (More):</b> Save new snapshots without overwriting; <b>Overwrite</b> asks first. Snapshots include the saved Tracks, Patterns and Sets library. Saved module snapshots are mirrored in this browser and restore automatically after a firmware flash — use <b>Download backup</b> to move them to another browser.</li>
+      <li><b>Reset device (More → bottom):</b> permanently erase the module with two choices — <b>Delete content only</b> (keeps Wi-Fi) or <b>Delete content + network config</b> (restarts into the open Cavian-Setup hotspot). Both ask for confirmation; browser-only saved libraries/local snapshots stay in this browser.</li>
       <li><b>FX:</b> dedicated VCO/synth and Sub bus effects before Aura. <b>Swing:</b> templates apply to the selected lane only; drag its per-step bars else use <b>Copy → all channels</b> to apply that groove to every lane. <b>Arrange tabs</b>, <b>Appearance</b>, <b>Hardware buttons</b> and <b>Snapshots</b> live in <b>More</b>.</li>
-      <li><b>ESP32 playback:</b> the board owns transport, Track and sound — closing or losing the browser keeps Loop/Track playback running. Reconnecting adopts the live state without restarting it. If you return while a Set section is playing, Studio reattaches to that Set and continues to the next section.</li>
-      <li><b>Offline sketch:</b> when the ESP32 is offline, the browser plays and saves locally. <b>Send to rig</b> copies the Pattern to the module; on the device page linking is automatic.</li>
+      <li><b>Module playback:</b> the board owns transport, Track and sound — closing or losing the browser keeps Loop/Track playback running. Reconnecting adopts the live state without restarting it. If you return while a Set section is playing, Studio reattaches to that Set and continues to the next section.</li>
+      <li><b>Offline sketch:</b> when the module is offline, the browser plays and saves locally. <b>Send to rig</b> copies the Pattern to the module; on the device page linking is automatic.</li>
     </ul>
     <p class="hint" style="margin-top:12px"><a href="${BLANK_START ? 'studio.html' : 'studio.html?blank=1'}" style="color:var(--accent);font-weight:600;text-decoration:none">${BLANK_START ? '← Studio demo (House starter)' : 'Open blank studio canvas →'}</a> · <a href="index.html" style="color:var(--accent);font-weight:600;text-decoration:none">Classic mockup</a> · <a href="https://nikscave.github.io/Cavian-LaneShift/" target="_blank" rel="noopener" style="color:var(--accent);font-weight:600;text-decoration:none">VCV preview ↗</a></p>`);
 }
@@ -6017,7 +6017,7 @@ function openLaneLoopSheet(ch) {
   const vName = voiceOf(ch).name;
   const notesArr = state.notes[state.group][state.preset][ch];
   const editStep = Math.max(0, Math.min(7, state.noteEditStep || 0));
-  const voiceOptions = ['Drums', 'Synth', 'FX', 'Custom'].map(grp => `<optgroup label="${grp === 'Synth' ? 'Synth (VCO / VCA)' : (grp === 'FX' ? 'FX (one-shot)' : (grp === 'Custom' ? 'Custom samples (ESP32 LittleFS)' : grp))}">${VOICES.filter(v => v.group === grp).map(v => `<option value="${v.id}" ${v.id === state.voices[ch] ? 'selected' : ''}>${v.name}</option>`).join('')}</optgroup>`).join('');
+  const voiceOptions = ['Drums', 'Synth', 'FX', 'Custom'].map(grp => `<optgroup label="${grp === 'Synth' ? 'Synth (VCO / VCA)' : (grp === 'FX' ? 'FX (one-shot)' : (grp === 'Custom' ? 'Custom samples (module storage)' : grp))}">${VOICES.filter(v => v.group === grp).map(v => `<option value="${v.id}" ${v.id === state.voices[ch] ? 'selected' : ''}>${v.name}</option>`).join('')}</optgroup>`).join('');
   let pitchBlock = '';
   if (synth) {
     const line = activeSteps(state.group, state.preset, ch);
@@ -6242,14 +6242,14 @@ async function encodeSnapshotPayload(stateObj) {
   return { body: json, gzip: false };
 }
 async function uploadSnapshotToDevice(name, stateObj, preferredKey, allowOverwrite) {
-  if (!deviceOnline()) return { ok: false, error: 'ESP32 not connected' };
+  if (!deviceOnline()) return { ok: false, error: 'Module not connected' };
   let key = null;
   if (preferredKey && /^[1-8]_[0-7]$/.test(preferredKey) && (allowOverwrite || !state.snapshots[preferredKey])) {
     key = preferredKey;
   } else {
     key = firstFreeDeviceSlot();
   }
-  if (!key) return { ok: false, error: 'ESP32 snapshot slots are full' };
+  if (!key) return { ok: false, error: 'Module snapshot slots are full' };
   const payload = await encodeSnapshotPayload(stateObj);
   await deviceFetch(`/api/snapshots?id=${encodeURIComponent(key)}&name=${encodeURIComponent(name)}`, {
     method: 'PUT',
@@ -6292,7 +6292,7 @@ async function importSnapshotFile(file, target) {
       state.snapshotTab = 'esp32';
       openSnapshotsSheet('load', true, 'esp32');
       refreshDeviceSnapshots(true);
-      toast(`Imported "${parsed.name}" to ESP32 slot ${res.key.replace('_', '·')}`);
+      toast(`Imported "${parsed.name}" to the module slot ${res.key.replace('_', '·')}`);
     } catch (err) {
       toast('Device import failed: ' + err.message);
     }
@@ -6468,7 +6468,7 @@ async function reconcileSnapshotBackup(deviceList) {
   try {
     const backup = readSnapshotBackup();
     let changed = false;
-    // Mirror snapshots already on the ESP32 into this browser backup once.
+    // Mirror snapshots already on the module into this browser backup once.
     for (const s of deviceList) {
       if (!s || !/^[1-8]_[0-7]$/.test(s.id)) continue;
       const entry = backup.snapshots[s.id];
@@ -6567,7 +6567,7 @@ function readSnapshotDraftName() {
 function snapshotActiveLabel() {
   const a = state.activeSnapshot;
   if (!a || !a.name) return '';
-  const where = a.scope === 'local' ? 'this browser' : (a.key ? `ESP32 slot ${a.key.replace('_', '·')}` : 'ESP32');
+  const where = a.scope === 'local' ? 'this browser' : (a.key ? `Module slot ${a.key.replace('_', '·')}` : 'Module');
   return `Current snapshot: <b>${escHtml(a.name)}</b> · ${escHtml(where)}`;
 }
 
@@ -6575,7 +6575,7 @@ function esp32SnapshotRowsHtml(mode, online) {
   const keys = Object.keys(state.snapshots || {}).filter(k => /^[1-8]_[0-7]$/.test(k))
     .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
   if (!keys.length) {
-    return `<p class="hint" style="margin-top:10px">No snapshots saved on the ESP32 yet.${mode === 'save' ? ' Save one above and it will show here.' : ''}</p>`;
+    return `<p class="hint" style="margin-top:10px">No snapshots saved on the module yet.${mode === 'save' ? ' Save one above and it will show here.' : ''}</p>`;
   }
   let h = `<div class="snap-saved-list snap-device-list">`;
   keys.forEach(key => {
@@ -6588,7 +6588,7 @@ function esp32SnapshotRowsHtml(mode, online) {
       ? `<button class="btn ghost" data-action="snapshot-overwrite-ask" data-scope="esp32" data-key="${key}" data-name="${escHtml(snap.name)}">Overwrite</button>`
       : `<button class="btn primary snap-load-btn" data-action="snap-load" data-key="${key}">Load</button>`;
     h += `<div class="snap-saved-row ${isActive ? 'active-snap' : ''}">
-      <span class="snap-row-text"><b>${escHtml(snap.name)}</b><small>${isActive ? 'Current · ' : ''}ESP32 slot ${slot}${kb}</small></span>
+      <span class="snap-row-text"><b>${escHtml(snap.name)}</b><small>${isActive ? 'Current · ' : ''}Module slot ${slot}${kb}</small></span>
       <div class="snap-row-actions">${action}</div>
     </div>`;
   });
@@ -6609,7 +6609,7 @@ function localSnapshotRowsHtml(mode, online) {
       actions = `<button class="btn ghost" data-action="snapshot-overwrite-ask" data-scope="local" data-key="${escHtml(id)}" data-name="${escHtml(snap.name)}">Overwrite</button>`;
     } else {
       actions = `<button class="btn ghost" data-action="local-snapshot-load" data-id="${escHtml(id)}">Load</button>
-        ${online ? `<button class="btn ghost" data-action="local-snapshot-send" data-id="${escHtml(id)}">→ ESP32</button>` : ''}
+        ${online ? `<button class="btn ghost" data-action="local-snapshot-send" data-id="${escHtml(id)}">→ Module</button>` : ''}
         <button class="btn ghost" data-action="local-snapshot-export" data-id="${escHtml(id)}">Export</button>
         <button class="btn ghost danger-soft" data-action="local-snapshot-delete" data-id="${escHtml(id)}">Delete</button>`;
     }
@@ -6627,7 +6627,7 @@ function snapshotBackupBoxHtml() {
   return `<div class="snapshot-backup-box">
     <div class="sbb-head">
       <span class="sbb-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 5 6v6c0 4.5 3 7.5 7 9 4-1.5 7-4.5 7-9V6z"/><path d="m9 12 2 2 4-4"/></svg></span>
-      <div><b>Survives firmware flash</b><small>${count ? `${count} saved ESP32 snapshot${count === 1 ? '' : 's'} mirrored in this browser — restored automatically after a flash.` : 'Saved ESP32 snapshots are mirrored in this browser and restored automatically after a flash.'} Download a backup file to move them to another browser.</small></div>
+      <div><b>Survives firmware flash</b><small>${count ? `${count} saved module snapshot${count === 1 ? '' : 's'} mirrored in this browser — restored automatically after a flash.` : 'Saved module snapshots are mirrored in this browser and restored automatically after a flash.'} Download a backup file to move them to another browser.</small></div>
     </div>
     <div class="snap-tools">
       <button class="btn ghost" data-action="snapshot-backup-download" ${!count ? 'disabled' : ''}>Download backup</button>
@@ -6652,12 +6652,12 @@ function openSnapshotsSheet(mode, skipRefresh, tabOverride) {
   if (online) {
     h += `<div class="seg snap-tabs" role="tablist" aria-label="Snapshot storage">
       <button class="${tab === 'local' ? 'active' : ''}" data-action="snapshot-tab" data-tab="local" role="tab" aria-selected="${tab === 'local'}">This browser</button>
-      <button class="${tab === 'esp32' ? 'active' : ''}" data-action="snapshot-tab" data-tab="esp32" role="tab" aria-selected="${tab === 'esp32'}">ESP32 slots</button>
+      <button class="${tab === 'esp32' ? 'active' : ''}" data-action="snapshot-tab" data-tab="esp32" role="tab" aria-selected="${tab === 'esp32'}">Module slots</button>
     </div>`;
   }
   if (state.snapshotConfirm) {
     const c = state.snapshotConfirm;
-    const target = c.scope === 'local' ? 'this browser' : `ESP32 slot ${String(c.key || '').replace('_', '·')}`;
+    const target = c.scope === 'local' ? 'this browser' : `Module slot ${String(c.key || '').replace('_', '·')}`;
     h += `<div class="snapshot-confirm-box" role="alert">
       <div class="scb-text">Overwrite <b>${escHtml(c.name)}</b> in ${escHtml(target)} with the current state? This replaces that snapshot.</div>
       <div class="scb-btns"><button class="btn ghost" data-action="snapshot-confirm-cancel">Cancel</button><button class="btn primary" data-action="snapshot-confirm-yes">Overwrite</button></div>
@@ -6677,7 +6677,7 @@ function openSnapshotsSheet(mode, skipRefresh, tabOverride) {
         <div class="snap-section-title">Saved in this browser <span>${Object.keys(state.localSnapshots || {}).length}</span></div>
         ${localSnapshotRowsHtml('save', online)}`;
     } else {
-      h += `<p class="sheet-sub">Load a snapshot saved in this browser — works offline. Export a file to move a beat to another browser or import it onto the ESP32.</p>
+      h += `<p class="sheet-sub">Load a snapshot saved in this browser — works offline. Export a file to move a beat to another browser or import it onto the module.</p>
         <div class="snap-tools">
           <label class="btn ghost" for="snapshotImportLocalFile">Import snapshot file<input id="snapshotImportLocalFile" type="file" accept=".json,.cavian-snapshot.json,application/json" hidden></label>
           <button class="btn ghost" data-action="export-current-snapshot">Export current</button>
@@ -6687,19 +6687,19 @@ function openSnapshotsSheet(mode, skipRefresh, tabOverride) {
     }
   } else {
     const ds = state.deviceStorage;
-    const store = ds && ds.total ? ` · ESP32 storage ${(ds.used / 1024).toFixed(0)} / ${(ds.total / 1024).toFixed(0)} KB` : '';
+    const store = ds && ds.total ? ` · Module storage ${(ds.used / 1024).toFixed(0)} / ${(ds.total / 1024).toFixed(0)} KB` : '';
     if (mode === 'save') {
       const nextKey = firstFreeDeviceSlot();
       h += `<p class="sheet-sub">Save the current state as a new snapshot. Existing slots are only replaced when you confirm.</p>
-        <button class="btn primary snap-save-new-btn" data-action="snapshot-save-new-esp32" ${!nextKey ? 'disabled' : ''}>${nextKey ? `Save new snapshot → slot ${nextKey.replace('_', '·')}` : 'All 64 ESP32 slots are full — overwrite one below'}</button>
-        <div class="snap-section-title">Saved on ESP32 <span>${Object.keys(state.snapshots || {}).filter(k => /^[1-8]_[0-7]$/.test(k)).length}${store ? ' · ' + ((ds.used / 1024).toFixed(0)) + ' KB' : ''}</span></div>
+        <button class="btn primary snap-save-new-btn" data-action="snapshot-save-new-esp32" ${!nextKey ? 'disabled' : ''}>${nextKey ? `Save new snapshot → slot ${nextKey.replace('_', '·')}` : 'All 64 module slots are full — overwrite one below'}</button>
+        <div class="snap-section-title">Saved on the module <span>${Object.keys(state.snapshots || {}).filter(k => /^[1-8]_[0-7]$/.test(k)).length}${store ? ' · ' + ((ds.used / 1024).toFixed(0)) + ' KB' : ''}</span></div>
         ${esp32SnapshotRowsHtml('save', online)}
-        <div class="snap-tools" style="margin-top:10px"><label class="btn ghost" for="snapshotImportEsp32File">Import snapshot file to ESP32<input id="snapshotImportEsp32File" type="file" accept=".json,.cavian-snapshot.json,application/json" hidden></label></div>`;
+        <div class="snap-tools" style="margin-top:10px"><label class="btn ghost" for="snapshotImportEsp32File">Import snapshot file to the module<input id="snapshotImportEsp32File" type="file" accept=".json,.cavian-snapshot.json,application/json" hidden></label></div>`;
     } else {
-      h += `<p class="sheet-sub">Tap Load next to a snapshot to restore it. Names stay in sync with the ESP32.</p>
-        <div class="snap-section-title">Saved on ESP32 <span>${Object.keys(state.snapshots || {}).filter(k => /^[1-8]_[0-7]$/.test(k)).length}${store ? ' · ' + ((ds.used / 1024).toFixed(0)) + ' KB' : ''}</span></div>
+      h += `<p class="sheet-sub">Tap Load next to a snapshot to restore it. Names stay in sync with the module.</p>
+        <div class="snap-section-title">Saved on the module <span>${Object.keys(state.snapshots || {}).filter(k => /^[1-8]_[0-7]$/.test(k)).length}${store ? ' · ' + ((ds.used / 1024).toFixed(0)) + ' KB' : ''}</span></div>
         ${esp32SnapshotRowsHtml('load', online)}
-        <div class="snap-tools" style="margin-top:10px"><label class="btn ghost" for="snapshotImportEsp32File">Import snapshot file to ESP32<input id="snapshotImportEsp32File" type="file" accept=".json,.cavian-snapshot.json,application/json" hidden></label></div>`;
+        <div class="snap-tools" style="margin-top:10px"><label class="btn ghost" for="snapshotImportEsp32File">Import snapshot file to the module<input id="snapshotImportEsp32File" type="file" accept=".json,.cavian-snapshot.json,application/json" hidden></label></div>`;
     }
   }
   h += snapshotBackupBoxHtml();
@@ -6761,7 +6761,7 @@ async function downloadSnapshotBackupFile() {
   }
   const backup = readSnapshotBackup();
   const keys = Object.keys(backup.snapshots || {}).filter(k => /^[1-8]_[0-7]$/.test(k));
-  if (!keys.length) { toast('No ESP32 snapshots to back up yet'); return; }
+  if (!keys.length) { toast('No module snapshots to back up yet'); return; }
   const out = { format: 'cavian-snapshot-backup-v1', exportedAt: new Date().toISOString(), snapshots: {} };
   keys.forEach(k => { out.snapshots[k] = backup.snapshots[k]; });
   const blob = new Blob([JSON.stringify(out)], { type: 'application/json' });
@@ -6843,7 +6843,7 @@ async function importSnapshotBackupFile(file) {
     if (!added) { toast('No snapshots found in backup file'); return; }
     writeSnapshotBackup(backup);
     const canRestoreNow = deviceOnline() && !state.playing;
-    toast(canRestoreNow ? `Backup loaded — restoring ${added} snapshot${added === 1 ? '' : 's'} to ESP32` : `Backup loaded: ${added} snapshot${added === 1 ? '' : 's'} saved in this browser`);
+    toast(canRestoreNow ? `Backup loaded — restoring ${added} snapshot${added === 1 ? '' : 's'} to the module` : `Backup loaded: ${added} snapshot${added === 1 ? '' : 's'} saved in this browser`);
     if (canRestoreNow) refreshDeviceSnapshots(true);
     else if (sheetBackdrop.classList.contains('open') && sheet.querySelector('.sheet-title')?.textContent.toLowerCase().includes('snapshot')) {
       openSnapshotsSheet(state.snapshotMode, true, state.snapshotTab || 'esp32');
@@ -7479,16 +7479,16 @@ async function openSamplesSheet() {
     </div>`;
   });
   const h = `<h3 class="sheet-title">Custom samples</h3>
-    <p class="sheet-sub">Upload a WAV from your desktop. Format: 16-bit PCM, mono or stereo, 8–48 kHz; converted to an 8-bit mono one-shot on the ESP32 (max 16384 frames; upload file up to 32 KB ≈ 0.37 s @ 44.1 kHz · 0.74 s @ 22 kHz).</p>
+    <p class="sheet-sub">Upload a WAV from your desktop. Format: 16-bit PCM, mono or stereo, 8–48 kHz; converted to an 8-bit mono one-shot on the module (max 16384 frames; upload file up to 32 KB ≈ 0.37 s @ 44.1 kHz · 0.74 s @ 22 kHz).</p>
     <div class="sheet-block">
       <div class="view-title">Active sample on device</div>
       <p class="hint" style="margin:4px 0 8px">${active ? `<b>${escHtml(active)}</b> — assign the <b>Custom Sample</b> voice to any lane, then press Play.` : 'None loaded. Upload one below.'}</p>
       ${deviceOnline() ? `<input type="file" id="sampleFile" accept=".wav,audio/wav" style="width:100%;margin-bottom:8px" />
-      <button class="btn primary" data-action="upload-sample">Upload WAV to ESP32</button>
-      <p class="hint" style="margin-top:6px">Stop transport before uploading or switching samples (flash writes briefly pause audio).</p>` : '<p class="hint">Open Studio from the device to upload samples to the ESP32.</p>'}
+      <button class="btn primary" data-action="upload-sample">Upload WAV to the module</button>
+      <p class="hint" style="margin-top:6px">Stop transport before uploading or switching samples (flash writes briefly pause audio).</p>` : '<p class="hint">Open Studio from the device to upload samples to the module.</p>'}
     </div>
     <div class="sheet-block">
-      <div class="view-title">Library · ${freeKb} KB free on ESP32</div>
+      <div class="view-title">Library · ${freeKb} KB free on the module</div>
       ${rows}
     </div>`;
   openSheet(h);
@@ -7520,7 +7520,7 @@ async function selectSampleOnDevice(id) {
 }
 async function deleteSampleOnDevice(id) {
   if (state.playing) { toast('Stop transport before deleting samples'); return; }
-  if (!window.confirm('Delete sample "' + id + '" from the ESP32?')) return;
+  if (!window.confirm('Delete sample "' + id + '" from the module?')) return;
   try {
     await deviceFetch('/api/samples?id=' + encodeURIComponent(id), { method: 'DELETE' });
     toast('Deleted ' + id);
@@ -8520,7 +8520,7 @@ function doAction(action, el) {
           const keep = sheet.querySelector('.sheet-body')?.scrollTop || 0;
           openSnapshotsSheet(state.snapshotMode, true, 'esp32');
           const nb = sheet.querySelector('.sheet-body'); if (nb) nb.scrollTop = keep;
-          toast(`Overwrote "${name}" in ESP32 slot ${res.key.replace('_', '·')}`);
+          toast(`Overwrote "${name}" in module slot ${res.key.replace('_', '·')}`);
           refreshDeviceSnapshots(true);
         }).catch(err => toast('Overwrite failed: ' + err.message));
       }
@@ -8528,7 +8528,7 @@ function doAction(action, el) {
     }
     case 'snapshot-save-new-esp32': {
       const key = firstFreeDeviceSlot();
-      if (!key) { toast('All 64 ESP32 slots are full — overwrite one below'); break; }
+      if (!key) { toast('All 64 module slots are full — overwrite one below'); break; }
       const captured = buildUiStateDoc();
       const saveName = readSnapshotDraftName();
       saveSnapshotCell(key, captured, saveName).then(res => {
@@ -8537,7 +8537,7 @@ function doAction(action, el) {
         const keep = sheet.querySelector('.sheet-body')?.scrollTop || 0;
         openSnapshotsSheet(state.snapshotMode, true, 'esp32');
         const nb = sheet.querySelector('.sheet-body'); if (nb) nb.scrollTop = keep;
-        toast(`Saved "${res.name}" to ESP32 slot ${res.key.replace('_', '·')}`);
+        toast(`Saved "${res.name}" to the module slot ${res.key.replace('_', '·')}`);
         refreshDeviceSnapshots(true);
       });
       break;
@@ -8616,7 +8616,7 @@ function doAction(action, el) {
         state.snapshotTab = 'esp32';
         openSnapshotsSheet('load', true, 'esp32');
         refreshDeviceSnapshots(true);
-        toast(`Sent "${snap.name}" to ESP32 slot ${res.key.replace('_', '·')}`);
+        toast(`Sent "${snap.name}" to the module slot ${res.key.replace('_', '·')}`);
       }).catch(err => toast('Send failed: ' + err.message));
       break;
     }
@@ -8638,7 +8638,7 @@ function doAction(action, el) {
           const keep = sheet.querySelector('.sheet-body')?.scrollTop || 0;
           openSnapshotsSheet('save', true, 'esp32');
           const nb = sheet.querySelector('.sheet-body'); if (nb) nb.scrollTop = keep;
-          toast(`Saved "${res.name}" to ESP32 slot ${res.key.replace('_', '·')}`);
+          toast(`Saved "${res.name}" to the module slot ${res.key.replace('_', '·')}`);
           refreshDeviceSnapshots(true);
         });
       } else {
@@ -10665,7 +10665,7 @@ async function hydrateFromDevice(status) {
       }
     } catch (e) {}
   }
-  // Fetch one at a time: the ESP32 AsyncWebServer/TCP stack has limited
+  // Fetch one at a time: the module AsyncWebServer/TCP stack has limited
   // sockets/heap while streaming the large Studio page, so parallel startup
   // requests can occasionally be dropped. Sequential reads stay reliable.
   const getJson = async (url) => {
@@ -10872,7 +10872,7 @@ bootStudio().catch(function (e) {
 </script>
 <script>
 /* Cavian Host bridge integration: links Studio lab transport/pattern voices to
- * the ESP32 host API and mirrors device clock ticks when hosted audio is active. */
+ * the module host API and mirrors device clock ticks when hosted audio is active. */
 (function () {
   if (window.CavianStudio) return;
   var syncTimer = null;
@@ -10899,7 +10899,7 @@ bootStudio().catch(function (e) {
       bpm: state.bpm,
       muted: muted,
       voices: voices,
-      // ESP32/phone+both keep the device engine and outputs enabled for the
+      // Module/phone+both keep the device engine and outputs enabled for the
       // selected gates/sound deck; phone-only mode keeps transport/state in
       // sync but silences the device DAC/gates.
       outputs: {
@@ -11192,7 +11192,7 @@ bootStudio().catch(function (e) {
 
   function scheduleSync(delay) {
     if (hostOnline() && state.hostHydrated) mirrorHostUiState();
-    // Host-offline/static page: keep the local browser backup. When the ESP32
+    // Host-offline/static page: keep the local browser backup. When the module
     // is online always sync state, even if audio monitoring is browser-local.
     if (!hostOnline() || !state.hostHydrated) {
       if (state.hostOfflineLocal) {
@@ -11271,7 +11271,7 @@ bootStudio().catch(function (e) {
     if (resumePlaying) {
       // The device is already playing (page reload/refresh). Never force a
       // pattern/notes/session/track upload during playback; just adopt what
-      // was hydrated so the ESP32 keeps running without a hitch.
+      // was hydrated so the module keeps running without a hitch.
       markSyncedFromDevice();
     } else {
       syncNow(true);
@@ -11279,8 +11279,8 @@ bootStudio().catch(function (e) {
     renderTab();
     if (state.mode === 'play') renderPlay();
     toast(state.audioMode === 'both'
-      ? 'Phone + ESP32 audio on — browser sound plus board gates/DAC'
-      : 'ESP32 audio on — sound from the PCM5102A DAC');
+      ? 'Phone + module audio on — browser sound plus board gates/DAC'
+      : 'Module audio on — sound from the module DAC');
     if (state.mode === 'play' && typeof updatePlaySourceDom === 'function') updatePlaySourceDom();
     return true;
   }
@@ -11346,8 +11346,8 @@ bootStudio().catch(function (e) {
       updateSoundChip();
       if (prev !== mode) {
         toast(mode === 'both'
-          ? 'Phone + ESP32 audio on — browser sound plus board gates/DAC'
-          : 'ESP32 audio on — board DAC and gates');
+          ? 'Phone + module audio on — browser sound plus board gates/DAC'
+          : 'Module audio on — board DAC and gates');
       }
     }
     if (state.mode === 'play') renderPlay();
@@ -11523,7 +11523,7 @@ bootStudio().catch(function (e) {
     }
     if (!state.playing) loadDeferredUiState();
     if (!state.hostedAudio && state.hostUserDisabled && !window.__cavianLocalSyncMarked) {
-      // Browser-audio mode still mirrors state to the ESP32. A fresh page
+      // Browser-audio mode still mirrors state to the module. A fresh page
       // hydration already matches the device, so adopt it as the sync baseline
       // and avoid redundant writes immediately after refresh.
       window.__cavianLocalSyncMarked = true;

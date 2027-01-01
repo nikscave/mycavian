@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Cavian LaneShift — 8-lane ESP32 Eurorack sequencer & synth</title>
-<meta name="description" content="Cavian LaneShift: a DIY 6 HP Eurorack sequencer and synth on an ESP32. 8 lanes, 8 steps, 8 gate outputs, master clock, stereo PCM5102A audio and a browser Studio. Proof of concept.">
+<title>Cavian LaneShift — 6 HP Eurorack sequencer & synth</title>
+<meta name="description" content="Cavian LaneShift: a DIY 6 HP Eurorack sequencer and synth. 8 lanes, 8 steps, 8 gate outputs, master clock, stereo audio and a browser Studio. Proof of concept.">
 <meta name="theme-color" content="#07090a">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2307090a'/%3E%3Crect x='7' y='8' width='18' height='4' rx='2' fill='%23d7f24a'/%3E%3Crect x='7' y='20' width='12' height='4' rx='2' fill='%23f2efe8'/%3E%3C/svg%3E">
 <style>
@@ -177,7 +177,7 @@ h1 span { color: var(--accent); }
   pointer-events: none;
 }
 .panel-stage::after {
-  content: 'REV 5 · 6 HP · 30 × 128.5 mm';
+  content: '6 HP · REV 5';
   position: absolute;
   left: 22px;
   bottom: 18px;
@@ -402,6 +402,7 @@ footer { border-top: 1px solid var(--line-soft); padding: 34px 0 40px; color: va
       <a href="#setup">Setup</a>
       <a href="#kits">Kits</a>
       <a href="install.html">Firmware</a>
+      <a href="technical.html">Technical details</a>
       <a href="https://github.com/nikscave/mycavian" target="_blank" rel="noopener">GitHub ↗</a>
       <a class="btn primary" href="studio.html">Open Studio</a>
     </div>
@@ -411,12 +412,13 @@ footer { border-top: 1px solid var(--line-soft); padding: 34px 0 40px; color: va
 <header class="hero">
   <div class="wrap hero-grid">
     <div class="hero-copy">
-      <div class="eyebrow"><span class="dot"></span> YourModulesMayVary · ESP32 · 6 HP Eurorack · Rev5 proof of concept</div>
+      <div class="eyebrow"><span class="dot"></span> YourModulesMayVary · 6 HP Eurorack · Rev5 proof of concept</div>
       <h1>Eight lanes.<br><span>Eight steps.</span><br>Built to play.</h1>
-      <p class="lede">Cavian LaneShift is a DIY Eurorack sequencer and synth on a single ESP32. Shape patterns in the browser, sync them to hardware, and fire eight gate/trigger outputs, a master clock and stereo PCM5102A audio.</p>
+      <p class="lede">Cavian LaneShift is a DIY Eurorack sequencer and synth in 6 HP. Shape patterns in the browser, sync them to the module, and fire eight gate/trigger outputs, a master clock and stereo audio.</p>
       <div class="hero-cta">
         <a class="btn primary arrow" href="studio.html">Try the Studio demo</a>
         <a class="btn ghost" href="#kits">Explore the kits</a>
+        <a class="btn ghost" href="technical.html">Technical details</a>
       </div>
       <div class="hero-meta">
         <span>20–600 BPM</span>
@@ -446,7 +448,7 @@ footer { border-top: 1px solid var(--line-soft); padding: 34px 0 40px; color: va
     <div class="stat"><b>8</b><span>Gate / trigger outs</span></div>
     <div class="stat"><b>2</b><span>Audio buses</span></div>
     <div class="stat"><b>64</b><span>Patterns onboard</span></div>
-    <div class="stat"><b>600</b><span>Max BPM</span></div>
+    <div class="stat"><b>20–600</b><span>BPM range</span></div>
     <div class="stat"><b>6 HP</b><span>Eurorack panel</span></div>
   </div>
 </section>
@@ -459,19 +461,19 @@ footer { border-top: 1px solid var(--line-soft); padding: 34px 0 40px; color: va
     <div class="demo-copy">
       <div class="kicker">The same Studio that runs on the module</div>
       <h2>Make a beat in your browser.</h2>
-      <p class="copy">Open the Studio demo to build a loop in your browser. Tap the 8×8 grid (eight lanes × eight 16th-note steps, two beats), then use the Track tab to arrange Patterns. Audio runs locally with Web Audio; no install or account. On the module, playback runs on the ESP32 itself — disconnect or reconnect your browser and the music keeps going.</p>
+      <p class="copy">Open the Studio demo to build a loop in your browser. Tap the 8×8 grid (eight lanes × eight 16th-note steps, two beats), then use the Track tab to arrange Patterns. Audio runs locally in your browser; no install or account. On the module, playback runs on the hardware itself — disconnect or reconnect your browser and the music keeps going.</p>
       <ul class="checks">
         <li><b>One-tap pads</b> — numbered 1–8; tap to add or remove a hit, or drag across to paint.</li>
         <li><b>Loop → Track</b> — open Track, create Pattern B from Pattern A, set repeats and press Play Track.</li>
-        <li><b>Full control</b> — voices, notes, mutes, swing, loops, Fill passes and 35 ready-made songs and starters plus a blank grid.</li>
-        <li><b>Phone + ESP32 audio</b> — on the module, pick <b>Both</b> in the sound panel to hear audio in the browser/phone while the board still fires its gate triggers and DAC audio.</li>
-        <li><b>Runs anywhere</b> — the demo is a single static page; the ESP32 serves the same UI on its own Wi-Fi.</li>
+        <li><b>Full control</b> — voices, notes, mutes, swing, loops, Fill passes and ready-made songs and starters plus a blank grid.</li>
+        <li><b>Phone + module audio</b> — on the module, pick <b>Both</b> in the sound panel to hear audio in the browser/phone while the module still fires its gate triggers and audio outputs.</li>
+        <li><b>Runs anywhere</b> — the demo is a single static page; the module serves the same UI on its own Wi-Fi.</li>
       </ul>
       <div class="demo-buttons">
         <a class="btn primary arrow" href="studio.html">Open Studio demo</a>
         <a class="btn ghost" href="#how">How it connects</a>
       </div>
-      <p class="poc-note">Proof-of-concept demo: your sketch and snapshots are stored in this browser under “This device”. Use Export to save a snapshot file, then “ESP32 slots → Import file to ESP32” on the module page to load it into the rack.</p>
+      <p class="poc-note">Proof-of-concept demo: your sketch and snapshots are stored in this browser under “This device”. Use Export to save a snapshot file, then “Module slots → Import file to module” on the module page to load it into the rack.</p>
     </div>
   </div>
 </section>
@@ -481,7 +483,7 @@ footer { border-top: 1px solid var(--line-soft); padding: 34px 0 40px; color: va
     <div class="sec-head">
       <div class="kicker">Cavian LaneShift · VCV Rack module · 24 HP preview</div>
       <h2>The same LaneShift, now in your Rack.</h2>
-      <p>Cavian LaneShift is a native 24 HP VCV Rack module from <b style="color:var(--ink)">YourModulesMayVary</b>. It runs standalone and uses the same cavian-pattern-v2 format as the ESP32 and Studio. A preview build is available now.</p>
+      <p>Cavian LaneShift is a native 24 HP VCV Rack module from <b style="color:var(--ink)">YourModulesMayVary</b>. It runs standalone and shares patterns with the hardware module and Studio. A preview build is available now.</p>
     </div>
     <div class="vcv-grid">
       <div class="vcv-shot">
@@ -490,16 +492,16 @@ footer { border-top: 1px solid var(--line-soft); padding: 34px 0 40px; color: va
       </div>
       <div class="vcv-copy">
         <ul class="checks">
-          <li><b>24 HP panel</b> — 8 banks × 8 patterns × 8 lanes × 8 steps in 121.92 mm, with the LaneShift hardware look: Barlow Condensed labels, IBM Plex Mono readouts, custom dark knobs, illuminated Run button, color-coded jack nuts and a <b>BANK · PATTERN</b> matrix selector in place of the legacy Group/Preset knobs.</li>
-          <li><b>Editable lane sounds</b> — select a lane, open the <b>VOICE</b> menu (35 voices across Drums, Synth and FX), use <b>MUTE</b> or <b>AUDITION</b>, and draw per-step notes in the vertical pitch strip.</li>
-          <li><b>OUT 1 / OUT 2 sends</b> — each lane has independent SEND 1 / SEND 2 levels, defaulting to the hardware split (CH1–4 → OUT 1, CH5–8 → OUT 2), with live output meters.</li>
-          <li><b>Shared engine &amp; format</b> — canonical <code>cavian-pattern-v2</code> and the portable audio engine. ESP32 sync and a local Studio → VCV bridge are planned.</li>
+          <li><b>24 HP panel</b> — 8 banks × 8 patterns × 8 lanes × 8 steps with the LaneShift look and a <b>BANK · PATTERN</b> selector.</li>
+          <li><b>Editable lane sounds</b> — pick a voice, mute or audition any lane, and draw per-step notes in the pitch strip.</li>
+          <li><b>OUT 1 / OUT 2 sends</b> — each lane has independent send levels and live output meters.</li>
+          <li><b>Live module sync</b> — load and send patterns, voices and arrangement between the VCV module and the hardware module from the right-click menu.</li>
         </ul>
         <div class="vcv-buttons">
           <a class="btn primary arrow" href="https://nikscave.github.io/Cavian-LaneShift/" target="_blank" rel="noopener">Open interactive preview</a>
           <a class="btn ghost" href="https://github.com/nikscave/Cavian-LaneShift" target="_blank" rel="noopener">VCV repo ↗</a>
         </div>
-        <div class="vcv-brandline">v2.2.1 preview builds for Linux, macOS (Intel + Apple Silicon) and Windows are available on GitHub Releases.</div>
+        <div class="vcv-brandline">Preview builds for Linux, macOS (Intel + Apple Silicon) and Windows are available on GitHub Releases.</div>
       </div>
     </div>
   </div>
@@ -508,46 +510,46 @@ footer { border-top: 1px solid var(--line-soft); padding: 34px 0 40px; color: va
 <section class="features" id="features">
   <div class="wrap">
     <div class="sec-head">
-      <div class="kicker">Under the hood</div>
+      <div class="kicker">Features</div>
       <h2>A full sequencer and synth in 6 HP.</h2>
-      <p>An ESP32-WROOM module, a 74HCT595 shift register and a PCM5102A DAC. The hardware is simple; the firmware and browser Studio do the rest.</p>
+      <p>A compact two-board module with eight gate outputs, clock, stereo audio and everything you need to make and arrange patterns.</p>
     </div>
     <div class="feature-grid">
       <article class="feature">
         <div class="num">01 / STUDIO</div>
         <h3>Browser Studio</h3>
-        <p>64 Patterns in 8 banks, lane loops with Fill passes, per-step swing, mutes, Track building (Pattern ×N parts, saved on the device), and Sets that save finished Tracks and chain them into named sections like Intro, Groove and Breakdown. Includes a drag-paint 8×8 grid and five demos and starters: <b>Iron Bells</b>, <b>Aurora Circuit</b>, <b>Laser Cathedral</b>, <b>Oracle Machine</b> and <b>Neon Foundry</b>.</p>
-        <span class="tagline">Play or Studio mode</span>
+        <p>64 Patterns in 8 banks, lane loops with fills, per-step swing, mutes, Track building and saved Sets that chain named sections. Includes a drag-paint 8×8 grid and ready-made songs and starters including <b>Iron Bells</b> and <b>Aurora Circuit</b>.</p>
+        <span class="tagline">Play in any browser</span>
       </article>
       <article class="feature">
         <div class="num">02 / TIMING</div>
-        <h3>Hardware-first clock</h3>
-        <p>A dedicated core-1 sequencer task with a hardware wake timer owns the grid. Step edges, gate holds, 10 ms trigger pulses and the 2 ms master clock stay tight at up to 600 BPM.</p>
-        <span class="tagline">Core-1 sequencer</span>
+        <h3>Tight hardware clock</h3>
+        <p>A dedicated realtime clock keeps steps, holds and triggers locked at up to 600 BPM — even while the browser is closed or disconnected.</p>
+        <span class="tagline">Up to 600 BPM</span>
       </article>
       <article class="feature">
         <div class="num">03 / AUDIO</div>
-        <h3>Hosted PCM5102A synth</h3>
-        <p>Eight lanes of drums, basses, plucks, keys, pads and FX across two stereo buses. Pick from 45 voices, load a short WAV sample, shape VCO and Sub buses with dedicated filters, chorus, drive and reverb, then finish with Aura stereo colors.</p>
-        <span class="tagline">16-bit stereo I²S</span>
+        <h3>Built-in synth &amp; samples</h3>
+        <p>Eight lanes of drums, basses, plucks, keys, pads and FX across two stereo buses. Pick from 45 voices, add a short WAV sample and shape the sound with per-bus FX and Aura colours.</p>
+        <span class="tagline">Stereo audio</span>
       </article>
       <article class="feature">
         <div class="num">04 / MEMORY</div>
         <h3>Patterns that stay put</h3>
-        <p>Eight banks × eight patterns live in the device’s LittleFS, alongside named Studio snapshots and a reusable library of saved Patterns, Tracks and Sets — snapshots carry the library with them. Stop transport and the current sequence autosaves to the default slot; reboot brings it back.</p>
-        <span class="tagline">Device-authoritative state</span>
+        <p>Eight banks × eight patterns, named snapshots and a reusable library of saved Patterns, Tracks and Sets. Your work is stored on the module and comes back on reboot.</p>
+        <span class="tagline">Onboard storage</span>
       </article>
       <article class="feature">
         <div class="num">05 / CONNECTIVITY</div>
-        <h3>Web sockets, not menus</h3>
-        <p>HTTP + WebSocket host API, Wi-Fi station or hotspot mode, mDNS and a failsafe access point. Program over USB-C, then control the module from any phone or laptop on the LAN.</p>
+        <h3>Connect from any browser</h3>
+        <p>Set up Wi-Fi from your phone, open Studio from any browser on your network, and keep playing even if the browser disconnects. USB-C handles setup and updates.</p>
         <span class="tagline">Wi-Fi + USB-C</span>
       </article>
       <article class="feature">
         <div class="num">06 / HARDWARE</div>
-        <h3>Open, repairable design</h3>
-        <p>Two small boards: a 4-layer Main with the ESP32, 74HCT595 and DAC, and a 2-layer Jacks board. A 6 HP front panel, standard Thonkiconn jacks and a bare ESP32-WROOM module.</p>
-        <span class="tagline">Rev5 · 6 HP</span>
+        <h3>Built to be repaired</h3>
+        <p>A compact two-board design with standard jacks and a 6 HP panel. Easy to build, understand and maintain.</p>
+        <span class="tagline">6 HP · Rev5</span>
       </article>
     </div>
   </div>
@@ -557,32 +559,30 @@ footer { border-top: 1px solid var(--line-soft); padding: 34px 0 40px; color: va
   <div class="wrap hw-grid">
     <div>
       <div class="sec-head" style="margin-bottom:20px">
-        <div class="kicker">Rev5 hardware</div>
-        <h2>Small boards. Serious I/O.</h2>
-        <p>Main and Jacks boards stack behind a 6 HP panel. Designed around parts that are easy to source and hand-assemble.</p>
+        <div class="kicker">The hardware</div>
+        <h2>Small module. Full control.</h2>
+        <p>Two compact boards behind a 6 HP panel, designed around readily available parts and easy hand-assembly.</p>
       </div>
       <div class="board-cards">
         <div class="board-card">
           <img src="assets/main-board.svg" alt="Cavian LaneShift rev5 Main PCB layout" loading="lazy">
-          <span>Main PCB · 4-layer · 29 × 108 mm</span>
+          <span>Main board</span>
         </div>
         <div class="board-card">
           <img src="assets/jacks-board.svg" alt="Cavian LaneShift rev5 Jacks PCB layout" loading="lazy">
-          <span>Jacks PCB · 2-layer · 11 × PJ398SM</span>
+          <span>Jacks board</span>
         </div>
       </div>
     </div>
     <div class="copy">
       <dl class="spec-list">
-        <div class="spec-row"><dt>Module</dt><dd>ESP32-WROOM-32E or WROOM-32UE (u.FL antenna option)</dd></div>
-        <div class="spec-row"><dt>Gate outputs</dt><dd>8 × trigger/gate via 74HCT595 + protection clamps, 1 kΩ series resistors</dd></div>
-        <div class="spec-row"><dt>Clock / reset</dt><dd>Master clock out (2 ms pulse per step) and internal reset out</dd></div>
-        <div class="spec-row"><dt>Audio</dt><dd>PCM5102A I²S DAC, stereo Out 1 / Out 2, 44.1 kHz / 16-bit</dd></div>
-        <div class="spec-row"><dt>Panel</dt><dd>Locked L3 Hairline Minimal, 6 HP, 30 × 128.5 mm, 11 jacks</dd></div>
-        <div class="spec-row"><dt>Power</dt><dd>Eurorack 12 V via 2×5 header, or USB-C for programming/service</dd></div>
-        <div class="spec-row"><dt>Build</dt><dd>USB-C, CH340C auto-program, bare WROOM module, 4-layer Main + 2-layer Jacks</dd></div>
+        <div class="spec-row"><dt>Connections</dt><dd>8 gate/trigger outputs, master clock, reset and stereo audio</dd></div>
+        <div class="spec-row"><dt>Control</dt><dd>Browser Studio over Wi-Fi, with USB-C for setup and updates</dd></div>
+        <div class="spec-row"><dt>Module</dt><dd>6 HP Eurorack, Rev5 two-board design</dd></div>
+        <div class="spec-row"><dt>Build</dt><dd>DIY kit or assembled Full Kit</dd></div>
       </dl>
       <div style="margin-top:22px;display:flex;gap:10px;flex-wrap:wrap">
+        <a class="btn small primary" href="technical.html">Technical details →</a>
         <a class="btn small ghost" href="#kits">See kit options</a>
         <a class="btn small ghost" href="studio.html">Try Studio</a>
       </div>
@@ -605,10 +605,10 @@ footer { border-top: 1px solid var(--line-soft); padding: 34px 0 40px; color: va
         </div>
         <p class="sub">The unassembled build for makers with a soldering iron and a multimeter.</p>
         <ul>
-          <li>Rev5 Main PCB and Jacks PCB pair</li>
+          <li>Rev5 Main and Jacks board pair</li>
           <li>Locked 6 HP front panel + mounting hardware</li>
-          <li>ESP32 module, 74HCT595, PCM5102A and SMD assembly option</li>
-          <li>11 × PJ398SM jacks, headers, capacitors, resistors and clamps</li>
+          <li>Main components and optional SMD assembly</li>
+          <li>Jacks, headers, passives and mounting hardware</li>
           <li>Pre-flashed firmware image and build guide</li>
           <li>Step-by-step bring-up checklist via the browser Studio</li>
         </ul>
@@ -627,7 +627,7 @@ footer { border-top: 1px solid var(--line-soft); padding: 34px 0 40px; color: va
           <li>Assembled and bench-tested LaneShift module</li>
           <li>Locked 6 HP front panel in your chosen colourway</li>
           <li>Latest Cavian Host firmware flashed and verified</li>
-          <li>Bench check: all 8 gate outputs, master clock, stereo DAC and Wi-Fi</li>
+          <li>Bench check: all outputs, clock, stereo audio and Wi-Fi</li>
           <li>USB-C cable + quick-start card</li>
           <li>Access to the browser Studio and updates</li>
         </ul>
@@ -649,7 +649,7 @@ footer { border-top: 1px solid var(--line-soft); padding: 34px 0 40px; color: va
     <div class="sec-head">
       <div class="kicker">How it fits together</div>
       <h2>From browser to rack.</h2>
-      <p>The firmware runs a small web host. Open Studio from the ESP32’s Wi-Fi address to build a sequence; the module then takes over the clock and sound.</p>
+      <p>Open Studio from your phone or computer, build a sequence, and let the module take over the clock and sound.</p>
     </div>
     <div class="feature-grid">
       <article class="feature">
@@ -659,13 +659,13 @@ footer { border-top: 1px solid var(--line-soft); padding: 34px 0 40px; color: va
       </article>
       <article class="feature">
         <div class="num">STEP 02</div>
-        <h3>Push it to the ESP32</h3>
-        <p>When Studio is opened from the module it auto-connects over HTTP + WebSocket. Edits sync as canonical patterns; the ESP32 keeps the sequence even if the browser closes.</p>
+        <h3>Push it to the module</h3>
+        <p>When Studio is opened from the module it connects automatically. Edits sync to the module, which keeps the sequence playing even if the browser closes.</p>
       </article>
       <article class="feature">
         <div class="num">STEP 03</div>
         <h3>Let the hardware drive</h3>
-        <p>Core 1 fires the 74HCT595 gates and clock from a hardware timer while the host audio engine streams the voices to the PCM5102A. Press stop to autosave the sequence.</p>
+        <p>The module runs the pattern on its realtime clock and plays the voices through its stereo audio output. Press stop to autosave the sequence.</p>
       </article>
     </div>
   </div>
@@ -696,8 +696,8 @@ footer { border-top: 1px solid var(--line-soft); padding: 34px 0 40px; color: va
       </article>
     </div>
     <div class="setup-note">
-      <b>Why <code>cavian.local</code>?</b> It’s short, brand-matched and easy to type, and uses the standard mDNS <code>.local</code> suffix. It resolves via mDNS/Bonjour on Mac, iOS, Windows and modern Android; on the setup hotspot the captive DNS answers the same name. <code>192.168.4.1</code> and the router-assigned IP always work as fallbacks. You can rename the hotspot or add a WPA2 password later in Settings. Need a clean slate? <b>More → Reset device</b> in Studio (or the Settings page) offers <b>Delete content only</b> (keeps Wi-Fi) or <b>Delete content + network config</b> (restarts into the open <code>Cavian-Setup</code> hotspot), each with an inline confirmation.
-      <div style="margin-top:12px"><a class="btn small ghost" href="install.html">Update firmware / upload WAVs →</a></div>
+      <b>Address:</b> Use <code>cavian.local</code> on your network, or <code>192.168.4.1</code> while connected to <code>Cavian-Setup</code>. You can rename the hotspot or add a password later in Settings. Need a clean slate? <b>More → Reset device</b> in Studio (or the Settings page) offers <b>Delete content only</b> (keeps Wi-Fi) or <b>Delete content + network config</b> (restarts into the open <code>Cavian-Setup</code> hotspot), each with an inline confirmation.
+      <div style="margin-top:12px;display:flex;gap:10px;flex-wrap:wrap"><a class="btn small ghost" href="install.html">Update firmware / upload WAVs →</a><a class="btn small ghost" href="technical.html">Technical details →</a></div>
     </div>
   </div>
 </section>
@@ -721,6 +721,7 @@ footer { border-top: 1px solid var(--line-soft); padding: 34px 0 40px; color: va
       <a href="#setup">Setup</a>
       <a href="#kits">Kits</a>
       <a href="install.html">Firmware &amp; WAV portal</a>
+      <a href="technical.html">Technical details</a>
       <a href="https://github.com/nikscave/mycavian" target="_blank" rel="noopener">GitHub ↗</a>
       <a href="https://instagram.com/yourmodulesmayvary" target="_blank" rel="noopener">Instagram @yourmodulesmayvary ↗</a>
     </div>

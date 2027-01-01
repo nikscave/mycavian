@@ -1,22 +1,22 @@
 {
   "name": "Cavian LaneShift",
-  "version": "2.0.0-alpha.31",
-  "builtAt": "2027-01-01T16:31:07Z",
-  "sourceCommit": "e480313",
+  "version": "2.0.0-alpha.32",
+  "builtAt": "2027-01-01T16:52:03Z",
+  "sourceCommit": "c4cba17",
   "updateManifest": "manifest-update.json",
   "fullManifest": "manifest-full.json",
   "files": {
-    "cavian-laneshift-2.0.0-alpha.31-app.bin": {
+    "cavian-laneshift-2.0.0-alpha.32-app.bin": {
       "role": "app",
       "offset": 65536,
-      "bytes": 1149744,
-      "sha256": "3cd2804a41722d8db482936c6234b580f38a9305aed3472e1184ea765e835f29"
+      "bytes": 1149904,
+      "sha256": "5af74169e82148348216928eb084d9b9a2dd2ef1b92acf1695d26911793b6237"
     },
-    "cavian-laneshift-2.0.0-alpha.31-littlefs.bin": {
+    "cavian-laneshift-2.0.0-alpha.32-littlefs.bin": {
       "role": "littlefs",
       "offset": 2162688,
       "bytes": 1966080,
-      "sha256": "16894722c45d0533cab2c14a0641bcb8fbf9525be15464a924ced82213262694"
+      "sha256": "5e1fc3abb3c9e424aeb26bfbd6c275222b3f7541620a1ea39225cecea2d5f1e6"
     },
     "bootloader.bin": {
       "role": "bootloader",

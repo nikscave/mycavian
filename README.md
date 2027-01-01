@@ -1,6 +1,6 @@
 # Cavian LaneShift
 
-**An open DIY Eurorack sequencer & synth on a single ESP32 — public proof of concept by [YourModulesMayVary](https://instagram.com/yourmodulesmayvary).**
+**An open DIY Eurorack sequencer & synth in 6 HP — public proof of concept by [YourModulesMayVary](https://instagram.com/yourmodulesmayvary).**
 
 [**Live site**](https://nikscave.github.io/mycavian/) · [**Try the Studio demo**](https://nikscave.github.io/mycavian/studio.html) · [**VCV Rack module preview**](https://nikscave.github.io/Cavian-LaneShift/) · [**Kit concepts**](https://nikscave.github.io/mycavian/#kits) · [**Instagram @yourmodulesmayvary**](https://instagram.com/yourmodulesmayvary)
 
@@ -8,7 +8,7 @@
 
 ## The module
 
-8 lanes × 8 steps, 8 gate/trigger outputs, a master clock and stereo PCM5102A audio in 6 HP. The browser Studio is served by the ESP32 itself, so patterns, timing and audio stay on the hardware even if the laptop closes, the browser disconnects, or the phone sleeps; reconnecting simply reattaches to the playing state.
+8 lanes × 8 steps, 8 gate/trigger outputs, a master clock and stereo audio in 6 HP. The browser Studio is served by the module itself, so patterns, timing and audio stay on the hardware even if the laptop closes, the browser disconnects, or the phone sleeps; reconnecting simply reattaches to the playing state. See [Technical details](https://nikscave.github.io/mycavian/technical.html) for hardware, firmware, timing and API specs.
 
 <table>
 <tr>
@@ -91,35 +91,36 @@ The firmware manifests and compiled binaries live under [`firmware/`](firmware/)
 The **Studio demo** is a static, offline build of the web UI with browser Web Audio:
 
 - [Open Studio demo](https://nikscave.github.io/mycavian/studio.html)
-- **Phone + ESP32 audio:** open the sound chip in Studio and pick **Audio routing → Both** to play sound in the browser/phone while the ESP32 keeps sending its 8 gate triggers and PCM5102A DAC audio. **ESP32** is board-only; **Phone** plays only in the browser/phone and mutes the board DAC/gates.
+- **Phone + module audio:** open the sound chip in Studio and pick **Audio routing → Both** to play sound in the browser/phone while the module keeps sending its 8 gate triggers and audio outputs. **Module** is module-only; **Phone** plays only in the browser/phone and mutes the module DAC/gates.
 - **New here?** Tap **Songs & starters → Blank Grid**, tap KICK on **1·2·3·4** and SNARE on **2·4**, then tap **Track → New Pattern B from this**, edit B, and press **Play Track**. Changes auto-save. Tap **Track → Save Track**, then open **Sets** to chain saved Tracks into named sections like Intro, Groove and Breakdown and press **Play Set**. **Patterns → Save Pattern** keeps reusable Patterns that can be loaded into any slot or added to a Track; Snapshots include the saved Tracks, Patterns and Sets library.
 - [Landing page](https://nikscave.github.io/mycavian/)
 - [DIY Kit and Full Kit concepts](https://nikscave.github.io/mycavian/#kits)
 
 This is a **proof of concept**. Kit contents, pricing and availability are not final, and nothing is currently for sale. Interest / feedback links on the site open GitHub issues here.
 
-### Moving a beat to the ESP32
+### Moving a beat to the module
 
 Snapshots are split into two libraries:
 
 - **This device** — saved in this browser on your phone/tablet/PC; works offline and stays with that browser.
-- **ESP32 slots** — the module’s 8×8 LittleFS snapshot library (1·1–8·8), shown when connected.
+- **Module slots** — the module’s 8×8 snapshot library (1·1–8·8), shown when connected.
 
 To carry a beat between them:
 
 1. In the public Studio, edit your pattern, open **Snapshots → This device**, and click **Save current** (or use your existing local snapshot).
 2. Click **Export** beside the snapshot (or **Export current**) to download a `.cavian-snapshot.json`.
 3. Join the module’s Wi-Fi and open `http://<device-ip>/studio.html`.
-4. Stop transport, open **Snapshots → ESP32 slots**, and click **Import file to ESP32**.
-5. Choose the downloaded file; it appears in an ESP32 slot and can be loaded from any browser connected to the module.
+4. Stop transport, open **Snapshots → Module slots**, and click **Import file to module**.
+5. Choose the downloaded file; it appears in a module slot and can be loaded from any browser connected to the module.
 
 ## Repo contents
 
 - `index.html` — product advert / landing page: hero, features, rev5 hardware, VCV Rack preview, kit concept cards.
+- `technical.html` — technical details: hardware, timing, firmware architecture, host API, connectivity and VCV Rack sync.
 - `install.html` — browser firmware installer (ESP Web Tools / Web Serial) + WAV portal links.
 - `firmware/` — public release assets: app/LittleFS/bootloader/partition images, ESP Web Tools manifests and `version.json`.
 - `vendor/esp-web-tools/` — vendored ESP Web Tools browser flasher module.
-- `studio.html` — standalone public Studio demo (fonts inlined, no ESP32 host bridge).
+- `studio.html` — standalone public Studio demo (fonts inlined, no host bridge).
 - `assets/` — panel colourways, rev5 board previews, hero/readme images, self-hosted fonts (Barlow / IBM Plex Mono, SIL OFL).
 - `assets/studio-demo.png` — screenshot of the Studio web UI.
 - `assets/vcv-module-preview.png` — preview of the Cavian LaneShift 24 HP VCV Rack module.
