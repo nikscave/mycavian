@@ -90,7 +90,7 @@ The firmware manifests and compiled binaries live under [`firmware/`](firmware/)
 The **Studio demo** is a static, offline build of the web UI with browser Web Audio:
 
 - [Open Studio demo](https://nikscave.github.io/mycavian/studio.html)
-- **New here?** Tap **Songs & starters → Blank Grid**, tap KICK on **1·2·3·4** and SNARE on **2·4**, then tap **Track → New Pattern B from this**, edit B, and press **Play Track**. Changes auto-save. Tap **Track → Save Track**, then open **Sets** to chain saved Tracks into named sections like Intro, Groove and Breakdown and press **Play Set**.
+- **New here?** Tap **Songs & starters → Blank Grid**, tap KICK on **1·2·3·4** and SNARE on **2·4**, then tap **Track → New Pattern B from this**, edit B, and press **Play Track**. Changes auto-save. Tap **Track → Save Track**, then open **Sets** to chain saved Tracks into named sections like Intro, Groove and Breakdown and press **Play Set**. **Patterns → Save Pattern** keeps reusable Patterns that can be loaded into any slot or added to a Track; Snapshots include the saved Tracks, Patterns and Sets library.
 - [Landing page](https://nikscave.github.io/mycavian/)
 - [DIY Kit and Full Kit concepts](https://nikscave.github.io/mycavian/#kits)
 

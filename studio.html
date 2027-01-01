@@ -1030,6 +1030,23 @@ button:focus-visible { outline: 2px dashed #fff; outline-offset: 2px; }
 .section-track-opt small { flex: none; color: var(--muted); font-family: 'IBM Plex Mono', monospace; font-size: 8.5px; }
 .section-track-opt.active { border-color: var(--accent-border); background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); }
 .section-track-opt.active b { color: var(--accent); }
+.track-head-actions { display: flex; align-items: center; gap: 5px; flex: none; }
+.track-head-actions .btn { height: 36px; padding: 0 8px; font-size: 9.5px; letter-spacing: .03em; text-transform: uppercase; white-space: nowrap; }
+.track-load-btn { border-color: var(--line); color: var(--text); }
+.track-load-btn:hover { border-color: var(--accent-border); color: var(--accent); background: var(--accent-soft); }
+.pattern-lib-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px; }
+.pattern-lib-buttons .btn { height: 38px; justify-content: center; font-size: 10px; letter-spacing: .04em; text-transform: uppercase; }
+.pattern-lib-row { display: flex; flex-direction: column; gap: 7px; padding: 8px 9px; border: 1px solid var(--line-soft); border-radius: 8px; background: var(--well); }
+.pattern-lib-head { min-width: 0; }
+.pattern-lib-head b { display: block; font-family: 'IBM Plex Mono', monospace; font-size: 11.5px; font-weight: 600; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pattern-lib-head small { display: block; font-family: 'IBM Plex Mono', monospace; font-size: 8.5px; color: var(--dim); letter-spacing: .04em; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pattern-lib-actions { display: flex; gap: 5px; flex-wrap: wrap; }
+.pattern-lib-actions .btn { min-height: 34px; padding: 0 9px; font-size: 9.5px; flex: 1 1 auto; justify-content: center; }
+.pattern-lib-actions .btn.snap-load-btn { flex: 0 1 auto; min-width: 58px; }
+.pattern-lib-actions .btn.danger-soft { flex: 0 1 auto; }
+.snapshot-library-line { margin: 0 0 10px; padding: 7px 9px; border-radius: 7px; border: 1px solid var(--line-soft); background: var(--well); color: var(--muted); font-family: 'IBM Plex Mono', monospace; font-size: 9px; line-height: 1.45; }
+.snapshot-library-line b { color: var(--text); font-weight: 600; }
+
 
 /* ---------- toast ---------- */
 .toast { position: fixed; left: 50%; bottom: calc(78px + env(safe-area-inset-bottom)); transform: translate(-50%, 8px); max-width: min(92vw, 440px); background: var(--toast-bg); border: 1px solid var(--line); color: var(--toast-ink); padding: 9px 14px; border-radius: 7px; font-family: 'Barlow', sans-serif; font-size: 12px; font-weight: 600; letter-spacing: .01em; line-height: 1.3; text-align: center; opacity: 0; pointer-events: none; transition: opacity .16s ease, transform .16s ease; z-index: 70; white-space: normal; overflow-wrap: anywhere; box-shadow: 0 10px 26px rgba(0, 0, 0, .35); }
@@ -1630,6 +1647,7 @@ function applyState(snap) {
   if (snap.fx) setFxPreset(snap.fx);
   if (snap.currentPack !== undefined) state.currentPack = snap.currentPack;
   if (Array.isArray(snap.playPages)) state.playPages = deepCopy(snap.playPages);
+  if (snap.library && typeof snap.library === 'object') restoreLibraryFromSnapshot(snap.library);
   state.queuedAction = null;
   state.actionDraft = null;
   state.rig = {};
@@ -1736,6 +1754,7 @@ const state = {
   snapshotConfirm: null,
   trackPane: 'track',
   savedTracks: [],
+  savedPatterns: [],
   sets: [],
   activeSetId: null,
   setPlayback: null,
@@ -2222,6 +2241,10 @@ function renderBanks() {
       <button class="btn ghost pattern-edit-btn" data-action="edit-selected-pattern" aria-label="Edit ${escHtml(sectionName(state.group, state.preset))} in Grid">Edit in Grid →</button>
     </div>
     ${emptyBanks.length ? `<button class="btn ghost" data-action="toggle-empty-banks" style="width:100%;height:34px;margin-top:8px;font-size:11px">${state.showEmptyBanks ? 'Hide empty Banks' : `Show ${hiddenCount} empty Bank${hiddenCount === 1 ? '' : 's'}`}</button>` : ''}
+    <div class="pattern-lib-buttons">
+      <button class="btn ghost" data-action="open-pattern-library">Pattern Library · ${(state.savedPatterns || []).length}</button>
+      <button class="btn ghost" data-action="open-save-pattern" ${!hasSrc ? 'disabled' : ''}>Save Pattern</button>
+    </div>
     <button class="btn bank-lib-btn" data-action="open-play-sounds"><svg class="btn-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>Songs &amp; starters · styles &amp; breaks</button>
     <div class="bank-actions one">
       <button class="btn ghost wide" data-action="route-add-current"><svg class="btn-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add to Track</button>
@@ -2330,8 +2353,9 @@ function renderSets() {
     tracks.forEach(tr => {
       const when = tr.updatedAt ? new Date(tr.updatedAt).toLocaleDateString() : '';
       const active = state.activeSavedTrackId === tr.id;
+      const uses = trackUsageCount(tr.id);
       h += `<div class="snap-saved-row saved-track-row ${active ? 'current' : ''}">
-        <span class="snap-row-text"><b>${escHtml(tr.name)}</b><small>${tr.routeParts} part${tr.routeParts === 1 ? '' : 's'} · ${tr.bpm} BPM${when ? ' · ' + escHtml(when) : ''}${active ? ' · LOADED' : ''}</small></span>
+        <span class="snap-row-text"><b>${escHtml(tr.name)}</b><small>${tr.routeParts} part${tr.routeParts === 1 ? '' : 's'} · ${tr.bpm} BPM${uses ? ` · used ${uses}×` : ''}${when ? ' · ' + escHtml(when) : ''}${active ? ' · LOADED' : ''}</small></span>
         <div class="snap-row-actions">
           <button class="btn primary snap-load-btn" data-action="saved-track-load" data-id="${tr.id}" ${isPlaying ? 'disabled' : ''}>Load</button>
           <button class="btn ghost danger-soft" data-action="saved-track-delete" data-id="${tr.id}" ${isPlaying ? 'disabled' : ''}>Delete</button>
@@ -2340,7 +2364,9 @@ function renderSets() {
     });
     h += `</div>`;
   }
-  h += `</div></section>`;
+  h += `</div>
+    <p class="hint" style="text-align:center;margin:12px 4px 0">Sets save automatically in this browser · Snapshots include Sets, Tracks and Patterns.</p>
+  </section>`;
   return h;
 }
 function updateSetPlayingNoteDom() {
@@ -2358,7 +2384,7 @@ function openSaveTrackSheet() {
   openSheet(`<h3 class="sheet-title">Save Track</h3>
     <p class="sheet-sub">Saves this Track's Patterns, sounds, lane loops, swing and route as an independent saved Track you can load later or add to Sets.</p>
     <div class="snapshot-name-field"><label for="savedTrackNameInput">Track name</label><input id="savedTrackNameInput" type="text" maxlength="40" value="${escHtml(def)}" placeholder="e.g. Opening Track" autocomplete="off"></div>
-    <p class="hint" style="margin-top:0">Creates a new saved Track — existing Tracks are never overwritten.</p>
+    <p class="hint" style="margin-top:0">Creates a new saved Track — existing Tracks are never overwritten. Saved Tracks travel inside snapshots.</p>
     <div class="swing-actions" style="margin-top:12px;grid-template-columns:1fr 1fr">
       <button class="btn ghost" data-action="close-sheet">Cancel</button>
       <button class="btn primary" data-action="save-track-confirm">Save Track</button>
@@ -2366,6 +2392,88 @@ function openSaveTrackSheet() {
   const inp = document.getElementById('savedTrackNameInput');
   if (inp) { try { inp.focus({ preventScroll: true }); inp.select(); } catch (e) {} }
 }
+function openSavePatternSheet() {
+  if (densityOf(state.group, state.preset) === 0) { toast('Tap some pads to build a Pattern first'); return; }
+  const def = `Pattern ${(state.savedPatterns || []).length + 1}`;
+  openSheet(`<h3 class="sheet-title">Save Pattern</h3>
+    <p class="sheet-sub">Saves this Pattern's pads, notes, hit chance, swing, lane loops and sound setup as a reusable Pattern you can load into any slot or add to a Track.</p>
+    <div class="snapshot-name-field"><label for="savedPatternNameInput">Pattern name</label><input id="savedPatternNameInput" type="text" maxlength="40" value="${escHtml(def)}" placeholder="e.g. Four to the Floor" autocomplete="off"></div>
+    <p class="hint" style="margin-top:0">Creates a new saved Pattern — existing Patterns are never overwritten. Saved Patterns travel inside snapshots.</p>
+    <div class="swing-actions" style="margin-top:12px;grid-template-columns:1fr 1fr">
+      <button class="btn ghost" data-action="close-sheet">Cancel</button>
+      <button class="btn primary" data-action="save-pattern-confirm">Save Pattern</button>
+    </div>`);
+  const inp = document.getElementById('savedPatternNameInput');
+  if (inp) { try { inp.focus({ preventScroll: true }); inp.select(); } catch (e) {} }
+}
+function savePatternFromSheet() {
+  const inp = document.getElementById('savedPatternNameInput');
+  const name = String(inp ? inp.value : '').trim().slice(0, 40) || `Pattern ${(state.savedPatterns || []).length + 1}`;
+  const res = saveCurrentPatternAs(name);
+  if (!res.ok) {
+    toast(res.reason === 'empty' ? 'Tap some pads to build a Pattern first' : 'Could not save Pattern — browser storage may be full');
+    return;
+  }
+  closeSheet();
+  renderTab();
+  toast(`Saved Pattern "${res.rec.name}"`);
+}
+function openPatternLibrarySheet() {
+  refreshSavedPatterns();
+  const patterns = state.savedPatterns || [];
+  const hasCurrent = densityOf(state.group, state.preset) > 0;
+  const addTarget = nextEmptyPatternSlot(state.group, state.preset);
+  let h = `<h3 class="sheet-title">Pattern Library</h3>
+    <p class="sheet-sub">Reusable saved Patterns. <b>Load</b> replaces the selected Pattern ${sectionShort(state.group, state.preset)}; <b>+ Track</b> adds a copy to the end of the Track. Saved Patterns travel inside snapshots.</p>`;
+  if (hasCurrent) h += `<div class="snap-tools" style="margin:0 0 8px"><button class="btn primary" data-action="open-save-pattern">Save current Pattern</button></div>`;
+  if (!patterns.length) {
+    h += `<p class="hint">No saved Patterns yet. Build a Pattern on Grid or Patterns, then tap <b>Save Pattern</b>.</p>`;
+  } else {
+    h += `<div class="snap-saved-list">`;
+    patterns.forEach(pat => {
+      const when = pat.updatedAt ? new Date(pat.updatedAt).toLocaleDateString() : '';
+      const src = `B${(pat.sourceG || 0) + 1}·P${(pat.sourceP || 0) + 1}`;
+      h += `<div class="pattern-lib-row">
+        <div class="pattern-lib-head"><b>${escHtml(pat.name)}</b><small>${pat.density}% busy · ${pat.bpm} BPM · from ${src}${when ? ' · ' + escHtml(when) : ''}</small></div>
+        <div class="pattern-lib-actions">
+          <button class="btn primary snap-load-btn" data-action="saved-pattern-load" data-id="${pat.id}">Load</button>
+          <button class="btn ghost" data-action="saved-pattern-add-track" data-id="${pat.id}" ${!addTarget ? 'disabled' : ''}>+ Track</button>
+          <button class="btn ghost danger-soft" data-action="saved-pattern-delete" data-id="${pat.id}">Delete</button>
+        </div>
+      </div>`;
+    });
+    h += `</div>`;
+  }
+  h += `<div class="swing-actions" style="margin-top:12px;grid-template-columns:1fr"><button class="btn primary" data-action="close-sheet">Done</button></div>`;
+  openSheet(h);
+}
+function openTrackLibrarySheet() {
+  refreshSavedTracks();
+  const tracks = state.savedTracks || [];
+  let h = `<h3 class="sheet-title">Saved Tracks</h3>
+    <p class="sheet-sub">Load a saved Track into Studio to edit it, or add it as a section in the active Set. Reuse the same Track in as many Sets and sections as you like. Saved Tracks travel inside snapshots.</p>`;
+  if (!tracks.length) {
+    h += `<p class="hint">No saved Tracks yet. Build a Track with parts on the Track tab, then tap <b>Save Track</b>.</p>`;
+  } else {
+    h += `<div class="snap-saved-list">`;
+    tracks.forEach(tr => {
+      const when = tr.updatedAt ? new Date(tr.updatedAt).toLocaleDateString() : '';
+      const uses = trackUsageCount(tr.id);
+      h += `<div class="pattern-lib-row">
+        <div class="pattern-lib-head"><b>${escHtml(tr.name)}</b><small>${tr.routeParts} part${tr.routeParts === 1 ? '' : 's'} · ${tr.bpm} BPM${uses ? ` · used ${uses}×` : ''}${when ? ' · ' + escHtml(when) : ''}</small></div>
+        <div class="pattern-lib-actions">
+          <button class="btn primary snap-load-btn" data-action="saved-track-load" data-id="${tr.id}">Load</button>
+          <button class="btn ghost" data-action="saved-track-add-section" data-id="${tr.id}">+ Section</button>
+          <button class="btn ghost danger-soft" data-action="saved-track-delete" data-id="${tr.id}">Delete</button>
+        </div>
+      </div>`;
+    });
+    h += `</div>`;
+  }
+  h += `<div class="swing-actions" style="margin-top:12px;grid-template-columns:1fr"><button class="btn primary" data-action="close-sheet">Done</button></div>`;
+  openSheet(h);
+}
+
 async function saveTrackFromSheet() {
   const inp = document.getElementById('savedTrackNameInput');
   const name = String(inp ? inp.value : '').trim().slice(0, 40) || `Track ${state.savedTracks.length + 1}`;
@@ -2380,14 +2488,15 @@ async function saveTrackFromSheet() {
   renderTab();
   toast(`Saved Track "${res.rec.name}" — add it to a Set`);
 }
-function openSectionSheet(sectionId = null) {
+function openSectionSheet(sectionId = null, presetTrackId = null) {
   const set = activeSet();
   if (!set) { toast('Create a Set first'); return; }
   if (!state.savedTracks.length) { toast('Save a Track first — then add it to a section'); return; }
   const sec = sectionId ? set.sections.find(x => x.id === sectionId) : null;
+  const initialTrack = (!sec && presetTrackId && getSavedTrackMeta(presetTrackId)) ? presetTrackId : null;
   const draft = sec
     ? { setId: set.id, sectionId: sec.id, name: sec.name, trackId: sec.trackId || state.savedTracks[0].id }
-    : { setId: set.id, sectionId: null, name: '', trackId: state.savedTracks[0].id };
+    : { setId: set.id, sectionId: null, name: '', trackId: initialTrack || state.savedTracks[0].id };
   state.sectionDraft = draft;
   const presets = SECTION_NAME_PRESETS.map(n => `<button class="style-chip" type="button" data-action="section-name-preset" data-name="${n}">${n}</button>`).join('');
   const trackOpts = state.savedTracks.map(tr => `<button type="button" class="section-track-opt ${tr.id === draft.trackId ? 'active' : ''}" data-action="section-track-pick" data-id="${tr.id}" aria-pressed="${tr.id === draft.trackId}"><b>${escHtml(tr.name)}</b><small>${tr.routeParts} parts · ${tr.bpm} BPM</small></button>`).join('');
@@ -2421,6 +2530,8 @@ function saveSectionFromSheet() {
     set.updatedAt = Date.now();
     persistSets();
     state.sectionDraft = null;
+    state.trackPane = 'sets';
+    state.tab = 'route';
     closeSheet();
     renderTab();
     toast(`Updated section ${name}`);
@@ -2429,6 +2540,8 @@ function saveSectionFromSheet() {
     set.updatedAt = Date.now();
     persistSets();
     state.sectionDraft = null;
+    state.trackPane = 'sets';
+    state.tab = 'route';
     closeSheet();
     renderTab();
     toast(`Added ${name} → ${getSavedTrackMeta(draft.trackId).name}`);
@@ -2461,7 +2574,10 @@ function renderTrackEditor() {
         <div class="view-title">Track</div>
         <div class="bank-sub">${state.routeEnabled ? (hosted ? 'Played in order by the ESP32 — keeps running if you close the browser' : 'Plays these Patterns in order') : 'Loop Pattern — the current Pattern repeats on its own'}</div>
       </div>
-      <button class="btn ghost track-save-btn" data-action="open-save-track" ${route.length ? '' : 'disabled'}>Save Track</button>
+      <div class="track-head-actions">
+        <button class="btn ghost track-load-btn" data-action="open-track-library">Load Track</button>
+        <button class="btn ghost track-save-btn" data-action="open-save-track" ${route.length ? '' : 'disabled'}>Save Track</button>
+      </div>
     </div>
     ${renderTrackPaneTabsHtml()}
     ${hosted ? '<div class="track-device-note">● ESP32 OWNS THIS TRACK · edits save to the device</div>' : ''}
@@ -5632,10 +5748,10 @@ function openInfoSheet() {
     <ul class="info-list">
       <li><b>Sound chip (top right):</b> shows <b>ESP32</b>, <b>Phone</b> or <b>Offline</b>. Tap it for Gates / Sound / Both, audio source, rig link/send and Aura color.</li>
       <li><b>Lane sheet (tap a lane name):</b> change its voice, play it, set <b>Hit chance</b> (0–100% per Pattern), choose <b>∞ Forever</b> or <b>×N with Fill</b>, and edit synth pitch notes.</li>
-      <li><b>Patterns:</b> 8 Banks × 8 Patterns. <b>Copy</b> duplicates pads, notes, hit chance, swing and lane loops into the next empty slot or a new Bank row. <b>×N</b> marks Track usage; <b>RIG</b> marks a Pattern sent to the board.</li>
+      <li><b>Patterns:</b> 8 Banks × 8 Patterns. <b>Copy</b> duplicates pads, notes, hit chance, swing and lane loops into the next empty slot or a new Bank row. <b>×N</b> marks Track usage; <b>RIG</b> marks a Pattern sent to the board. <b>Save Pattern</b> keeps a reusable named Pattern; <b>Pattern Library</b> loads one into the selected slot or adds a copy to the Track.</li>
       <li><b>Track:</b> parts play in order with their own repeat count. <b>Follow</b> keeps the editor on the playing Pattern; turn it off to pin your edit while the Track keeps running. <b>✕</b> removes a part; the trash button clears the Pattern itself (Undo restores both).</li>
-      <li><b>Sets (Track → Sets):</b> tap <b>Save Track</b> to keep a finished Track, then add sections named like Intro, Groove or Breakdown. <b>Play Set</b> runs each saved Track once and advances automatically. Saved Tracks live in this browser's storage.</li>
-      <li><b>Snapshots (More):</b> Save new snapshots without overwriting; <b>Overwrite</b> asks first. Saved ESP32 snapshots are mirrored in this browser and restore automatically after a firmware flash — use <b>Download backup</b> to move them to another browser.</li>
+      <li><b>Sets (Track → Sets):</b> tap <b>Save Track</b> to keep a finished Track, then add sections named like Intro, Groove or Breakdown. <b>Play Set</b> runs each saved Track once and advances automatically. Saved Tracks, Patterns and Sets live in this browser and are included when you save a snapshot. Load a Track, Pattern or section independently to reuse it.</li>
+      <li><b>Snapshots (More):</b> Save new snapshots without overwriting; <b>Overwrite</b> asks first. Snapshots include the saved Tracks, Patterns and Sets library. Saved ESP32 snapshots are mirrored in this browser and restore automatically after a firmware flash — use <b>Download backup</b> to move them to another browser.</li>
       <li><b>FX:</b> dedicated VCO/synth and Sub bus effects before Aura. <b>Swing:</b> templates apply to the selected lane only; drag its per-step bars else use <b>Copy → all channels</b> to apply that groove to every lane. <b>Arrange tabs</b>, <b>Appearance</b>, <b>Hardware buttons</b> and <b>Snapshots</b> live in <b>More</b>.</li>
       <li><b>Offline sketch:</b> when the ESP32 is offline, the browser plays and saves locally. <b>Send to rig</b> copies the Pattern to the module; on the device page linking is automatic.</li>
     </ul>
@@ -5874,7 +5990,7 @@ function deleteLocalSnapshot(id) {
 function writeLocalStateNow(force) {
   if (!state.hostOfflineLocal) return;
   try {
-    const body = JSON.stringify(buildUiStateDoc());
+    const body = JSON.stringify(buildUiStateDoc(false));
     if (!force && body === state.__localStateLast) return;
     localStorage.setItem(LOCAL_STATE_KEY, body);
     state.__localStateLast = body;
@@ -6357,7 +6473,10 @@ function openSnapshotsSheet(mode, skipRefresh, tabOverride) {
   }
   if (mode === 'save') {
     const draft = state.snapshotDraftName || (state.activeSnapshot && state.activeSnapshot.name) || 'Cavian Sketch';
-    h += `<div class="snapshot-name-field"><label for="snapshotNameInput">Snapshot name</label><input id="snapshotNameInput" type="text" maxlength="60" value="${escHtml(draft)}" placeholder="Cavian Sketch" autocomplete="off" aria-label="Snapshot name"></div>`;
+    h += `<div class="snapshot-name-field"><label for="snapshotNameInput">Snapshot name</label><input id="snapshotNameInput" type="text" maxlength="60" value="${escHtml(draft)}" placeholder="Cavian Sketch" autocomplete="off" aria-label="Snapshot name"></div>
+      <p class="snapshot-library-line">Snapshot saves the current Studio state plus library: <b>${libraryCountText()}</b>. Saved Tracks, Patterns and Sets travel with the snapshot.</p>`;
+  } else {
+    h += `<p class="snapshot-library-line">Loading a snapshot also restores its saved <b>Tracks, Patterns and Sets</b>. Other library items already in this browser stay.</p>`;
   }
   if (tab === 'local') {
     if (mode === 'save') {
@@ -6571,6 +6690,7 @@ async function loadSnapshotState(key, snap) {
 
 /* ---------- saved Tracks + Sets (master setlist) ---------- */
 const SAVED_TRACK_PREFIX = 'cavian.savedTrack.v1.';
+const SAVED_PATTERN_PREFIX = 'cavian.savedPattern.v1.';
 const SETS_KEY = 'cavian.sets.v1';
 const ACTIVE_SET_KEY = 'cavian.activeSet.v1';
 const SECTION_NAME_PRESETS = ['Intro', 'Groove', 'Build', 'Breakdown', 'Peak', 'Climax', 'Outro'];
@@ -6620,6 +6740,220 @@ function readSavedTrackEntries() {
 function refreshSavedTracks() {
   state.savedTracks = readSavedTrackEntries();
 }
+function readSavedTrackRecord(id) {
+  if (typeof id !== 'string' || !id) return null;
+  try {
+    const rec = JSON.parse(localStorage.getItem(SAVED_TRACK_PREFIX + id) || 'null');
+    if (!rec || rec.id !== id || !rec.name || !rec.entry || typeof rec.entry.data !== 'string') return null;
+    return rec;
+  } catch (e) { return null; }
+}
+function isValidSavedPatternRecord(rec) {
+  if (!rec || typeof rec !== 'object' || typeof rec.id !== 'string' || !rec.id || !rec.name || !rec.data || typeof rec.data !== 'object') return false;
+  const d = rec.data;
+  return Array.isArray(d.cave) && d.cave.length === 8 && d.cave.every(row => Array.isArray(row) && row.length === 8) &&
+    Array.isArray(d.notes) && d.notes.length === 8 &&
+    Array.isArray(d.prob) && d.prob.length === 8 &&
+    Array.isArray(d.swing) && d.swing.length === 8 &&
+    Array.isArray(d.laneLoops) && d.laneLoops.length === 8;
+}
+function readSavedPatternRecord(id) {
+  if (typeof id !== 'string' || !id) return null;
+  try {
+    const rec = JSON.parse(localStorage.getItem(SAVED_PATTERN_PREFIX + id) || 'null');
+    return isValidSavedPatternRecord(rec) ? rec : null;
+  } catch (e) { return null; }
+}
+function readSavedPatternEntries() {
+  const out = [];
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i) || '';
+      if (!key.startsWith(SAVED_PATTERN_PREFIX)) continue;
+      try {
+        const rec = JSON.parse(localStorage.getItem(key) || 'null');
+        if (!isValidSavedPatternRecord(rec)) continue;
+        out.push({
+          id: rec.id,
+          name: String(rec.name).slice(0, 40),
+          updatedAt: Number(rec.updatedAt) || 0,
+          bpm: Number(rec.bpm) || 0,
+          density: Number(rec.density) || 0,
+          sourceG: Number.isInteger(rec.sourceG) ? rec.sourceG : 0,
+          sourceP: Number.isInteger(rec.sourceP) ? rec.sourceP : 0
+        });
+      } catch (e) {}
+    }
+  } catch (e) {}
+  out.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+  return out;
+}
+function refreshSavedPatterns() {
+  state.savedPatterns = readSavedPatternEntries();
+}
+function loadSavedPatterns() {
+  refreshSavedPatterns();
+}
+function getSavedPatternMeta(id) { return (state.savedPatterns || []).find(x => x.id === id) || null; }
+function saveCurrentPatternAs(name) {
+  const g = state.group, p = state.preset;
+  if (densityOf(g, p) === 0) return { ok: false, reason: 'empty' };
+  const label = String(name || '').trim().slice(0, 40) || `Pattern ${(state.savedPatterns || []).length + 1}`;
+  const rec = {
+    id: newLocalId('p'),
+    name: label,
+    updatedAt: Date.now(),
+    bpm: state.bpm,
+    density: densityOf(g, p),
+    sourceG: g,
+    sourceP: p,
+    data: {
+      cave: deepCopy(state.cave[g][p]),
+      notes: deepCopy(state.notes[g][p]),
+      prob: deepCopy(state.prob[g][p]),
+      swing: deepCopy(state.swing[g][p]),
+      laneLoops: deepCopy(state.laneLoops[g][p]),
+      presetLoop: !!state.presetLoops[g][p],
+      voices: deepCopy(state.voices),
+      muted: deepCopy(state.muted),
+      rootPc: state.rootPc,
+      scaleId: state.scaleId
+    }
+  };
+  try { localStorage.setItem(SAVED_PATTERN_PREFIX + rec.id, JSON.stringify(rec)); }
+  catch (e) { return { ok: false, reason: 'storage' }; }
+  refreshSavedPatterns();
+  return { ok: true, rec };
+}
+function removeSavedPattern(id) {
+  try { localStorage.removeItem(SAVED_PATTERN_PREFIX + id); } catch (e) {}
+  refreshSavedPatterns();
+}
+function applySavedPatternToSlot(rec, g, p, opts) {
+  if (!isValidSavedPatternRecord(rec) || !Number.isInteger(g) || !Number.isInteger(p) || g < 0 || g > 7 || p < 0 || p > 7) return false;
+  if (!opts || opts.undo !== false) pushUndo(`loading Pattern "${rec.name}"`, 'pattern');
+  const d = rec.data;
+  state.cave[g][p] = deepCopy(d.cave);
+  state.notes[g][p] = deepCopy(d.notes);
+  state.prob[g][p] = deepCopy(d.prob);
+  state.swing[g][p] = deepCopy(d.swing);
+  state.laneLoops[g][p] = deepCopy(d.laneLoops);
+  state.presetLoops[g][p] = !!d.presetLoop;
+  if (Array.isArray(d.voices) && d.voices.length === 8) state.voices = d.voices.map(id => VOICE_BY_ID[id] ? id : 'kick');
+  if (Array.isArray(d.muted) && d.muted.length === 8) state.muted = d.muted.map(Boolean);
+  if (Number.isFinite(d.rootPc)) state.rootPc = Math.max(0, Math.min(11, Math.round(d.rootPc)));
+  if (typeof d.scaleId === 'string' && SCALES[d.scaleId]) state.scaleId = d.scaleId;
+  state.group = g;
+  state.preset = p;
+  return true;
+}
+function loadSavedPatternIntoSlot(id) {
+  const rec = readSavedPatternRecord(id);
+  if (!rec) { toast('Saved Pattern missing'); return false; }
+  const g = state.group, p = state.preset;
+  applySavedPatternToSlot(rec, g, p, { undo: true });
+  state.editingTrackPart = null;
+  state.tab = 'banks';
+  closeSheet();
+  renderTab();
+  if (window.CavianStudio && typeof window.CavianStudio.scheduleSync === 'function') window.CavianStudio.scheduleSync(100);
+  toast(`Loaded Pattern "${rec.name}" into ${sectionShort(g, p)} — Undo available`);
+  return true;
+}
+function addSavedPatternToTrack(id) {
+  const rec = readSavedPatternRecord(id);
+  if (!rec) { toast('Saved Pattern missing'); return false; }
+  if (state.route.length >= 64) { toast('Track is full — max 64 parts'); return false; }
+  const target = nextEmptyPatternSlot(state.group, state.preset);
+  if (!target) { toast('All 64 Patterns are full — clear one first'); return false; }
+  applySavedPatternToSlot(rec, target.g, target.p, { undo: true });
+  addRoutePart(target.g, target.p);
+  state.editingTrackPart = null;
+  state.trackPane = 'track';
+  state.tab = 'route';
+  closeSheet();
+  renderTab();
+  if (window.CavianStudio && typeof window.CavianStudio.scheduleSync === 'function') window.CavianStudio.scheduleSync(100);
+  toast(`Added "${rec.name}" to Track as ${sectionShort(target.g, target.p)} — Undo available`);
+  return true;
+}
+function trackUsageCount(id) {
+  let n = 0;
+  (state.sets || []).forEach(s => (s.sections || []).forEach(sec => { if (sec.trackId === id) n++; }));
+  return n;
+}
+function libraryCounts() {
+  return {
+    tracks: (state.savedTracks || []).length,
+    patterns: (state.savedPatterns || []).length,
+    sets: (state.sets || []).length
+  };
+}
+function libraryCountText(c) {
+  const x = c || libraryCounts();
+  return `${x.tracks} Track${x.tracks === 1 ? '' : 's'} · ${x.patterns} Pattern${x.patterns === 1 ? '' : 's'} · ${x.sets} Set${x.sets === 1 ? '' : 's'}`;
+}
+function collectLibrarySnapshot() {
+  const tracks = [];
+  (state.savedTracks || []).forEach(t => { const rec = readSavedTrackRecord(t.id); if (rec) tracks.push(rec); });
+  const patterns = [];
+  (state.savedPatterns || []).forEach(p => { const rec = readSavedPatternRecord(p.id); if (rec) patterns.push(rec); });
+  return {
+    version: 1,
+    tracks,
+    patterns,
+    sets: deepCopy(state.sets || []),
+    activeSetId: state.activeSetId || null
+  };
+}
+function restoreLibraryFromSnapshot(lib) {
+  const counts = { tracks: 0, patterns: 0, sets: 0 };
+  if (!lib || typeof lib !== 'object') return counts;
+  try {
+    if (Array.isArray(lib.tracks)) {
+      lib.tracks.forEach(rec => {
+        if (!rec || typeof rec.id !== 'string' || !rec.id || !rec.name || !rec.entry || typeof rec.entry.data !== 'string') return;
+        try { localStorage.setItem(SAVED_TRACK_PREFIX + rec.id, JSON.stringify(rec)); counts.tracks++; } catch (e) {}
+      });
+      refreshSavedTracks();
+    }
+    if (Array.isArray(lib.patterns)) {
+      lib.patterns.forEach(rec => {
+        if (!isValidSavedPatternRecord(rec)) return;
+        try { localStorage.setItem(SAVED_PATTERN_PREFIX + rec.id, JSON.stringify(rec)); counts.patterns++; } catch (e) {}
+      });
+      refreshSavedPatterns();
+    }
+    if (Array.isArray(lib.sets)) {
+      const incoming = lib.sets.map(normalizeSetRecord).filter(Boolean);
+      const incomingIds = new Set(incoming.map(x => x.id));
+      let current = Array.isArray(state.sets) ? state.sets.slice() : [];
+      // A fresh browser/localStorage starts with an auto-created empty "My Set".
+      // When restoring a snapshot library, drop that placeholder if the snapshot
+      // has real Sets so it does not appear as a duplicate.
+      if (current.length === 1 && current[0].sections.length === 0 &&
+          current[0].name === 'My Set' && !incomingIds.has(current[0].id)) {
+        current = [];
+      }
+      incoming.forEach(set => {
+        const i = current.findIndex(x => x.id === set.id);
+        if (i < 0) current.push(set);
+        else if ((set.updatedAt || 0) > (current[i].updatedAt || 0)) current[i] = set;
+        counts.sets++;
+      });
+      if (!current.length) current.push({ id: newLocalId('set'), name: 'My Set', sections: [], updatedAt: Date.now() });
+      state.sets = current;
+      if (typeof lib.activeSetId === 'string' && current.some(x => x.id === lib.activeSetId)) state.activeSetId = lib.activeSetId;
+      else if (!current.some(x => x.id === state.activeSetId)) state.activeSetId = current[0].id;
+      persistSets();
+    }
+    if (state.activeSavedTrackId && !(state.savedTracks || []).some(t => t.id === state.activeSavedTrackId)) {
+      state.activeSavedTrackId = null;
+      state.activeSavedTrackName = '';
+    }
+  } catch (e) {}
+  return counts;
+}
 function persistSets() {
   try {
     localStorage.setItem(SETS_KEY, JSON.stringify(state.sets || []));
@@ -6649,7 +6983,7 @@ function getSavedTrackMeta(id) { return (state.savedTracks || []).find(x => x.id
 async function saveCurrentTrackAs(name) {
   if (!state.route || !state.route.length) return { ok: false, reason: 'no-route' };
   const label = String(name || '').trim().slice(0, 40) || 'My Track';
-  const stateObj = buildUiStateDoc();
+  const stateObj = buildUiStateDoc(false);
   let entry;
   try { entry = await encodeSnapshotBackupEntry(label, stateObj); }
   catch (e) { return { ok: false, reason: 'encode' }; }
@@ -6843,6 +7177,7 @@ async function playSetFrom(index = 0) {
   }
 }
 loadSavedTracksAndSets();
+loadSavedPatterns();
 
 /* ---------- custom samples sheet ---------- */
 function fxControlsHtml() {
@@ -7312,20 +7647,52 @@ function doAction(action, el) {
     case 'save-track-confirm':
       saveTrackFromSheet();
       break;
+    case 'open-track-library':
+      openTrackLibrarySheet();
+      break;
     case 'saved-track-load':
       loadSavedTrackIntoStudio(el.dataset.id);
+      break;
+    case 'saved-track-add-section':
+      openSectionSheet(null, el.dataset.id || null);
       break;
     case 'saved-track-delete': {
       const id = el.dataset.id;
       const tr = getSavedTrackMeta(id);
       if (!tr) break;
-      let used = 0;
-      (state.sets || []).forEach(x => (x.sections || []).forEach(sec => { if (sec.trackId === id) used++; }));
+      const used = trackUsageCount(id);
       const msg = `Delete saved Track "${tr.name}"?` + (used ? ` It is used by ${used} section${used === 1 ? '' : 's'} — those sections will show Track missing.` : '');
       if (!window.confirm(msg)) break;
       removeSavedTrack(id);
-      renderTab();
+      const sheetTitle = sheetBackdrop.classList.contains('open') ? (sheet.querySelector('.sheet-title')?.textContent || '').trim() : '';
+      if (sheetTitle === 'Saved Tracks') openTrackLibrarySheet();
+      else renderTab();
       toast(`Deleted Track "${tr.name}"`);
+      break;
+    }
+    case 'open-pattern-library':
+      openPatternLibrarySheet();
+      break;
+    case 'open-save-pattern':
+      openSavePatternSheet();
+      break;
+    case 'save-pattern-confirm':
+      savePatternFromSheet();
+      break;
+    case 'saved-pattern-load':
+      loadSavedPatternIntoSlot(el.dataset.id);
+      break;
+    case 'saved-pattern-add-track':
+      addSavedPatternToTrack(el.dataset.id);
+      break;
+    case 'saved-pattern-delete': {
+      const rec = readSavedPatternRecord(el.dataset.id);
+      if (!rec) break;
+      if (!window.confirm(`Delete saved Pattern "${rec.name}" from the Pattern Library?`)) break;
+      removeSavedPattern(rec.id);
+      openPatternLibrarySheet();
+      if (state.tab === 'banks') renderTab();
+      toast(`Deleted Pattern "${rec.name}"`);
       break;
     }
     case 'set-select': {
@@ -10119,15 +10486,17 @@ function mirrorHostUiState() {
     localStorage.setItem('cavian.hostUiState.v1', JSON.stringify(buildHostUiStateDoc()));
   } catch (e) {}
 }
-function buildUiStateDoc() {
+function buildUiStateDoc(includeLibrary = true) {
   // Full snapshot shape used by local/device snapshots, export/import and
-  // offline browser persistence.
+  // offline browser persistence. Snapshots carry the saved Tracks/Patterns/Sets
+  // library; individual saved Track entries exclude it to avoid recursion.
   const doc = captureState();
   doc.outputs = state.outputs;
   doc.soundOn = state.soundOn;
   doc.fx = deepCopy(fxPreset);
   if (state.currentPack) doc.currentPack = state.currentPack;
   if (Array.isArray(state.playPages)) doc.playPages = deepCopy(state.playPages);
+  if (includeLibrary !== false) doc.library = collectLibrarySnapshot();
   return doc;
 }
 function buildHostUiStateDoc() {
