@@ -444,8 +444,8 @@ footer { border-top: 1px solid var(--line-soft); padding: 34px 0 40px; color: va
 <header class="hero tech-hero">
   <div class="wrap">
     <div class="kicker">Cavian LaneShift · Technical details</div>
-    <h1>Under the hood.</h1>
-    <p class="lede">Hardware, timing, firmware architecture and connectivity for the Rev5 LaneShift module and VCV Rack preview. Everything here is proof-of-concept documentation; final kit contents may change.</p>
+    <h1>Under the hood</h1>
+    <p class="lede">Hardware, timing, firmware and connectivity for the Rev5 module and VCV Rack preview. Proof-of-concept documentation; kit details may change.</p>
     <div class="hero-cta">
       <a class="btn ghost" href="index.html">← Back to overview</a>
       <a class="btn ghost" href="install.html">Firmware &amp; installer</a>
@@ -458,7 +458,7 @@ footer { border-top: 1px solid var(--line-soft); padding: 34px 0 40px; color: va
     <section class="tech-section" id="hardware">
       <div class="kicker">01 / Hardware</div>
       <h2>Rev5 hardware</h2>
-      <p>Cavian LaneShift rev5 is a 6 HP Eurorack module built from two small boards: a 4-layer Main PCB and a 2-layer Jacks PCB, joined by a 1×9 board-to-board header and a 4-wire audio/clock jumper.</p>
+      <p>Rev5 is a 6 HP Eurorack module with two boards: a 4-layer Main PCB and a 2-layer Jacks PCB, joined by a 1×9 board-to-board header and a 4-wire audio/clock jumper.</p>
       <table class="tech-table">
         <tr><th>Subsystem</th><th>Details</th></tr>
         <tr><td>MCU</td><td>ESP32-WROOM-32E (PCB antenna) or ESP32-WROOM-32UE (u.FL antenna option), dual-core 240 MHz, 4 MB flash.</td></tr>
@@ -470,7 +470,7 @@ footer { border-top: 1px solid var(--line-soft); padding: 34px 0 40px; color: va
         <tr><td>Power</td><td>Eurorack 12 V via 2×5 header; R-78E5.0 5 V regulator, AMS1117-3.3 LDO, Schottky reverse protection and PTC fuse.</td></tr>
         <tr><td>Panel / jacks</td><td>Locked 6 HP (30 × 128.5 mm) front panel, 11 × Thonkiconn PJ398SM jacks: stereo audio L/R, CH1–CH8, clock out.</td></tr>
       </table>
-      <div class="tech-callout"><b>Boot-safe outputs:</b> before Wi-Fi, storage or the main app task starts, firmware drives the 74HC595 latch LOW, shifts 8 zero bits, latches all gate outputs LOW and parks CLOCK/RESET in their idle states. This prevents stale trigger levels after power-up or reset.</div>
+      <div class="tech-callout"><b>Boot-safe outputs:</b> before Wi-Fi, storage or the app task starts, firmware drives the 74HC595 latch LOW, shifts 8 zero bits, latches all gates LOW and parks CLOCK/RESET idle. This prevents stale triggers after power-up or reset.</div>
     </section>
 
     <section class="tech-section" id="timing">
@@ -522,7 +522,7 @@ footer { border-top: 1px solid var(--line-soft); padding: 34px 0 40px; color: va
     <section class="tech-section" id="vcv">
       <div class="kicker">05 / VCV Rack</div>
       <h2>VCV Rack module</h2>
-      <p>Cavian LaneShift for VCV Rack is a native 24 HP module built from the same core pattern/track/audio engine. It runs standalone with its own clock input/output, reset in/out, 8 gate/trigger outputs and two routable audio output buses.</p>
+      <p>A native 24 HP VCV Rack module built on the same pattern, Track and audio core. Runs standalone with internal/external clock, reset in/out, 8 gate outputs and two routable audio buses.</p>
       <ul>
         <li>8 banks × 8 patterns × 8 lanes × 8 steps with canonical <code>cavian-pattern-v2</code> format, probability extension and shared notes/voices data.</li>
         <li>Per-lane voice selection, mute, audition, pitch strip, SEND 1/SEND 2 routing and live output meters.</li>
@@ -535,8 +535,8 @@ footer { border-top: 1px solid var(--line-soft); padding: 34px 0 40px; color: va
     <section class="tech-section" id="notes">
       <div class="kicker">06 / Notes</div>
       <h2>Proof-of-concept status</h2>
-      <p>Cavian LaneShift is a proof-of-concept DIY prototype. Hardware, firmware, public firmware images and the VCV Rack module are shared for testing and feedback; kit contents, pricing and availability are not final and nothing is currently for sale.</p>
-      <p>Public compiled firmware images and manifests live in the <a href="https://github.com/nikscave/mycavian/tree/main/firmware" target="_blank" rel="noopener" style="color:var(--accent)">public firmware folder</a>. Source for Cavian Host stays private; the VCV Rack module source is public under the linked repository.</p>
+      <p>Cavian LaneShift is a proof-of-concept DIY prototype. Hardware, firmware and VCV Rack builds are shared for testing; kit contents, pricing and availability are not final, and nothing is for sale.</p>
+      <p>Compiled firmware and manifests are in the <a href="https://github.com/nikscave/mycavian/tree/main/firmware" target="_blank" rel="noopener" style="color:var(--accent)">public firmware folder</a>. Cavian Host source stays private; VCV Rack source is public in the linked repository.</p>
     </section>
   </div>
 
@@ -559,8 +559,8 @@ footer { border-top: 1px solid var(--line-soft); padding: 34px 0 40px; color: va
         <span>CAVIAN</span>
         <span class="brand-sub">LANESHIFT</span>
       </a>
-      <div class="footer-note" style="margin-top:10px">A <b style="color:var(--ink)">YourModulesMayVary</b> project. Follow <a href="https://instagram.com/yourmodulesmayvary" target="_blank" rel="noopener" style="color:var(--accent)">@yourmodulesmayvary</a> on Instagram for builds, demos and new modules.</div>
-      <div class="footer-note" style="margin-top:8px">Proof-of-concept product page. LaneShift is a DIY Eurorack prototype; pricing, kit contents and availability are not final. No products are currently for sale.</div>
+      <div class="footer-note" style="margin-top:10px">A <b style="color:var(--ink)">YourModulesMayVary</b> project. Follow <a href="https://instagram.com/yourmodulesmayvary" target="_blank" rel="noopener" style="color:var(--accent)">@yourmodulesmayvary</a> on Instagram.</div>
+      <div class="footer-note" style="margin-top:8px">Proof of concept. Kits, pricing and availability are not final; nothing is for sale.</div>
     </div>
     <div class="footer-links">
       <a href="index.html">Overview</a>
