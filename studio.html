@@ -1682,7 +1682,10 @@ function applyState(snap) {
   if (snap.fx) setFxPreset(snap.fx);
   if (snap.currentPack !== undefined) state.currentPack = snap.currentPack;
   if (Array.isArray(snap.playPages)) state.playPages = deepCopy(snap.playPages);
-  if (snap.library && typeof snap.library === 'object') restoreLibraryFromSnapshot(snap.library);
+  if (snap.library && typeof snap.library === 'object') {
+    restoreLibraryFromSnapshot(snap.library);
+    schedulePersistLibrary(400);
+  }
   state.queuedAction = null;
   state.actionDraft = null;
   state.rig = {};
@@ -6885,6 +6888,10 @@ const SAVED_TRACK_PREFIX = 'cavian.savedTrack.v1.';
 const SAVED_PATTERN_PREFIX = 'cavian.savedPattern.v1.';
 const SETS_KEY = 'cavian.sets.v1';
 const ACTIVE_SET_KEY = 'cavian.activeSet.v1';
+let librarySyncTimer = null;
+let librarySyncInFlight = null;
+let librarySyncDirty = false;
+let suppressLibrarySync = false;
 const SET_SESSION_KEY = 'cavian.setSession.v1';
 const SECTION_NAME_PRESETS = ['Intro', 'Groove', 'Build', 'Breakdown', 'Peak', 'Climax', 'Outro'];
 
@@ -7016,11 +7023,13 @@ function saveCurrentPatternAs(name) {
   try { localStorage.setItem(SAVED_PATTERN_PREFIX + rec.id, JSON.stringify(rec)); }
   catch (e) { return { ok: false, reason: 'storage' }; }
   refreshSavedPatterns();
+  schedulePersistLibrary(120);
   return { ok: true, rec };
 }
 function removeSavedPattern(id) {
   try { localStorage.removeItem(SAVED_PATTERN_PREFIX + id); } catch (e) {}
   refreshSavedPatterns();
+  schedulePersistLibrary(120);
 }
 function applySavedPatternToSlot(rec, g, p, opts) {
   if (!isValidSavedPatternRecord(rec) || !Number.isInteger(g) || !Number.isInteger(p) || g < 0 || g > 7 || p < 0 || p > 7) return false;
@@ -7102,6 +7111,8 @@ function collectLibrarySnapshot() {
 function restoreLibraryFromSnapshot(lib) {
   const counts = { tracks: 0, patterns: 0, sets: 0 };
   if (!lib || typeof lib !== 'object') return counts;
+  const prevSuppress = suppressLibrarySync;
+  suppressLibrarySync = true;
   try {
     if (Array.isArray(lib.tracks)) {
       lib.tracks.forEach(rec => {
@@ -7145,13 +7156,75 @@ function restoreLibraryFromSnapshot(lib) {
       state.activeSavedTrackName = '';
     }
   } catch (e) {}
+  suppressLibrarySync = prevSuppress;
+  if (!suppressLibrarySync) schedulePersistLibrary(300);
   return counts;
+}
+function schedulePersistLibrary(delay = 200) {
+  if (suppressLibrarySync || !deviceOnline() || !state.hostHydrated) return;
+  if (librarySyncTimer) clearTimeout(librarySyncTimer);
+  librarySyncTimer = setTimeout(function () {
+    librarySyncTimer = null;
+    persistLibraryToDevice().catch(function () { librarySyncDirty = true; });
+  }, delay);
+}
+function persistLibraryToDevice() {
+  if (!deviceOnline() || !state.hostHydrated) return Promise.resolve(false);
+  if (librarySyncInFlight) { librarySyncDirty = true; return librarySyncInFlight; }
+  const body = JSON.stringify(collectLibrarySnapshot());
+  librarySyncInFlight = fetch('/api/host/library', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: body
+  }).then(function (r) {
+    return r.json().catch(function () { return {}; }).then(function (j) {
+      if (!r.ok || (j && j.ok === false)) throw new Error((j && j.error) || ('HTTP ' + r.status));
+      window.__cavianHostLastLibrarySync = { at: Date.now(), bytes: body.length, pending: !!(j && j.pending) };
+      return true;
+    });
+  }).catch(function (err) {
+    window.__cavianHostLastLibraryError = String(err && err.message || err);
+    librarySyncDirty = true;
+    return false;
+  }).finally(function () {
+    librarySyncInFlight = null;
+    if (librarySyncDirty) {
+      librarySyncDirty = false;
+      schedulePersistLibrary(600);
+    }
+  });
+  return librarySyncInFlight;
+}
+async function syncLibraryFromDevice() {
+  if (!deviceOnline()) return false;
+  try {
+    const r = await fetch('/api/host/library', { cache: 'no-store' });
+    if (!r.ok) return false;
+    const lib = await r.json();
+    if (!lib || typeof lib !== 'object') return false;
+    const prevSuppress = suppressLibrarySync;
+    suppressLibrarySync = true;
+    const counts = restoreLibraryFromSnapshot(lib);
+    suppressLibrarySync = prevSuppress;
+    if (counts.tracks || counts.patterns || counts.sets) {
+      const sheetTitle = sheetBackdrop.classList.contains('open')
+        ? (sheet.querySelector('.sheet-title')?.textContent || '').trim() : '';
+      if (sheetTitle === 'Pattern Library') openPatternLibrarySheet();
+      else if (sheetTitle === 'Saved Tracks') openTrackLibrarySheet();
+      else if (state.tab === 'banks' || state.tab === 'route') renderTab();
+    }
+    return counts;
+  } catch (e) {
+    suppressLibrarySync = false;
+    return false;
+  }
 }
 function persistSets() {
   try {
     localStorage.setItem(SETS_KEY, JSON.stringify(state.sets || []));
     if (state.activeSetId) localStorage.setItem(ACTIVE_SET_KEY, state.activeSetId);
   } catch (e) {}
+  if (!suppressLibrarySync) schedulePersistLibrary(250);
 }
 function loadSavedTracksAndSets() {
   refreshSavedTracks();
@@ -7193,6 +7266,7 @@ async function saveCurrentTrackAs(name) {
   state.activeSavedTrackId = rec.id;
   state.activeSavedTrackName = label;
   refreshSavedTracks();
+  schedulePersistLibrary(120);
   return { ok: true, rec };
 }
 async function decodeSavedTrackRecord(id) {
@@ -7218,6 +7292,7 @@ function removeSavedTrack(id) {
   try { localStorage.removeItem(SAVED_TRACK_PREFIX + id); } catch (e) {}
   if (state.activeSavedTrackId === id) { state.activeSavedTrackId = null; state.activeSavedTrackName = ''; }
   refreshSavedTracks();
+  schedulePersistLibrary(120);
 }
 function clearSetSession() {
   try { localStorage.removeItem(SET_SESSION_KEY); } catch (e) {}
@@ -10683,6 +10758,7 @@ async function hydrateFromDevice(status) {
   const uiDoc = playingHint ? null : await getJson('/api/host/ui-state');
   const trackDoc = await getJson('/api/host/track');
   const notesBuf = await getBuf('/api/host/notes');
+  const libraryDoc = await getJson('/api/host/library');
   const decoded = patBuf ? decodeLivePatternBuffer(patBuf) : null;
   if (!decoded) return false;
   resetDeviceUiExtras();
@@ -10722,6 +10798,12 @@ async function hydrateFromDevice(status) {
   // LittleFS UI-state file and risking realtime audio stalls. The device
   // gets the slim state written once transport stops.
   if (localHostUi) mergeUiStateDoc(localHostUi);
+  if (libraryDoc && typeof libraryDoc === 'object') {
+    const prevSuppress = suppressLibrarySync;
+    suppressLibrarySync = true;
+    restoreLibraryFromSnapshot(libraryDoc);
+    suppressLibrarySync = prevSuppress;
+  }
   // Play is never silent because of a hidden Studio sound preference.
   if (state.mode === 'play') state.soundOn = true;
   // While playing, Studio does not write UI state to LittleFS, so the last
@@ -10739,6 +10821,9 @@ async function hydrateFromDevice(status) {
   loadLocalSnapshots();
   state.hostSnapshotsDeferred = !!state.playing;
   if (!state.hostSnapshotsDeferred) refreshDeviceSnapshots(false);
+  // Push merged browser+device library back so saves made offline or on
+  // another origin also land on the module.
+  schedulePersistLibrary(700);
   return true;
 }
 function mirrorHostUiState() {
@@ -11222,6 +11307,7 @@ bootStudio().catch(function (e) {
         // resumes first.
         loadDeferredUiState();
         schedulePersistUiState(250);
+        schedulePersistLibrary(400);
         return true;
       }).catch(function (err) {
         window.__cavianHostLastTransportError = String(err && err.message || err);
@@ -11486,6 +11572,11 @@ bootStudio().catch(function (e) {
       if (state.hostedAudio) disableHosted(false);
       window.__cavianAutoLinkAttempted = false;
       return;
+    }
+    if (!wasOnline && state.hostHydrated) {
+      syncLibraryFromDevice().then(function () {
+        if (hostOnline()) schedulePersistLibrary(600);
+      }).catch(function () {});
     }
     if (window.__cavianBootState && window.__cavianBootState.pending) return;
     if (!state.hostHydrated) {
