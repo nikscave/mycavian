@@ -484,12 +484,12 @@ button:focus-visible { outline: 2px dashed #fff; outline-offset: 2px; }
 .stop-rig.stale { border-color: transparent; color: var(--gate-ink); background: var(--gate); }
 .undo-chip { margin-top: 8px; padding: 6px 9px; border-radius: 6px; border: 1px solid var(--accent-border); background: var(--accent-soft); color: var(--accent); font-family: 'Barlow', sans-serif; font-size: 10px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; cursor: pointer; }
 .route-undo { height: 32px; font-size: 11px; margin: 0 0 8px; }
-.now-row { display: flex; align-items: center; gap: 6px; margin: 0 2px 8px; padding: 5px 8px; border: 1px solid var(--line-soft); border-radius: 6px; background: var(--well); font-size: 10.5px; }
+.now-row { display: flex; align-items: center; gap: 6px; min-height: 34px; margin: 0 2px 8px; padding: 5px 8px; border: 1px solid var(--line-soft); border-radius: 6px; background: var(--well); font-size: 10.5px; }
 .now-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 8px var(--accent-border); flex: none; }
 .now-label { font-family: 'IBM Plex Mono', monospace; font-size: 8.5px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
 .now-pattern { font-family: 'IBM Plex Mono', monospace; font-size: 10.5px; font-weight: 600; color: var(--text); }
-.now-note { margin-left: auto; color: var(--muted); font-size: 10px; }
-.now-btn { margin-left: auto; border: 1px solid var(--accent-border); background: var(--accent-soft); color: var(--accent); font-family: 'Barlow', sans-serif; font-size: 10px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; padding: 4px 8px; border-radius: 5px; cursor: pointer; }
+.now-note { margin-left: auto; display: inline-flex; align-items: center; min-height: 24px; color: var(--muted); font-size: 10px; }
+.now-btn { margin-left: auto; display: inline-flex; align-items: center; height: 24px; border: 1px solid var(--accent-border); background: var(--accent-soft); color: var(--accent); font-family: 'Barlow', sans-serif; font-size: 10px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; padding: 0 8px; border-radius: 5px; cursor: pointer; }
 .bank-cell .play-badge { position: absolute; left: 4px; top: 2px; font-size: 7.5px; line-height: 1; color: var(--accent); z-index: 1; }
 .route-mini { position: relative; flex: none; width: 36px; height: 30px; border-radius: 5px; border: 1px solid var(--line-soft); background: var(--well); overflow: hidden; }
 .route-mini .mini { position: absolute; left: 4px; right: 4px; top: 3px; bottom: 3px; display: grid; grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(8, 1fr); gap: .5px; }
@@ -2006,7 +2006,7 @@ function updateNowRowDom() {
   if (!root) return;
   const sameEditPlay = state.group === state.playGroup && state.preset === state.playPreset;
   const trackNow = !!(state.routeEnabled && state.route.length);
-  const showNow = !!(state.playing || trackNow) && !sameEditPlay;
+  const showNow = !!(state.playing || trackNow);
   let row = root.querySelector('.now-row');
   if (!showNow) {
     if (row) row.remove();
@@ -2032,7 +2032,7 @@ function updateNowRowDom() {
 function renderSequence() {
   const sameEditPlay = state.group === state.playGroup && state.preset === state.playPreset;
   const trackNow = state.routeEnabled && state.route.length;
-  const showNow = (state.playing || trackNow) && !sameEditPlay;
+  const showNow = state.playing || trackNow;
   const nowKey = [state.playing ? 1 : 0, trackNow ? 1 : 0, state.playGroup, state.playPreset, state.group, state.preset].join('|');
   const nowRow = showNow ? `<div class="now-row" data-now-key="${nowKey}">
       <span class="now-dot"></span>

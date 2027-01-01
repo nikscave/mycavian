@@ -55,10 +55,10 @@
 No app, no account, no setup password:
 
 1. Power up the module. It opens the open Wi-Fi hotspot **`Cavian-Setup`** (no password).
-2. Join it from your phone/tablet/PC. The captive portal should open automatically; otherwise open **`http://mycavian.local`** or **`http://192.168.4.1`**.
-3. Pick your 2.4 GHz home Wi-Fi, enter its password, and save/reboot. The module joins your network and lives at **`http://mycavian.local`** — Studio is at **`http://mycavian.local/studio.html`**. If it can't join the saved network, it automatically reopens the open **`Cavian-Setup`** hotspot.
+2. Join it from your phone/tablet/PC. The captive portal should open automatically; otherwise open **`http://cavian.laneshift.local`** or **`http://192.168.4.1`**.
+3. Pick your 2.4 GHz home Wi-Fi, enter its password, and save/reboot. The module joins your network and lives at **`http://cavian.laneshift.local`** — Studio is at **`http://cavian.laneshift.local/studio.html`**. If it can't join the saved network, it automatically reopens the open **`Cavian-Setup`** hotspot.
 
-Why `mycavian.local`: it’s short, memorable, matches the project/brand, works with mDNS on Mac/iOS/Windows/modern Android, and the setup hotspot’s captive DNS resolves the same name. `192.168.4.1` and the router-assigned IP always remain as fallbacks. You can rename the hotspot or add a WPA2 password later in Settings.
+Why `cavian.laneshift.local`: it combines the Cavian brand with the LaneShift product, uses the required mDNS `.local` suffix, works with mDNS on Mac/iOS/Windows/modern Android, and the setup hotspot’s captive DNS resolves the same name. `192.168.4.1` and the router-assigned IP always remain as fallbacks. You can rename the hotspot or add a WPA2 password later in Settings.
 
 ## Cavian LaneShift for VCV Rack
 
@@ -81,7 +81,7 @@ End users can install or update the ESP32 from a normal desktop browser — no t
 - **Installer & device portal:** <https://nikscave.github.io/mycavian/install.html>
 - **Fresh install (new board or reset):** writes bootloader, partition table, app and a default LittleFS image (replaces patterns, Track, settings and samples); recommended first install for a blank ESP32. From 2.0.0-alpha.8, Wi-Fi credentials are also mirrored in ESP32 NVS so a reflash keeps reconnecting to the main Wi-Fi (a first install from older firmware starts on `Cavian-Setup`).
 - **Update existing board:** writes bootloader, partition table, boot_app0 and app but leaves LittleFS at `0x210000` untouched; keeps Wi-Fi settings, patterns, Track, UI state and uploaded WAV samples. The Studio and web pages live in LittleFS, so Update keeps the existing on-board Studio version.
-- **WAV upload portal:** after the module is on Wi-Fi (or in setup hotspot mode), open `http://mycavian.local/samples.html` (fallback `http://192.168.4.1/samples.html`) to drag & drop WAV files straight to the ESP32. It is embedded in the app firmware, so a firmware update adds it without touching user data. On a PC you can browse a mounted network share from the file picker.
+- **WAV upload portal:** after the module is on Wi-Fi (or in setup hotspot mode), open `http://cavian.laneshift.local/samples.html` (fallback `http://192.168.4.1/samples.html`) to drag & drop WAV files straight to the ESP32. It is embedded in the app firmware, so a firmware update adds it without touching user data. On a PC you can browse a mounted network share from the file picker.
 
 The firmware manifests and compiled binaries live under [`firmware/`](firmware/) in this public repo. The **Cavian2 source stays private**; a private release script (`firmware/cavian_host/scripts/export_public_firmware.py`) exports only the compiled app/LittleFS/bootloader/partition images, ESP Web Tools manifests and checksums into `firmware/`. Build public releases **without `--persist`** so no local Wi-Fi or patterns are included.
 
