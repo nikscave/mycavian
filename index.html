@@ -335,7 +335,7 @@ h3 { font-family: 'Barlow Condensed', sans-serif; font-weight: 600; font-size: 2
 .setup-card .stepnum::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 10px var(--accent); }
 .setup-card h3 { margin-bottom: 8px; }
 .setup-card p { margin: 0; color: var(--muted); font-size: 14.5px; line-height: 1.55; }
-.setup-card code, .setup-note code { font-family: 'IBM Plex Mono', monospace; font-size: .86em; color: var(--ink); background: var(--surface-2); border: 1px solid var(--line-soft); border-radius: 4px; padding: 1px 5px; }
+.setup-card code, .setup-note code { font-family: 'IBM Plex Mono', monospace; font-size: .86em; color: var(--ink); background: var(--surface-2); border: 1px solid var(--line-soft); border-radius: 4px; padding: 1px 5px; overflow-wrap: anywhere; }
 .setup-card.wide { grid-column: 1 / -1; display: flex; gap: 24px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
 .setup-card.wide p { max-width: 720px; }
 .setup-note { margin-top: 14px; border: 1px dashed var(--line); border-radius: 12px; padding: 14px 16px; color: var(--muted); font-size: 13.5px; line-height: 1.6; }
@@ -375,7 +375,9 @@ footer { border-top: 1px solid var(--line-soft); padding: 34px 0 40px; color: va
   .stat:nth-child(odd) { border-left: 0; padding-left: 0; }
   .stat:nth-child(even) { border-left: 1px solid var(--line-soft); padding-left: 14px; }
   .stat:nth-child(n+3) { border-top: 1px solid var(--line-soft); }
-  .feature-grid, .kits-grid, .board-cards { grid-template-columns: 1fr; }
+  .feature-grid, .kits-grid, .board-cards, .setup-grid { grid-template-columns: 1fr; }
+  .setup-grid { gap: 12px; }
+  .setup-card { padding: 18px 16px; }
   section { padding: 54px 0; }
   .board-card { min-height: 300px; }
   .board-card img { height: 270px; }
