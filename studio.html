@@ -444,6 +444,15 @@ button:focus-visible { outline: 2px dashed #fff; outline-offset: 2px; }
 .step-cell.gate::after { content: ''; position: absolute; left: 14%; right: 14%; bottom: 5px; height: 4px; border-radius: 2px; background: var(--gate-bar); }
 .step-cell.has-playhead { box-shadow: inset 0 3px 0 var(--accent), inset 0 -3px 0 var(--accent); border-color: var(--accent); z-index: 1; }
 
+.pattern-edit-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 8px 0 0; padding: 6px 6px 6px 10px; border-radius: 10px; border: 1px solid var(--line-soft); background: var(--surface); }
+.pattern-now { display: inline-flex; align-items: center; gap: 6px; min-width: 0; color: var(--muted); font-family: 'IBM Plex Mono', monospace; font-size: 8.5px; font-weight: 600; letter-spacing: .03em; line-height: 1.35; }
+.pattern-now > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.pattern-now .pn-dot { flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--dim); }
+.pattern-now.live { color: var(--accent); }
+.pattern-now.live .pn-dot { background: var(--accent); box-shadow: 0 0 8px var(--accent-border); }
+.pattern-edit-btn { flex: none; height: 40px; padding: 0 11px; border-color: var(--accent-border); background: var(--accent-soft); color: var(--accent); font-size: 10px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; white-space: nowrap; }
+.pattern-edit-btn:hover { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
+
 /* ---------- banks ---------- */
 .bank-head, .route-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 6px 2px 8px; }
 .route-modebar { display: grid; grid-template-columns: 1fr 1fr; margin: 0 0 10px; }
@@ -1616,6 +1625,7 @@ const state = {
   voices: ['kick', 'snare', 'clap', 'chat', 'ohat', 'tom', 'cowbell', 'zap'],
   hostHydrated: false,
   hostOfflineLocal: false,
+  hostActiveHold: null,
   _deviceFlags: null,
   notes: [],
   noteEditStep: 0,
@@ -1643,10 +1653,8 @@ const state = {
   rigStaleAnnounced: null
 };
 
-try {
-  const savedBrand = localStorage.getItem('cavian.brand');
-  if (BRANDS.some(b => b.name === savedBrand)) state.brand = savedBrand;
-} catch (e) {}
+try { localStorage.removeItem('cavian.brand'); } catch (e) {}
+state.brand = 'LaneShift';
 try {
   const savedTheme = localStorage.getItem('cavian.theme');
   if (THEMES.some(t => t.id === savedTheme)) state.theme = savedTheme;
@@ -2042,7 +2050,7 @@ function renderBanks() {
     <div class="bank-head">
       <div>
         <div class="view-title">Patterns</div>
-        <div class="bank-sub">Tap a Pattern to edit it — ×N marks parts in the Track</div>
+        <div class="bank-sub">Tap a Pattern to audition it here — Edit in Grid opens it for editing</div>
       </div>
     </div>
     <div class="bank-copy-row">
@@ -2061,7 +2069,7 @@ function renderBanks() {
     h += `<div class="bank-g">B${g + 1}</div>`;
     for (let p = 0; p < 8; p++) {
       const active = g === state.group && p === state.preset;
-      const playing = state.routeEnabled && g === state.playGroup && p === state.playPreset;
+      const playing = state.playing && g === state.playGroup && p === state.playPreset;
       const dens = densityOf(g, p);
       const rc = routeCounts[g + '_' + p] || 0;
       const has = dens > 0;
@@ -2075,7 +2083,18 @@ function renderBanks() {
       </button>`;
     }
   }
-  h += `</div>
+  h += `</div>`;
+  const auditioning = state.playing && !state.routeEnabled && state.group === state.playGroup && state.preset === state.playPreset;
+  const trackOn = state.playing && state.routeEnabled && state.route.length;
+  const patStatus = auditioning
+    ? `Auditioning ${sectionShort(state.group, state.preset)}`
+    : (trackOn
+      ? `Track playing ${sectionShort(state.playGroup, state.playPreset)} · tap a Pattern to audition`
+      : `Selected ${sectionShort(state.group, state.preset)}`);
+  h += `<div class="pattern-edit-row">
+      <span class="pattern-now ${auditioning ? 'live' : ''}"><span class="pn-dot" aria-hidden="true"></span><span>${escHtml(patStatus)}</span></span>
+      <button class="btn ghost pattern-edit-btn" data-action="edit-selected-pattern" aria-label="Edit ${escHtml(sectionName(state.group, state.preset))} in Grid">Edit in Grid →</button>
+    </div>
     ${emptyBanks.length ? `<button class="btn ghost" data-action="toggle-empty-banks" style="width:100%;height:34px;margin-top:8px;font-size:11px">${state.showEmptyBanks ? 'Hide empty Banks' : `Show ${hiddenCount} empty Bank${hiddenCount === 1 ? '' : 's'}`}</button>` : ''}
     <button class="btn bank-lib-btn" data-action="open-play-sounds"><svg class="btn-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>Songs &amp; starters · styles &amp; breaks</button>
     <div class="bank-actions one">
@@ -2312,35 +2331,34 @@ function stepFilledSlot(dir) {
 function chooseSlot(g, p, opts) {
   opts = opts || {};
   if (!Number.isInteger(g) || !Number.isInteger(p) || g < 0 || g > 7 || p < 0 || p > 7) return false;
-  const wasTrack = state.routeEnabled;
   closeLaneSheetIfOpen();
-  let landedPart = -1;
-  if (state.routeEnabled && state.route.length) {
-    const partIdx = findRoutePartIndex(g, p);
-    if (partIdx >= 0) {
-      state.routeIndex = partIdx;
-      state.routePlayed = 0;
-      state.cycleIndex = 0;
-      state.queuedAction = null;
-      const st = state.route[partIdx];
-      state.playGroup = st.g;
-      state.playPreset = st.p;
-      state.group = g;
-      state.preset = p;
-      state.editingTrackPart = null;
-      queueHostTrackJump(partIdx, 0);
-      landedPart = partIdx;
-    }
-  }
-  if (landedPart < 0) switchPlayPattern(g, p);
-  if (state.mode === 'play') {
-    state.playPages = buildPlayPagesFromCurrent();
-    renderPlay();
-    updatePlayPlayingPages();
+  if (opts.audition) {
+    // Patterns page = soundboard: tap a Pattern to loop just that one.
+    // Transport keeps running if it was already playing; Track mode turns off.
+    switchPlayPattern(g, p);
   } else {
-    if (state.tab === 'banks' || opts.toLanes) state.tab = 'sequence';
-    renderTab();
+    let landedPart = -1;
+    if (state.routeEnabled && state.route.length) {
+      const partIdx = findRoutePartIndex(g, p);
+      if (partIdx >= 0) {
+        state.routeIndex = partIdx;
+        state.routePlayed = 0;
+        state.cycleIndex = 0;
+        state.queuedAction = null;
+        const st = state.route[partIdx];
+        state.playGroup = st.g;
+        state.playPreset = st.p;
+        state.group = g;
+        state.preset = p;
+        state.editingTrackPart = null;
+        queueHostTrackJump(partIdx, 0);
+        landedPart = partIdx;
+      }
+    }
+    if (landedPart < 0) switchPlayPattern(g, p);
   }
+  if (opts.toLanes) state.tab = 'sequence';
+  renderTab();
   closeSheet();
   return true;
 }
@@ -2450,7 +2468,7 @@ function openSlotPicker() {
   state.route.forEach(r => { const k = r.g + '_' + r.p; routeCounts[k] = (routeCounts[k] || 0) + 1; });
   const letters = 'ABCDEFGH';
   let h = `<h3 class="sheet-title">64 Patterns</h3>
-    <p class="sheet-sub">Tap any Pattern to edit and loop it. Empty Patterns can be used for new variations.</p>
+    <p class="sheet-sub">Tap any Pattern to select it and loop it. Empty Patterns can be used for new variations.</p>
     <div class="bank-grid slot-grid"><div></div>`;
   for (let p = 0; p < 8; p++) h += `<div class="bank-p">${letters[p]}</div>`;
   for (let g = 0; g < 8; g++) {
@@ -3108,6 +3126,7 @@ function editTrackPart(i) {
   state.hostTrackPosOverride = null;
   state.queuedAction = null;
   state.followRoute = false;
+  lockHostActivePattern(st.g, st.p);
   return true;
 }
 
@@ -3239,22 +3258,16 @@ function openSoundSheet() {
 function openAppearanceSheet(scrollTop = 0) {
   const t = currentTheme();
   const themeBtns = THEMES.map(th => `<button class="tpl-btn ${th.id === state.theme ? 'active' : ''}" data-action="pick-theme" data-theme="${th.id}" aria-pressed="${th.id === state.theme}"><i class="tsw" style="background:${th.sw.app};border-color:${th.sw.accent};box-shadow:inset 0 0 0 2px ${th.sw.pad}"></i>${th.name}</button>`).join('');
-  const brandBtns = BRANDS.map(b => `<button class="tpl-btn ${b.name === state.brand ? 'active' : ''}" data-action="pick-brand" data-brand="${b.name}" aria-pressed="${b.name === state.brand}">${b.name}</button>`).join('');
   openSheet(`<h3 class="sheet-title">Appearance</h3>
-    <p class="sheet-sub">Make Studio yours. Changes apply instantly and this sheet stays open so you can compare.</p>
+    <p class="sheet-sub">Pick a theme. Changes apply instantly and this sheet stays open so you can compare.</p>
     <div class="appearance-preview">
       <span class="ap-swatch" aria-hidden="true" style="background:${t.sw.app};border-color:${t.sw.accent}"><i style="background:${t.sw.accent}"></i><i style="background:${t.sw.pad}"></i></span>
-      <div class="ap-info"><b>${escHtml(t.name)}</b><small>Current theme · ${escHtml(currentBrand().name)}</small></div>
+      <div class="ap-info"><b>${escHtml(t.name)}</b><small>Current theme · LaneShift</small></div>
     </div>
     <div class="appearance-section">
       <div class="view-title">Theme</div>
       <div class="theme-chips">${themeBtns}</div>
       <p class="appearance-note">Tap any theme to preview it live. Your choice is saved on this device.</p>
-    </div>
-    <div class="appearance-section">
-      <div class="view-title">Working name</div>
-      <div class="brand-chips">${brandBtns}</div>
-      <p class="appearance-note">Changes the small name under CAVIAN in the header. Current: <b>Cavian ${escHtml(currentBrand().name)}</b>.</p>
     </div>
     <div class="swing-actions" style="margin-top:14px;grid-template-columns:1fr"><button class="btn primary" data-action="close-sheet">Done</button></div>`);
   const body = sheet.querySelector('.sheet-body');
@@ -3364,7 +3377,7 @@ function openMoreSheet() {
         <span class="mr-arrow" aria-hidden="true">›</span>
       </button>
       <button class="more-row" data-action="open-appearance">
-        <span class="mr-main"><span class="mr-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18c1.5 0 2.2-1 2.2-2.1 0-1.6-1.5-1.9-1.5-3.2 0-1 .8-1.7 2.2-1.7H17a4 4 0 0 0 4-4c0-4-4-7-9-7z"/><circle cx="7.5" cy="11" r="1.1" fill="currentColor" stroke="none"/><circle cx="11" cy="7.5" r="1.1" fill="currentColor" stroke="none"/><circle cx="15.5" cy="8.5" r="1.1" fill="currentColor" stroke="none"/></svg></span><span><b>Appearance</b><small>${escHtml(currentTheme().name)} theme · ${escHtml(currentBrand().name)}</small></span></span>
+        <span class="mr-main"><span class="mr-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18c1.5 0 2.2-1 2.2-2.1 0-1.6-1.5-1.9-1.5-3.2 0-1 .8-1.7 2.2-1.7H17a4 4 0 0 0 4-4c0-4-4-7-9-7z"/><circle cx="7.5" cy="11" r="1.1" fill="currentColor" stroke="none"/><circle cx="11" cy="7.5" r="1.1" fill="currentColor" stroke="none"/><circle cx="15.5" cy="8.5" r="1.1" fill="currentColor" stroke="none"/></svg></span><span><b>Appearance</b><small>${escHtml(currentTheme().name)} theme</small></span></span>
         <span class="mr-arrow" aria-hidden="true">›</span>
       </button>
       <button class="more-row" data-action="open-arrange">
@@ -4928,6 +4941,20 @@ function pinEditing() {
   return false;
 }
 
+function lockHostActivePattern(g, p) {
+  // Keep local Pattern choice authoritative while the browser disables Track
+  // and pushes the new active Bank·Pattern to the ESP32. Without this, the
+  // next host_tick/status still reporting the old Pattern would snap the UI
+  // (and the outgoing sync payload) back before the device acknowledges it.
+  if (state.hostOnline) state.hostActiveHold = { group: g, preset: p, until: Date.now() + 3000 };
+}
+function hostActiveSwitchAllowed(group, preset) {
+  const hold = state.hostActiveHold;
+  if (!hold) return true;
+  if (Date.now() > hold.until) { state.hostActiveHold = null; return true; }
+  if (group === hold.group && preset === hold.preset) { state.hostActiveHold = null; return true; }
+  return false;
+}
 function switchPlayPattern(g, p) {
   // Tapping a Pattern means "show me / loop this one": what you see is what
   // you hear. Track mode is resumed deliberately with Play Track.
@@ -4939,6 +4966,7 @@ function switchPlayPattern(g, p) {
   state.playPreset = p;
   state.cycleIndex = 0;
   state.hostTrackPosOverride = null;
+  lockHostActivePattern(g, p);
   if (state.group !== g || state.preset !== p) closeLaneSheetIfOpen();
   state.group = g;
   state.preset = p;
@@ -6288,6 +6316,7 @@ function doAction(action, el) {
       state.cycleIndex = 0;
       state.queuedAction = null;
       state.hostTrackPosOverride = null;
+      lockHostActivePattern(state.group, state.preset);
       if (state.mode === 'play') state.playPages = buildPlayPagesFromCurrent();
       renderTab();
       break;
@@ -6650,10 +6679,15 @@ function doAction(action, el) {
         renderTab();
         toast(`B${g + 1} · P${p + 1} loop ${state.presetLoops[g][p] ? 'ON' : 'OFF'}`);
       } else {
-        chooseSlot(g, p, { toLanes: true });
+        chooseSlot(g, p, { audition: true });
       }
       break;
     }
+    case 'edit-selected-pattern':
+      closeSheet();
+      state.tab = 'sequence';
+      renderTab();
+      break;
     case 'open-snapshots':
       openSnapshotsSheet(el.dataset.mode);
       break;
@@ -6919,17 +6953,6 @@ function doAction(action, el) {
       closeSheet();
       renderTab();
       toast(`HW${slot + 1} cleared`);
-      break;
-    }
-    case 'pick-brand': {
-      state.brand = el.dataset.brand;
-      try { localStorage.setItem('cavian.brand', state.brand); } catch (err) {}
-      updateBrand();
-      if (sheetBackdrop.classList.contains('open') && sheet.querySelector('.sheet-title')?.textContent.trim() === 'Appearance') {
-        const scroll = sheet.querySelector('.sheet-body')?.scrollTop || 0;
-        openAppearanceSheet(scroll);
-      }
-      toast(`Working name: Cavian ${state.brand}`);
       break;
     }
     case 'pick-theme': {
@@ -9407,8 +9430,19 @@ bootStudio().catch(function (e) {
       });
       bpmChanged = true;
     }
-    if (!state.editingTrackPart && typeof tick.activeGroup === 'number') state.playGroup = tick.activeGroup;
-    if (!state.editingTrackPart && typeof tick.activePreset === 'number') state.playPreset = tick.activePreset;
+    if (!state.editingTrackPart) {
+      var hasHg = typeof tick.activeGroup === 'number';
+      var hasHp = typeof tick.activePreset === 'number';
+      if (hasHg && hasHp) {
+        if (hostActiveSwitchAllowed(tick.activeGroup, tick.activePreset)) {
+          state.playGroup = tick.activeGroup;
+          state.playPreset = tick.activePreset;
+        }
+      } else {
+        if (hasHg) state.playGroup = tick.activeGroup;
+        if (hasHp) state.playPreset = tick.activePreset;
+      }
+    }
     if (typeof tick.step === 'number') {
       var hs = ((Math.round(tick.step) % 8) + 8) % 8;
       if (!state.playing) {
@@ -9548,7 +9582,7 @@ bootStudio().catch(function (e) {
         if (status.active && Number.isInteger(status.active.group) && Number.isInteger(status.active.preset)) {
           var sg = Math.max(0, Math.min(7, status.active.group));
           var sp = Math.max(0, Math.min(7, status.active.preset));
-          if (state.playGroup !== sg || state.playPreset !== sp) {
+          if (hostActiveSwitchAllowed(sg, sp) && (state.playGroup !== sg || state.playPreset !== sp)) {
             state.playGroup = sg; state.playPreset = sp;
           }
         }
