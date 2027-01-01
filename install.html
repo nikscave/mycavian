@@ -55,7 +55,30 @@ h1 span{color:var(--accent)}
 .files{margin-top:12px;font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--dim);display:flex;flex-direction:column;gap:5px}
 .files a{color:var(--muted);text-decoration:underline;text-underline-offset:2px}.files a:hover{color:var(--accent)}
 footer{border-top:1px solid var(--line-soft);margin-top:34px;padding:22px 0 40px;color:var(--dim);font-size:12px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
-@media(max-width:760px){.grid{grid-template-columns:1fr}.nav-links{gap:12px}.nav-links a{font-size:12px}.hero{padding-top:36px}}
+
+.flash-callout{display:flex;gap:10px;align-items:flex-start;margin:0 0 16px;padding:11px 13px;border-radius:12px;border:1px solid var(--accent-line);background:var(--accent-soft);font-size:13px;color:#dfe9b5}
+.flash-callout b{color:var(--accent)}
+.flash-callout .fc-ic{flex:none;width:20px;height:20px;color:var(--accent);display:inline-flex;margin-top:1px}
+.fg-backdrop{position:fixed;inset:0;z-index:100;background:rgba(3,5,6,.78);backdrop-filter:blur(7px);display:flex;align-items:center;justify-content:center;padding:18px}
+.fg-backdrop[hidden]{display:none}
+.fg-modal{position:relative;width:min(520px,100%);max-height:92vh;overflow:auto;background:linear-gradient(180deg,rgba(16,20,23,.99),rgba(10,13,15,.99));border:1px solid var(--line);border-radius:18px;padding:22px;box-shadow:0 26px 80px rgba(0,0,0,.6)}
+.fg-close{position:absolute;right:12px;top:12px;width:36px;height:36px;border-radius:8px;border:1px solid var(--line-soft);background:var(--surface);color:var(--muted);font-size:18px;line-height:1;cursor:pointer}
+.fg-close:hover{color:var(--ink);border-color:var(--line)}
+.fg-modal h2{margin:12px 0 8px;font-family:'Barlow Condensed',sans-serif;font-size:30px;line-height:1;letter-spacing:.02em;text-transform:uppercase}
+.fg-modal p{margin:0 0 12px;color:var(--muted);font-size:14px;line-height:1.5}
+.fg-board label{display:block;font-family:'IBM Plex Mono',monospace;font-size:9px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:5px}
+.fg-board input{width:100%;height:44px;border-radius:9px;border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:0 11px;font-family:'IBM Plex Mono',monospace;font-size:12px}
+.fg-board input:focus{outline:2px dashed var(--accent-line);outline-offset:1px;border-color:var(--accent-line)}
+.fg-hint{margin-top:5px;color:var(--dim);font-size:11px;line-height:1.45}
+.fg-hint code{font-family:'IBM Plex Mono',monospace;color:var(--muted);font-size:10px}
+.fg-status{margin:13px 0;padding:10px 12px;border-radius:10px;border:1px solid var(--line-soft);background:var(--surface);font-size:13px;color:var(--muted);line-height:1.45}
+.fg-status.ok{border-color:var(--accent-line);background:var(--accent-soft);color:#e6f3b5}
+.fg-status.warn{border-color:rgba(255,174,61,.4);background:rgba(255,174,61,.08);color:#ffd29a}
+.fg-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.fg-actions .btn{flex:1 1 150px}
+.fg-actions .btn.wide{flex-basis:100%}
+@media(max-width:760px){.grid{grid-template-columns:1fr}.nav-links{gap:12px}.nav-links a{font-size:12px}.hero{padding-top:36px}.fg-actions .btn{flex-basis:100%}}
+
 </style>
 </head>
 <body>
@@ -77,6 +100,7 @@ footer{border-top:1px solid var(--line-soft);margin-top:34px;padding:22px 0 40px
 </div></header>
 
 <main class="wrap">
+  <div class="flash-callout"><span class="fc-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 5 6v6c0 4.5 3 7.5 7 9 4-1.5 7-4.5 7-9V6z"/><path d="m9 12 2 2 4-4"/></svg></span><span><b>Before you flash:</b> clicking Fresh install or Update opens a quick backup check. If your board has saved snapshots, the installer asks you to download a backup file before flashing. <b>Update</b> keeps LittleFS; <b>Fresh install</b> erases it.</span></div>
   <div class="grid">
     <section class="card accent">
       <div class="eyebrow">New ESP32 · recommended first install</div>
@@ -136,6 +160,27 @@ footer{border-top:1px solid var(--line-soft);margin-top:34px;padding:22px 0 40px
   </div>
 </main>
 
+<div class="fg-backdrop" id="flashGate" hidden>
+  <div class="fg-modal" role="dialog" aria-modal="true" aria-labelledby="fgTitle" id="fgModal">
+    <button class="fg-close" id="fgClose" type="button" aria-label="Close">×</button>
+    <div class="kicker"><span class="dot"></span> Before flashing</div>
+    <h2 id="fgTitle">Back up this board first?</h2>
+    <p id="fgIntro"></p>
+    <div class="fg-board">
+      <label for="fgBoardUrl">Board address on your Wi-Fi</label>
+      <input id="fgBoardUrl" type="url" inputmode="url" spellcheck="false" placeholder="http://mycavian.local" aria-describedby="fgHint">
+      <div class="fg-hint" id="fgHint">Default is <code>http://mycavian.local</code>. If that doesn't open, use your board's IP such as <code>http://192.168.1.33</code>.</div>
+    </div>
+    <div class="fg-status" id="fgStatus" role="status">Not checked yet. Open the board backup page to check for saved snapshots.</div>
+    <div class="fg-actions">
+      <button class="btn primary" id="fgOpen" type="button">Check &amp; open board backup ↗</button>
+      <button class="btn" id="fgContinue" type="button" disabled>Continue to flash</button>
+      <button class="btn ghost" id="fgSkip" type="button">Flash without backup</button>
+      <button class="btn ghost" id="fgCancel" type="button">Cancel</button>
+    </div>
+  </div>
+</div>
+
 <footer class="wrap">
   <span>YourModulesMayVary · Cavian LaneShift</span>
   <span><a href="index.html">Home</a> · <a href="studio.html">Studio demo</a> · <a href="#top" onclick="window.scrollTo({top:0,behavior:'smooth'});return false;">Back to top ↑</a></span>
@@ -159,6 +204,145 @@ footer{border-top:1px solid var(--line-soft);margin-top:34px;padding:22px 0 40px
       add('firmware/' + name, name + ' · ' + Math.round((f.bytes||0)/1024) + ' KB' + (f.role ? ' · ' + f.role : ''));
     });
   } catch (e) {}
+})();
+
+(function(){
+  const gate = document.getElementById('flashGate');
+  const modal = document.getElementById('fgModal');
+  const intro = document.getElementById('fgIntro');
+  const boardUrlInput = document.getElementById('fgBoardUrl');
+  const statusEl = document.getElementById('fgStatus');
+  const openBtn = document.getElementById('fgOpen');
+  const continueBtn = document.getElementById('fgContinue');
+  const skipBtn = document.getElementById('fgSkip');
+  const cancelBtn = document.getElementById('fgCancel');
+  const closeBtn = document.getElementById('fgClose');
+  let pendingHost = null;
+  let bypassHost = null;
+  let backupPopup = null;
+  let checked = false;
+  let snapCount = 0;
+  let backupDone = false;
+  try {
+    const saved = localStorage.getItem('cavian.installerBoardUrl');
+    if (saved) boardUrlInput.value = saved;
+  } catch (e) {}
+  if (!boardUrlInput.value) boardUrlInput.value = 'http://mycavian.local';
+
+  function normalizeBoardUrl(raw) {
+    let v = String(raw || '').trim();
+    if (!v) v = 'http://mycavian.local';
+    if (!/^https?:\/\//i.test(v)) v = 'http://' + v;
+    return v.replace(/\/+$/, '').replace(/\/studio\.html.*$/i, '');
+  }
+  function setStatus(text, cls) {
+    statusEl.innerHTML = text;
+    statusEl.className = 'fg-status' + (cls ? ' ' + cls : '');
+  }
+  function resetGate(host) {
+    pendingHost = host;
+    backupPopup = null;
+    checked = false;
+    snapCount = 0;
+    backupDone = false;
+    continueBtn.disabled = true;
+    continueBtn.textContent = 'Continue to flash';
+    const manifest = (host.getAttribute('manifest') || '').toLowerCase();
+    const fresh = manifest.includes('full');
+    intro.innerHTML = fresh
+      ? '<b>Fresh install</b> replaces the LittleFS partition: unsaved patterns, Track, settings, uploaded WAV samples and saved snapshots on the board are erased. Check the board for snapshots and download a backup first.'
+      : '<b>Update</b> keeps LittleFS (patterns, Track, samples and snapshots) on the board, but a backup is still recommended before any firmware flash. Check the board for snapshots first.';
+    openBtn.textContent = 'Check & open board backup ↗';
+    setStatus('Not checked yet. Open the board backup page to check for saved snapshots.');
+    gate.hidden = false;
+    setTimeout(() => boardUrlInput.focus(), 20);
+  }
+  function closeGate() {
+    gate.hidden = true;
+    pendingHost = null;
+    if (backupPopup && !backupPopup.closed) {
+      try { backupPopup.focus(); } catch (e) {}
+    }
+  }
+  function openBoardBackup() {
+    const base = normalizeBoardUrl(boardUrlInput.value);
+    boardUrlInput.value = base;
+    try { localStorage.setItem('cavian.installerBoardUrl', base); } catch (e) {}
+    const url = base + '/studio.html?flashBackup=1';
+    backupPopup = window.open(url, 'cavianFlashBackup', 'width=500,height=860,resizable=yes');
+    checked = false;
+    snapCount = 0;
+    backupDone = false;
+    continueBtn.disabled = true;
+    if (!backupPopup) {
+      setStatus('Popup blocked. Allow popups for this page and tap the button again, or <a href="' + url + '" target="_blank" rel="noopener" style="color:var(--accent);text-decoration:underline">open the board backup page</a> and then choose “Flash without backup” after downloading.', 'warn');
+      return;
+    }
+    openBtn.textContent = 'Reopen board backup ↗';
+    setStatus('Checking <code>' + base + '</code> for saved snapshots…');
+    setTimeout(() => {
+      if (!checked && pendingHost) {
+        setStatus('Waiting for the board backup page… Make sure <code>' + base + '</code> opens in the popup (edit the address if your board uses a different IP), or use “Flash without backup” after backing up manually.', 'warn');
+      }
+    }, 7000);
+  }
+  function continueToFlash() {
+    if (!pendingHost) return;
+    const host = pendingHost;
+    pendingHost = null;
+    gate.hidden = true;
+    bypassHost = host;
+    const btn = host.querySelector('[slot="activate"]');
+    if (btn) btn.click();
+  }
+  window.addEventListener('message', function(e) {
+    const d = e.data;
+    if (!d || d.type !== 'cavian-flash-backup') return;
+    if (backupPopup && e.source !== backupPopup) return;
+    const n = Number(d.count) || 0;
+    if (d.phase === 'checked') {
+      checked = true;
+      snapCount = n;
+      if (n > 0) {
+        setStatus('Found <b>' + n + ' saved snapshot' + (n === 1 ? '' : 's') + '</b> on this board. In the backup popup, tap <b>Download backup file</b>, then <b>Backup done — continue to flash</b>.', 'warn');
+        continueBtn.disabled = true;
+        openBtn.textContent = 'Reopen board backup ↗';
+      } else {
+        setStatus('✓ Board checked — <b>no saved snapshots found</b>. Nothing to back up; you can continue to flash.', 'ok');
+        continueBtn.disabled = false;
+      }
+    } else if (d.phase === 'done') {
+      backupDone = true;
+      snapCount = Math.max(snapCount, n);
+      setStatus('✓ <b>Backup confirmed</b> — ' + (snapCount || 0) + ' snapshot' + (snapCount === 1 ? '' : 's') + ' handled. You can continue to flash.', 'ok');
+      continueBtn.disabled = false;
+    }
+  });
+  document.addEventListener('click', function(e) {
+    const host = e.target && e.target.closest ? e.target.closest('esp-web-install-button') : null;
+    if (!host) return;
+    if (bypassHost === host) { bypassHost = null; return; }
+    const active = host.querySelector('[slot="activate"]');
+    if (!active) return;
+    e.preventDefault();
+    e.stopPropagation();
+    e.stopImmediatePropagation();
+    resetGate(host);
+  }, true);
+  openBtn.addEventListener('click', openBoardBackup);
+  continueBtn.addEventListener('click', continueToFlash);
+  skipBtn.addEventListener('click', function() {
+    if (checked && snapCount > 0 && !backupDone) {
+      if (!window.confirm('Flash without backing up ' + snapCount + ' snapshot' + (snapCount === 1 ? '' : 's') + '? Fresh install will erase them.')) return;
+    }
+    continueToFlash();
+  });
+  cancelBtn.addEventListener('click', closeGate);
+  closeBtn.addEventListener('click', closeGate);
+  gate.addEventListener('click', function(e) { if (e.target === gate) closeGate(); });
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape' && !gate.hidden) closeGate();
+  });
 })();
 </script>
 </body>
