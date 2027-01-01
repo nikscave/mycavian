@@ -374,6 +374,20 @@ button:focus-visible { outline: 2px dashed #fff; outline-offset: 2px; }
 .rig-send.stale { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
 .rig-send:active { transform: translateY(1px); }
 
+/* ---------- audio routing (ESP32 / Phone / Both) ---------- */
+.audio-mode-wrap { margin-top: 9px; padding-top: 9px; border-top: 1px solid var(--line-soft); }
+.audio-mode-label { margin: 0 2px 5px; font-family: 'IBM Plex Mono', monospace; font-size: 8.5px; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; color: var(--dim); }
+.audio-mode-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 3px; border: 1px solid var(--line); border-radius: 8px; background: var(--well); }
+.audio-mode-btn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 48px; padding: 4px 3px; border: 1px solid transparent; border-radius: 6px; background: transparent; color: var(--muted); cursor: pointer; touch-action: manipulation; line-height: 1.05; }
+.audio-mode-btn b { font-family: 'Barlow', sans-serif; font-size: 11.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--text); }
+.audio-mode-btn small { font-family: 'IBM Plex Mono', monospace; font-size: 7.5px; font-weight: 500; letter-spacing: .02em; text-transform: uppercase; color: var(--dim); white-space: nowrap; }
+.audio-mode-btn:hover { border-color: var(--line); color: var(--text); }
+.audio-mode-btn.active { background: var(--key-on-bg); border-color: transparent; }
+.audio-mode-btn.active b, .audio-mode-btn.active small { color: var(--key-on-ink); }
+.audio-mode-btn.active small { opacity: .72; }
+.audio-mode-help { margin: 7px 2px 0; color: var(--muted); font-size: 11px; line-height: 1.45; }
+.audio-mode-help b { color: var(--text); font-weight: 600; }
+
 
 /* ---------- view + shared ---------- */
 .view { flex: 1; padding: 4px calc(12px + env(safe-area-inset-right)) 14px calc(12px + env(safe-area-inset-left)); }
@@ -1735,6 +1749,7 @@ const state = {
   outFx: { vcoCutoff: 100, vcoReso: 0, vcoChorus: 0, vcoReverb: 0, subCutoff: 100, subReso: 0, subDrive: 0, subReverb: 0 },
   rigLinked: false,
   hostedAudio: false,
+  audioMode: 'esp32',
   hostOnline: false,
   hostLastSyncKey: '',
   hostUserDisabled: false,
@@ -1818,9 +1833,15 @@ try {
   if (THEMES.some(t => t.id === savedTheme)) state.theme = savedTheme;
 } catch (e) {}
 try {
-  // Remember an explicit "listen in browser" choice so a page refresh does not
-  // auto-link hosted audio and silence the browser monitor mid-song.
-  if (localStorage.getItem('cavian.browserAudio') === '1') state.hostUserDisabled = true;
+  // Audio routing preference: esp32 (board only), phone (browser only) or both
+  // (browser sound + board gates/DAC). Migrate the older browserAudio flag.
+  const savedAudioMode = localStorage.getItem('cavian.audioMode');
+  if (savedAudioMode === 'esp32' || savedAudioMode === 'phone' || savedAudioMode === 'both') {
+    state.audioMode = savedAudioMode;
+  } else if (localStorage.getItem('cavian.browserAudio') === '1') {
+    state.audioMode = 'phone';
+  }
+  state.hostUserDisabled = state.audioMode === 'phone';
 } catch (e) {}
 try {
   const s = JSON.parse(localStorage.getItem('cavian.activeSnapshot.v1') || 'null');
@@ -2064,26 +2085,48 @@ function renderOutputsDeck() {
   const linked = state.rigLinked;
   const online = !!state.hostOnline;
   const live = online || linked;
-  const audioOnDevice = online && !!state.hostedAudio;
+  const mode = ['esp32', 'phone', 'both'].indexOf(state.audioMode) >= 0 ? state.audioMode : 'esp32';
   const rig = rigSyncInfo(state.group, state.preset);
   const rigAria = rig.synced ? `On rig — re-send ${rig.name}` : (rig.stale ? `Update rig — ${rig.name} changed since last send` : `Send ${rig.name} to rig`);
   const outIcons = { gates: uiIcon('gates'), sound: uiIcon('sound'), both: uiIcon('both') };
   const btn = (id, label, sub, title) => `<button class="out-btn ${outs === id ? 'active' : ''}" data-action="set-outputs" data-outputs="${id}" aria-pressed="${outs === id}" title="${title}"><span class="out-ic" aria-hidden="true">${outIcons[id]}</span><span class="out-txt"><b>${label}</b><small>${sub}</small></span></button>`;
-  const srcActive = online ? audioOnDevice : linked;
-  const srcIcon = online ? (audioOnDevice ? uiIcon('board') : uiIcon('phone')) : (linked ? (state.hostedAudio ? uiIcon('board') : uiIcon('link')) : uiIcon('unlink'));
-  const srcLabel = online ? (audioOnDevice ? 'ESP32 audio' : 'Phone audio') : (linked ? (state.hostedAudio ? 'ESP32 audio' : 'Rig linked · live') : 'Rig offline · link');
-  const srcTitle = online
-    ? (audioOnDevice ? 'Sound plays on the ESP32 DAC — tap for phone audio' : 'Sound plays on this device — tap for ESP32 DAC')
-    : (linked ? (state.hostedAudio ? 'Host audio active on the ESP32 — tap for local browser audio' : 'Rig linked (simulated) — tap to go offline') : 'Rig offline — tap to link / send to the ESP32');
+  const srcActive = online ? mode !== 'phone' : linked;
+  const srcIcon = !online
+    ? (linked ? (state.hostedAudio ? uiIcon('board') : uiIcon('link')) : uiIcon('unlink'))
+    : (mode === 'both' ? uiIcon('both') : (mode === 'phone' ? uiIcon('phone') : uiIcon('board')));
+  const srcLabel = !online
+    ? (linked ? (state.hostedAudio ? 'ESP32 audio' : 'Rig linked · live') : 'Rig offline · link')
+    : (mode === 'both' ? 'Both · phone + ESP32' : (mode === 'phone' ? 'Phone audio' : 'ESP32 audio'));
+  const srcTitle = !online
+    ? (linked ? (state.hostedAudio ? 'Host audio active on the ESP32 — tap for local browser audio' : 'Rig linked (simulated) — tap to go offline') : 'Rig offline — tap to link / send to the ESP32')
+    : (mode === 'both' ? 'Phone + ESP32: browser sound plus board gates/DAC — tap to cycle routing'
+      : (mode === 'phone' ? 'Phone only: board DAC and gates muted — tap to cycle routing'
+        : 'ESP32 only: board DAC and gates — tap to cycle routing'));
+  const nextLabel = mode === 'esp32' ? 'Phone' : (mode === 'phone' ? 'Both' : 'ESP32');
+  const modeBtn = (id, label, sub, title) => `<button class="audio-mode-btn ${mode === id ? 'active' : ''}" data-action="set-audio-mode" data-mode="${id}" role="radio" aria-checked="${mode === id}" title="${title}" aria-label="${label}: ${title}"><b>${label}</b><small>${sub}</small></button>`;
+  const modeHelp = mode === 'both'
+    ? '<b>Phone + ESP32:</b> sound plays in this browser/phone <b>and</b> the ESP32 keeps sending its gate triggers and DAC audio.'
+    : (mode === 'phone'
+      ? '<b>Phone only:</b> sound plays in this browser/phone; ESP32 DAC and gate outputs are muted. Pick <b>Both</b> to keep them on.'
+      : '<b>ESP32 only:</b> gates and sound come from the board. Pick <b>Both</b> to also hear sound on this phone/computer.');
   el.innerHTML = `<div class="out-switch" role="group" aria-label="Outputs">
       ${btn('gates', 'Gates', '8 gate outs', 'Gates only — 8 trigger/gate outputs')}
       ${btn('sound', 'Sound', '2 stereo buses', 'Sound only — 8 voices on 2 stereo buses: CH1–4 = Out 1 (left), CH5–8 = Out 2 (right)')}
       ${btn('both', 'Both', 'gates + sound', 'Both — gate outputs and sound buses')}
     </div>
     <div class="rig-row">
-      <button class="rig-link ${srcActive ? 'on' : ''}" data-action="toggle-rig-link" aria-pressed="${srcActive}" title="${srcTitle}"><span class="rig-dot"></span><span class="rig-ic" aria-hidden="true">${srcIcon}</span>${srcLabel}</button>
+      <button class="rig-link ${srcActive ? 'on' : ''}" data-action="toggle-rig-link" aria-pressed="${srcActive}" title="${escHtml(srcTitle + ' — tap for ' + nextLabel)}"><span class="rig-dot"></span><span class="rig-ic" aria-hidden="true">${srcIcon}</span>${srcLabel}</button>
       ${live ? '' : `<button class="rig-send ${rig.synced ? 'synced' : (rig.stale ? 'stale' : '')}" data-action="send-rig" aria-label="${escHtml(rigAria)}" title="${escHtml(rigAria)}">${rig.synced ? 'On rig ✓' : (rig.stale ? 'Update rig' : 'Send to rig')}</button>`}
     </div>
+    ${online ? `<div class="audio-mode-wrap">
+      <div class="audio-mode-label">Audio routing</div>
+      <div class="audio-mode-grid" role="radiogroup" aria-label="Audio routing">
+        ${modeBtn('esp32', 'ESP32', 'Board only', 'Sound and gate triggers from the ESP32; browser is silent')}
+        ${modeBtn('phone', 'Phone', 'Browser only', 'Sound in this browser/phone; ESP32 DAC and gates muted')}
+        ${modeBtn('both', 'Both', 'Phone + board', 'Play sound in this browser/phone while ESP32 keeps sending triggers and DAC audio')}
+      </div>
+      <p class="audio-mode-help">${modeHelp}</p>
+    </div>` : ''}
     <div class="aura-row">
       <button class="aura-chip ${state.aura !== 'clean' ? 'on' : ''}" data-action="open-aura" aria-label="Aura output color: ${escHtml(auraMode(state.aura).name)} — open settings">
         <span class="aura-dot" aria-hidden="true"></span>
@@ -3365,14 +3408,15 @@ function updateSoundChip() {
   if (!chip) return;
   const label = document.getElementById('soundChipLabel');
   const online = !!state.hostOnline;
-  const board = online && !!state.hostedAudio;
-  const txt = board ? 'ESP32' : (online ? 'Phone' : 'Offline');
+  const mode = online ? (state.audioMode || 'esp32') : 'offline';
+  const txt = !online ? 'Offline' : (mode === 'both' ? 'Both' : (mode === 'phone' ? 'Phone' : 'ESP32'));
   if (label) label.textContent = txt;
-  chip.classList.toggle('on', board);
+  chip.classList.toggle('on', online && mode !== 'phone');
   chip.classList.toggle('offline', !online);
-  chip.setAttribute('aria-label', board
-    ? 'Sound settings — sound plays on ESP32 DAC'
-    : (online ? 'Sound settings — sound plays on this device' : 'Sound settings — device offline, local browser sound'));
+  chip.setAttribute('aria-label', !online
+    ? 'Sound settings — device offline, local browser sound'
+    : (mode === 'both' ? 'Sound settings — browser sound plus ESP32 gates and DAC'
+      : (mode === 'phone' ? 'Sound settings — sound plays on this device; ESP32 outputs muted' : 'Sound settings — sound plays on ESP32 DAC')));
 }
 function sectionName(g, p) {
   const letter = 'ABCDEFGH'[p] || `P${p + 1}`;
@@ -3604,8 +3648,10 @@ function editTrackPart(i) {
 
 function playSourceBtnHtml() {
   if (!state.hostOnline) return '';
-  const hosted = !!state.hostedAudio;
-  return `<button class="play-source-btn ${hosted ? 'on' : ''}" data-action="toggle-audio-source" aria-label="${hosted ? 'Sound from ESP32 — tap for phone audio' : 'Sound from this device — tap for ESP32 audio'}" title="${hosted ? 'Sound plays on the ESP32 DAC — tap for phone audio' : 'Sound plays on this phone/computer — tap for ESP32 DAC'}"><span class="src-dot" aria-hidden="true"></span>${hosted ? 'ESP32 sound' : 'Phone sound'}</button>`;
+  const mode = state.audioMode || 'esp32';
+  const label = mode === 'both' ? 'Phone + ESP32' : (mode === 'phone' ? 'Phone sound' : 'ESP32 sound');
+  const next = mode === 'esp32' ? 'Phone' : (mode === 'phone' ? 'Both (phone + ESP32)' : 'ESP32');
+  return `<button class="play-source-btn ${mode !== 'phone' ? 'on' : ''}" data-action="toggle-audio-source" aria-label="Audio: ${label} — tap for ${next}" title="Audio: ${label} — tap for ${next}"><span class="src-dot" aria-hidden="true"></span>${label}</button>`;
 }
 function updatePlaySourceDom() {
   updateSoundChip();
@@ -3710,14 +3756,16 @@ function renderPlay() {
 }
 
 function openSoundSheet() {
-  const board = state.hostOnline && !!state.hostedAudio;
-  const where = !state.hostOnline ? 'Device offline — browser sound is playing locally.' : (board ? 'Sound is playing on the ESP32 DAC.' : 'Sound is playing on this phone / computer.');
+  const mode = state.audioMode || 'esp32';
+  const where = !state.hostOnline ? 'Device offline — browser sound is playing locally.'
+    : (mode === 'both' ? 'Sound plays in this browser/phone and on the ESP32 (Both).'
+      : (mode === 'phone' ? 'Sound is playing on this phone / computer.' : 'Sound is playing on the ESP32 DAC.'));
   openSheet(`<h3 class="sheet-title">Sound</h3>
-    <p class="sheet-sub">${where} Choose outputs, audio source, rig link and Aura color.</p>
+    <p class="sheet-sub">${where} Choose board outputs, audio routing, browser sound and Aura color.</p>
     <div id="outputsDeck" aria-label="Outputs"></div>
-    <p class="sound-help">Gates fire the 8 trigger/gate outputs. Sound plays 8 voices on two buses (CH1–4 left, CH5–8 right). Both runs them together. Changes save automatically.</p>
+    <p class="sound-help">Gates fire the 8 trigger/gate outputs. Sound plays 8 voices on two buses (CH1–4 left, CH5–8 right). Changes save automatically.</p>
     <div class="sound-local-block">
-      <div class="sl-text"><b>Browser sound</b><small>Plays locally when using Phone audio</small></div>
+      <div class="sl-text"><b>Browser sound</b><small>Mutes browser audio only (Phone or Both)</small></div>
       <div class="seg" role="group" aria-label="Browser sound">
         <button class="${state.soundOn ? 'active' : ''}" data-action="sound-on" aria-pressed="${state.soundOn}">On</button>
         <button class="${state.soundOn ? '' : 'active'}" data-action="sound-off" aria-pressed="${!state.soundOn}">Off</button>
@@ -3931,7 +3979,8 @@ async function performDeviceReset(scope) {
   }
 }
 function openMoreSheet() {
-  const sound = state.hostOnline ? (state.hostedAudio ? 'ESP32 DAC' : 'Phone audio') : 'Phone audio · offline';
+  const mode = state.audioMode || 'esp32';
+  const sound = state.hostOnline ? (mode === 'both' ? 'Phone + ESP32 DAC' : (mode === 'phone' ? 'Phone audio' : 'ESP32 DAC')) : 'Phone audio · offline';
   const undo = state.undo ? `<button class="btn ghost" data-action="undo" style="width:100%;height:38px;margin-top:8px">↶ Undo ${escHtml(state.undo.label)}</button>` : '';
   openSheet(`<h3 class="sheet-title">More</h3>
     <p class="sheet-sub">Sound, songs, snapshots and appearance.</p>
@@ -4425,6 +4474,12 @@ function pumpMusic(ctx, t) {
 function isHostedAudio() {
   return !!(state.hostedAudio && window.CavianHost && window.CavianHost.online);
 }
+function browserAudioRouted() {
+  // Offline/static Studio always uses local Web Audio. While online, routing
+  // picks board only (esp32), browser only (phone), or browser + board (both).
+  if (!(window.CavianHost && window.CavianHost.online)) return true;
+  return state.audioMode === 'phone' || state.audioMode === 'both';
+}
 
 function buildAuraGraph(ctx, src) {
   const split = ctx.createChannelSplitter(2);
@@ -4524,7 +4579,7 @@ function applyBrowserAura() {
 }
 function ensureAudio() {
   if (!state.soundOn) return null;
-  if (isHostedAudio()) return null;
+  if (!browserAudioRouted()) return null;
   try {
     if (!audioCtx) {
       const AC = window.AudioContext || window.webkitAudioContext;
@@ -4605,7 +4660,7 @@ function ensureAudio() {
 }
 function applyOutputAudio() {
   if (!audioCtx || !masterGain) return;
-  const target = (soundActive() && !isHostedAudio()) ? 0.5 : 0.0001;
+  const target = (soundActive() && browserAudioRouted()) ? 0.5 : 0.0001;
   try {
     masterGain.gain.cancelScheduledValues(audioCtx.currentTime);
     masterGain.gain.setTargetAtTime(target, audioCtx.currentTime, 0.008);
@@ -4684,7 +4739,7 @@ function chordThirdFor(note) {
 }
 
 function playVoice(ch, gate = false, noteOverride, when) {
-  if (isHostedAudio() || !state.soundOn || !soundActive()) return;
+  if (!browserAudioRouted() || !state.soundOn || !soundActive()) return;
   const ctx = ensureAudio(); if (!ctx) return;
   const t = when !== undefined ? Math.max(ctx.currentTime, when) : ctx.currentTime;
   const voice = voiceOf(ch);
@@ -5290,7 +5345,7 @@ function playVoiceById(ctx, t, id, gate, note, origin) {
 }
 
 function triggerStepSounds() {
-  if (isHostedAudio()) return;
+  if (!browserAudioRouted()) return;
   if (!state.playing || !audioCtx) return;
   const stepMs = 60000 / clampBpm(state.bpm) / 4;
   const stepSec = stepMs / 1000;
@@ -5406,7 +5461,7 @@ function restartTimer(fireCurrent) {
   scheduleUiTimer();
   // Starting local Web Audio playback must include the current step (usually
   // the downbeat); advancing only at nextEdgePerf used to skip step 0.
-  if (fireCurrent && !isHostedAudio()) triggerStepSounds();
+  if (fireCurrent && browserAudioRouted()) triggerStepSounds();
 }
 function applyUiClockTouchpoint(hostStep) {
   if (typeof hostStep !== 'number' || !isFinite(hostStep)) return;
@@ -5881,7 +5936,7 @@ function openInfoSheet() {
     <div class="info-row"><span class="info-swatch gate"></span><div><b>Hold</b><p>Tap the same pad again — the gate stays open across the step. Tap once more to turn it off.</p></div></div>
     <div class="info-row"><span class="info-swatch play"></span><div><b>Playhead</b><p>Outlined pads and the lit number show the current step. Swipe sideways across a lane to paint several steps; swipe vertically to scroll.</p></div></div>
     <ul class="info-list">
-      <li><b>Sound chip (top right):</b> shows <b>ESP32</b>, <b>Phone</b> or <b>Offline</b>. Tap it for Gates / Sound / Both, audio source, rig link/send and Aura color.</li>
+      <li><b>Sound chip (top right):</b> shows <b>ESP32</b>, <b>Phone</b>, <b>Both</b> or <b>Offline</b>. Tap it for Gates / Sound / Both, <b>Audio routing</b> and Aura color. Choose <b>Both</b> to hear sound in this browser/phone while the ESP32 still sends its gate triggers and DAC audio.</li>
       <li><b>Lane sheet (tap a lane name):</b> change its voice, play it, set <b>Hit chance</b> (0–100% per Pattern), choose <b>∞ Forever</b> or <b>×N with Fill</b>, and edit synth pitch notes.</li>
       <li><b>Patterns:</b> 8 Banks × 8 Patterns. <b>Copy</b> duplicates pads, notes, hit chance, swing and lane loops into the next empty slot or a new Bank row. <b>×N</b> marks Track usage; <b>RIG</b> marks a Pattern sent to the board. <b>Save Pattern</b> keeps a reusable named Pattern; <b>Pattern Library</b> loads one into the selected slot or adds a copy to the Track.</li>
       <li><b>Track:</b> parts play in order with their own repeat count. <b>Follow</b> keeps the editor on the playing Pattern; turn it off to pin your edit while the Track keeps running. <b>✕</b> removes a part; the trash button clears the Pattern itself (Undo restores both).</li>
@@ -7498,6 +7553,19 @@ function doAction(action, el) {
       toast(out === 'gates' ? 'Outputs: Gates — 8 trigger/gate outs' : (out === 'both' ? 'Outputs: Gates + Sound' : 'Outputs: Sound — 2 buses, 8 voices'));
       const btn = document.querySelector(`.out-btn[data-outputs="${out}"]`);
       if (btn) { try { btn.focus({ preventScroll: true }); } catch (e) {} }
+      break;
+    }
+    case 'set-audio-mode': {
+      const mode = ['esp32', 'phone', 'both'].includes(el.dataset.mode) ? el.dataset.mode : 'esp32';
+      if (window.CavianStudio && typeof window.CavianStudio.setAudioMode === 'function' && window.CavianStudio.hostOnline()) {
+        window.CavianStudio.setAudioMode(mode);
+      } else {
+        state.audioMode = mode;
+        state.hostUserDisabled = mode === 'phone';
+        applyOutputAudio();
+        renderTab();
+        updateSoundChip();
+      }
       break;
     }
     case 'toggle-audio-source':
@@ -10736,7 +10804,7 @@ function finishStudioBoot() {
   renderTabbar();
   updateTransportUI();
   renderTab();
-  if (state.playing && state.hostUserDisabled) {
+  if (state.playing && browserAudioRouted()) {
     ensureAudio();
     restartTimer(true);
   } else {
@@ -10831,8 +10899,9 @@ bootStudio().catch(function (e) {
       bpm: state.bpm,
       muted: muted,
       voices: voices,
-      // Browser-local audio keeps the ESP32 transport/state in sync but
-      // silences the device DAC/gates so the two outputs never double-play.
+      // ESP32/phone+both keep the device engine and outputs enabled for the
+      // selected gates/sound deck; phone-only mode keeps transport/state in
+      // sync but silences the device DAC/gates.
       outputs: {
         gates: state.hostedAudio ? gatesActive() : false,
         sound: state.hostedAudio ? soundActive() : false,
@@ -11185,7 +11254,7 @@ bootStudio().catch(function (e) {
 
   function enableHosted(automatic) {
     if (!hostOnline() || !state.hostHydrated) return false;
-    try { localStorage.removeItem('cavian.browserAudio'); } catch (e) {}
+    if (automatic && state.audioMode === 'phone') return false;
     var resumePlaying = !!(automatic && state.playing);
     state.hostedAudio = true;
     state.rigLinked = true;
@@ -11197,7 +11266,8 @@ bootStudio().catch(function (e) {
     state.hostNoNotesEndpoint = false;
     lastNotesBytes = null;
     applyOutputAudio();
-    restartTimer();
+    if (browserAudioRouted() && state.soundOn) ensureAudio();
+    restartTimer(!automatic && state.playing && browserAudioRouted());
     if (resumePlaying) {
       // The device is already playing (page reload/refresh). Never force a
       // pattern/notes/session/track upload during playback; just adopt what
@@ -11208,7 +11278,9 @@ bootStudio().catch(function (e) {
     }
     renderTab();
     if (state.mode === 'play') renderPlay();
-    toast('ESP32 audio on — sound from the PCM5102A DAC');
+    toast(state.audioMode === 'both'
+      ? 'Phone + ESP32 audio on — browser sound plus board gates/DAC'
+      : 'ESP32 audio on — sound from the PCM5102A DAC');
     if (state.mode === 'play' && typeof updatePlaySourceDom === 'function') updatePlaySourceDom();
     return true;
   }
@@ -11216,24 +11288,70 @@ bootStudio().catch(function (e) {
   function disableHosted(user) {
     state.hostedAudio = false;
     state.rigLinked = false;
-    if (user) {
-      state.hostUserDisabled = true;
-      try { localStorage.setItem('cavian.browserAudio', '1'); } catch (e) {}
-    }
+    if (user) state.hostUserDisabled = true;
     state.hostLastSyncKey = '';
     state.hostLastTrackKey = null;
     state.hostTrackSyncedKey = null;
     lastNotesBytes = null;
     if (hostOnline()) {
-      // Turning Host audio off switches to local browser audio; silence the
-      // hardware DAC and gate outputs so the board does not keep playing.
+      // Phone-only mode silences the hardware DAC and gate outputs; the
+      // device transport/state stays in sync with the browser.
       window.CavianHost.post('/api/host/audio', { enabled: false, sound: false, gates: false }).catch(function () {});
     }
     applyOutputAudio();
-    if (soundActive()) ensureAudio();
+    if (browserAudioRouted() && state.soundOn && soundActive()) ensureAudio();
     restartTimer();
     renderTab();
     if (state.mode === 'play') renderPlay();
+  }
+
+  function setAudioMode(mode) {
+    if (mode !== 'esp32' && mode !== 'phone' && mode !== 'both') return false;
+    var prev = state.audioMode;
+    state.audioMode = mode;
+    state.hostUserDisabled = mode === 'phone';
+    try {
+      localStorage.setItem('cavian.audioMode', mode);
+      if (mode === 'phone') localStorage.setItem('cavian.browserAudio', '1');
+      else localStorage.removeItem('cavian.browserAudio');
+    } catch (e) {}
+    if (!hostOnline() || !state.hostHydrated) {
+      applyOutputAudio();
+      if (browserAudioRouted() && state.soundOn && soundActive()) ensureAudio();
+      renderTab();
+      updateSoundChip();
+      if (state.mode === 'play') renderPlay();
+      return true;
+    }
+    if (mode === 'phone') {
+      if (state.hostedAudio) {
+        disableHosted(true);
+      } else {
+        applyOutputAudio();
+        if (state.soundOn && soundActive()) ensureAudio();
+        restartTimer(state.playing);
+        renderTab();
+      }
+      updateSoundChip();
+      if (prev !== mode) toast('Phone audio on — board DAC and gates muted');
+    } else if (!state.hostedAudio) {
+      state.hostUserDisabled = false;
+      enableHosted(false);
+    } else {
+      state.hostUserDisabled = false;
+      applyOutputAudio();
+      if (browserAudioRouted() && state.soundOn && soundActive()) ensureAudio();
+      restartTimer(state.playing);
+      renderTab();
+      updateSoundChip();
+      if (prev !== mode) {
+        toast(mode === 'both'
+          ? 'Phone + ESP32 audio on — browser sound plus board gates/DAC'
+          : 'ESP32 audio on — board DAC and gates');
+      }
+    }
+    if (state.mode === 'play') renderPlay();
+    return true;
   }
 
   function applyHostTick(tick) {
@@ -11412,7 +11530,7 @@ bootStudio().catch(function (e) {
       markSyncedFromDevice();
     }
     var ready = !!(status.audio && status.audio.ready);
-    if (ready && !state.hostedAudio && !state.hostUserDisabled && !window.__cavianAutoLinkAttempted) {
+    if (ready && !state.hostedAudio && !state.hostUserDisabled && state.audioMode !== 'phone' && !window.__cavianAutoLinkAttempted) {
       window.__cavianAutoLinkAttempted = true;
       enableHosted(true);
     } else if (state.hostHydrated) {
@@ -11493,16 +11611,16 @@ bootStudio().catch(function (e) {
         lastHostStep: uiClock.lastHostStep
       };
     },
+    setAudioMode: setAudioMode,
+    getAudioMode: function () { return state.audioMode; },
+    browserAudioActive: function () { return browserAudioRouted(); },
     toggleHostLink: function () {
-      if (state.hostedAudio) {
-        disableHosted(true);
-        toast('Phone audio on — sound from this browser');
-      } else {
-        enableHosted(false);
-      }
+      var next = state.audioMode === 'esp32' ? 'phone' : (state.audioMode === 'phone' ? 'both' : 'esp32');
+      setAudioMode(next);
     },
     sendHostLink: function () {
       if (!hostOnline()) return;
+      if (state.audioMode === 'phone') { setAudioMode('esp32'); return; }
       state.rigLinked = true;
       if (!state.hostedAudio) enableHosted(false);
       else { state.hostLastSyncKey = ''; syncNow(true); }
