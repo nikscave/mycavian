@@ -1811,9 +1811,9 @@ const ACTION_TYPES = {
   'mute-toggle': { label: 'Channel mute', desc: 'Latch-mute the chosen channels: tap once to mute, tap again to unmute. Other channels stay unchanged.' },
   'unmute-all': { label: 'Unmute all', desc: 'Bring every channel back in with one press.' },
   'transport': { label: 'Transport', desc: 'Play, stop, or toggle the transport.' },
-  'pattern-load': { label: 'Load Pattern', desc: 'Send playback to a chosen Pattern on a page and loop it. Follow Lanes decides whether the editor comes along.' },
-  'pattern-next': { label: 'Next Pattern', desc: 'Step playback to the next Pattern on the current page (wraps A–H).' },
-  'pattern-prev': { label: 'Prev Pattern', desc: 'Step playback to the previous Pattern on the current page (wraps A–H).' },
+  'pattern-load': { label: 'Load Pattern', desc: 'Send playback to a chosen Pattern in a lane and loop it. Follow Lanes decides whether the editor comes along.' },
+  'pattern-next': { label: 'Next Pattern', desc: 'Step playback to the next Pattern in the current lane (wraps A–H).' },
+  'pattern-prev': { label: 'Prev Pattern', desc: 'Step playback to the previous Pattern in the current lane (wraps A–H).' },
   'route-mode': { label: 'Loop mode', desc: 'Switch between looping the edited Pattern and playing the Track from part 1.' }
 };
 const ACTION_TYPE_ORDER = ['mute-scene', 'mute-toggle', 'unmute-all', 'transport', 'pattern-load', 'pattern-next', 'pattern-prev', 'route-mode'];
@@ -2849,12 +2849,12 @@ function patternPageCount(g) {
   return n;
 }
 function pageTabsHtml(activeG, action, opts = {}) {
-  let h = `<div class="page-tabs" role="tablist" aria-label="Pattern pages">`;
+  let h = `<div class="page-tabs" role="tablist" aria-label="Pattern lanes">`;
   for (let g = 0; g < 8; g++) {
     const count = patternPageCount(g);
     const on = g === activeG;
     const dis = opts.disableEmpty && count === 0 && !on;
-    h += `<button class="page-tab ${on ? 'active' : ''} ${count ? 'has-content' : ''}" data-action="${action}" data-g="${g}" role="tab" aria-selected="${on}" aria-label="Page ${g + 1}${count ? `, ${count} Pattern${count === 1 ? '' : 's'}` : ', empty'}" ${dis ? 'disabled' : ''}>${g + 1}</button>`;
+    h += `<button class="page-tab ${on ? 'active' : ''} ${count ? 'has-content' : ''}" data-action="${action}" data-g="${g}" role="tab" aria-selected="${on}" aria-label="Lane ${g + 1}${count ? `, ${count} Pattern${count === 1 ? '' : 's'}` : ', empty'}" ${dis ? 'disabled' : ''}>${g + 1}</button>`;
   }
   h += `</div>`;
   return h;
@@ -2908,7 +2908,7 @@ function patternPageGridHtml(pages, opts = {}) {
   }
   for (const g of pages) {
     const pageCurrent = g === state.group;
-    h += `<div class="bank-g page-g ${pageCurrent ? 'selected-g' : ''}" title="Page ${g + 1}"><span>Page</span><b>${g + 1}</b></div>`;
+    h += `<div class="bank-g page-g ${pageCurrent ? 'selected-g' : ''}" title="Lane ${g + 1}"><span>Lane</span><b>${g + 1}</b></div>`;
     for (let p = 0; p < 8; p++) {
       const active = g === opts.activeG && p === opts.activeP;
       const playing = state.playing && g === state.playGroup && p === state.playPreset;
@@ -2953,9 +2953,9 @@ function renderBanks() {
     <div class="bank-head">
       <div>
         <div class="view-title">Patterns</div>
-        <div class="bank-sub">Each Pattern is a full 8×8 grid · columns A–H · ${pageCount ? `${pageCount} on this page` : 'empty page'}</div>
+        <div class="bank-sub">Each Pattern is a full 8×8 grid · columns A–H · ${pageCount ? `${pageCount} in this lane` : 'empty lane'}</div>
       </div>
-      <button class="btn ghost page-pill" data-action="open-pattern-pages" aria-label="Choose Pattern page — currently Page ${state.group + 1}"><span>Page ${state.group + 1}</span><span aria-hidden="true">▾</span></button>
+      <button class="btn ghost page-pill" data-action="open-pattern-pages" aria-label="Choose Pattern lane — currently Lane ${state.group + 1}"><span>Lane ${state.group + 1}</span><span aria-hidden="true">▾</span></button>
     </div>
     <div class="pattern-primary-row">
       <button class="record-btn ${rec ? 'recording' : ''}" data-action="record-audition-toggle" aria-pressed="${rec ? 'true' : 'false'}" ${!rec && !anyPatterns ? 'disabled' : ''} aria-label="${rec ? 'Stop recording and build Track' : 'Record Track from auditioned Patterns'}"><span class="record-dot" aria-hidden="true"></span>${rec ? 'Stop &amp; build Track' : 'Record Track'}</button>
@@ -2985,16 +2985,16 @@ function renderBanks() {
 }
 
 function openPatternPagesSheet() {
-  let h = `<h3 class="sheet-title">Pattern pages</h3>
-    <p class="sheet-sub">Each page holds Patterns A–H. Patterns shows only the current page — choose a page to switch.</p>
-    <div class="page-grid" role="group" aria-label="Pattern pages">`;
+  let h = `<h3 class="sheet-title">Pattern lanes</h3>
+    <p class="sheet-sub">Each lane holds Patterns A–H. Patterns shows only the current lane — choose a lane to switch.</p>
+    <div class="page-grid" role="group" aria-label="Pattern lanes">`;
   for (let g = 0; g < 8; g++) {
     const count = patternPageCount(g);
     h += `<button class="page-card ${g === state.group ? 'active' : ''}" data-action="pick-pattern-page" data-g="${g}" aria-pressed="${g === state.group}">
-      <b>Page ${g + 1}</b><small>${count ? `${count} Pattern${count === 1 ? '' : 's'} · A–H` : 'Empty · A–H'}</small>
+      <b>Lane ${g + 1}</b><small>${count ? `${count} Pattern${count === 1 ? '' : 's'} · A–H` : 'Empty · A–H'}</small>
     </button>`;
   }
-  h += `</div><p class="hint" style="margin-top:10px">Copy to another page from Tools when A–H is full.</p>
+  h += `</div><p class="hint" style="margin-top:10px">Copy to another lane from Tools when A–H is full.</p>
     <div class="swing-actions" style="margin-top:12px;grid-template-columns:1fr"><button class="btn primary" data-action="close-sheet">Done</button></div>`;
   openSheet(h);
 }
@@ -3002,16 +3002,16 @@ function openPatternPagesSheet() {
 function openPatternToolsSheet() {
   const hasSrc = densityOf(state.group, state.preset) > 0;
   const nextRow = nextEmptyBankSlot(state.group);
-  const newRowLabel = nextRow ? `Copy ${sectionShort(state.group, state.preset)} → Page ${nextRow.g + 1} · ${patternLetter(nextRow.p)}` : 'All other pages are full';
+  const newRowLabel = nextRow ? `Copy ${sectionShort(state.group, state.preset)} → Lane ${nextRow.g + 1} · ${patternLetter(nextRow.p)}` : 'All other lanes are full';
   const row = (action, title, sub, extra = '') => `<button class="more-row" data-action="${action}" ${extra}><span class="mr-main"><span><b>${title}</b><small>${sub}</small></span></span><span class="mr-arrow" aria-hidden="true">›</span></button>`;
   openSheet(`<h3 class="sheet-title">Pattern tools</h3>
     <p class="sheet-sub">Copy, library and songs for the selected Pattern.</p>
     <div class="more-list">
-      ${row('pattern-copy-new-bank', 'Copy to another page', `${hasSrc ? newRowLabel : 'Current Pattern is empty'}`, `${!hasSrc || !nextRow ? 'disabled' : ''}`)}
+      ${row('pattern-copy-new-bank', 'Copy to another lane', `${hasSrc ? newRowLabel : 'Current Pattern is empty'}`, `${!hasSrc || !nextRow ? 'disabled' : ''}`)}
       ${row('open-save-pattern', 'Save Pattern', 'Keep a reusable named Pattern', `${!hasSrc ? 'disabled' : ''}`)}
       ${row('open-pattern-library', `Pattern Library · ${(state.savedPatterns || []).length}`, 'Load or add a saved Pattern')}
       ${row('open-play-sounds', 'Songs & starters', 'Songs, styles, breaks and long packs')}
-      ${(() => { let n = 0; for (let g = 0; g < 8; g++) if (!bankHasContent(g)) n++; return n ? row('toggle-empty-banks', state.showEmptyBanks ? 'Hide empty pages' : `Show ${n} empty page${n === 1 ? '' : 's'}`, 'Show all eight A–H pages in the grid') : ''; })()}
+      ${(() => { let n = 0; for (let g = 0; g < 8; g++) if (!bankHasContent(g)) n++; return n ? row('toggle-empty-banks', state.showEmptyBanks ? 'Hide empty lanes' : `Show ${n} empty lane${n === 1 ? '' : 's'}`, 'Show all eight A–H lanes in the grid') : ''; })()}
     </div>
     <div class="swing-actions" style="margin-top:12px;grid-template-columns:1fr"><button class="btn primary" data-action="close-sheet">Done</button></div>`);
 }
@@ -3674,7 +3674,7 @@ function slotPickerHtml(g) {
   state.route.forEach(r => { const k = r.g + '_' + r.p; routeCounts[k] = (routeCounts[k] || 0) + 1; });
   const copyT = densityOf(state.group, state.preset) > 0 ? nextEmptyPatternSlot(state.group, state.preset) : null;
   return `<h3 class="sheet-title">Choose Pattern</h3>
-    <p class="sheet-sub">Page ${g + 1} · tap a Pattern thumbnail to select and loop it. Use the page tabs for more patterns.</p>
+    <p class="sheet-sub">Lane ${g + 1} · tap a Pattern thumbnail to select and loop it. Use the lane tabs for more Patterns.</p>
     ${pageTabsHtml(g, 'slot-page')}
     ${patternTilesHtml(g, { action: 'slot-pick', activeG: state.group, activeP: state.preset, routeCounts, className: 'slot-grid', showRig: false })}
     <div class="swing-actions" style="margin-top:12px;grid-template-columns:${copyT ? '1fr 1fr' : '1fr'}">
@@ -3695,7 +3695,7 @@ function routePickerHtml(g) {
     <p class="sheet-sub">Tap a populated Pattern to add it to Track. Tap again to add another part.</p>
     ${pageTabsHtml(g, 'route-page')}`;
   if (!populated) {
-    h += `<p class="hint" style="margin-top:10px">No Patterns on Page ${g + 1} yet — switch pages or build one in Grid first.</p>`;
+    h += `<p class="hint" style="margin-top:10px">No Patterns in Lane ${g + 1} yet — switch lanes or build one in Grid first.</p>`;
   } else {
     h += patternTilesHtml(g, { action: 'route-add-pick', activeG: state.group, activeP: state.preset, routeCounts, className: 'route-tiles-grid', disabledEmpty: true, showRig: false });
   }
@@ -3760,7 +3760,7 @@ function renderSwing() {
       <summary>Copy &amp; clear</summary>
       <div class="swing-actions">
         <button class="btn ghost" data-action="swing-copy-channels">Copy → all channels</button>
-        <button class="btn ghost" data-action="swing-copy-presets">Copy → Page ${state.group + 1}</button>
+        <button class="btn ghost" data-action="swing-copy-presets">Copy → Lane ${state.group + 1}</button>
         <button class="btn ghost danger-soft wide" data-action="swing-clear">Clear channel</button>
       </div>
     </details>
@@ -3825,7 +3825,7 @@ function actionSummary(a) {
       const tgt = nextPatternTarget(a.type === 'pattern-next' ? 1 : -1, skip);
       return {
         meta: `${a.type === 'pattern-next' ? 'Next Pattern' : 'Prev Pattern'} · ${skip ? 'skips empty Patterns' : 'includes empty Patterns'}`,
-        live: tgt ? `From ${sectionShort(state.playGroup, state.playPreset)} → ${patternLetter(tgt.p)}` : 'No other populated Pattern on this page',
+        live: tgt ? `From ${sectionShort(state.playGroup, state.playPreset)} → ${patternLetter(tgt.p)}` : 'No other populated Pattern in this lane',
         liveOn: false
       };
     }
@@ -4363,12 +4363,12 @@ function actionEditorHtml() {
       <p class="hint">Play Track starts from part 1 and needs parts in Track. Loop Pattern repeats the Pattern being edited.</p></div>`;
   } else if (type === 'pattern-load') {
     const g = Math.max(0, Math.min(7, a.params.g ?? 0)), pa = Math.max(0, Math.min(7, a.params.p ?? 0));
-    const pages = Array.from({ length: 8 }, (_, i) => `<option value="${i}" ${i === g ? 'selected' : ''}>Page ${i + 1}</option>`).join('');
+    const pages = Array.from({ length: 8 }, (_, i) => `<option value="${i}" ${i === g ? 'selected' : ''}>Lane ${i + 1}</option>`).join('');
     const pats = Array.from({ length: 8 }, (_, i) => `<option value="${i}" ${i === pa ? 'selected' : ''}>Pattern ${patternLetter(i)}</option>`).join('');
     const role = patternPartRole(g, pa);
     fields = `<div class="sheet-block"><div class="view-title">Target Pattern</div>
       <div class="action-editor-grid">
-        <select id="actionBank" class="select" aria-label="Target page">${pages}</select>
+        <select id="actionBank" class="select" aria-label="Target lane">${pages}</select>
         <select id="actionPattern" class="select" aria-label="Target Pattern">${pats}</select>
       </div>
       <div class="sheet-row" style="justify-content:flex-start;gap:10px;margin-top:8px">
@@ -4386,7 +4386,7 @@ function actionEditorHtml() {
         <button class="${skip ? 'active' : ''}" data-action="action-set-skip" data-value="1" aria-pressed="${skip}">Skip empty</button>
         <button class="${!skip ? 'active' : ''}" data-action="action-set-skip" data-value="0" aria-pressed="${!skip}">Include empty</button>
       </div>
-      <p class="hint">Moves within the playing Pattern's page and wraps A–H. Empty Patterns can be skipped so playback never lands on silence.</p></div>`;
+      <p class="hint">Moves within the playing Pattern's lane and wraps A–H. Empty Patterns can be skipped so playback never lands on silence.</p></div>`;
   } else {
     fields = `<p class="hint" style="margin:8px 2px 0">No settings — this action brings every channel live.</p>`;
   }
@@ -4441,7 +4441,7 @@ function updateContext() {
   const ctxRightLabel = document.getElementById('ctxRightLabel');
   if (ctxRightLabel) ctxRightLabel.textContent = 'Patterns';
   const pill = document.querySelector('.context-pill');
-  if (pill) pill.setAttribute('aria-label', `Choose a Pattern — ${curName}, Page ${state.group + 1}`);
+  if (pill) pill.setAttribute('aria-label', `Choose a Pattern — ${curName}, Lane ${state.group + 1}`);
   const filled = [];
   for (let g = 0; g < 8; g++) for (let p = 0; p < 8; p++) {
     if (densityOf(g, p) > 0) filled.push(g * 8 + p);
@@ -4563,7 +4563,7 @@ function updateSoundChip() {
 }
 function sectionName(g, p) {
   const letter = patternLetter(p);
-  return g === 0 ? `Pattern ${letter}` : `Page ${g + 1} · ${letter}`;
+  return g === 0 ? `Pattern ${letter}` : `Lane ${g + 1} · ${letter}`;
 }
 function sectionShort(g, p) { return sectionName(g, p); }
 function stepRulerLabel(s) { return String(s + 1); }
@@ -4573,7 +4573,7 @@ function playPageLabel(g, p) {
   const st = findStarter(state.currentStyle);
   if (st && st.kind === 'break' && g === 0) return `${Math.floor(p / 2) + 1}${p % 2 ? 'b' : 'a'}`;
   if (g === state.group) return 'ABCDEFGH'[p] || `P${p + 1}`;
-  return `Page ${g + 1} · ${patternLetter(p)}`;
+  return `Lane ${g + 1} · ${patternLetter(p)}`;
 }
 function buildPlayPagesFromCurrent() {
   const st = findStarter(state.currentStyle);
@@ -4809,10 +4809,10 @@ function renderPlay() {
   const pages = state.playPages || [];
   const curPack = playPackById(state.currentPack);
   if (!curPack) {
-    const pgs = `${pages.length} ${pages.length === 1 ? 'page' : 'pages'}`;
+    const pgs = `${pages.length} ${pages.length === 1 ? 'lane' : 'lanes'}`;
     meta.meta = state.currentStyle === 'blank' ? `${pgs} · blank` : `${pgs} · from Studio`;
   } else if ((curPack.patterns || []).length ? pages.length !== curPack.patterns.length : pages.length > 0) {
-    meta.meta = `${pages.length} ${pages.length === 1 ? 'page' : 'pages'} · edited`;
+    meta.meta = `${pages.length} ${pages.length === 1 ? 'lane' : 'lanes'} · edited`;
   }
   const lines = state.cave[state.group][state.preset];
   let lanesHtml = '';
@@ -4838,7 +4838,7 @@ function renderPlay() {
       ${pads}
     </div>`;
   }
-  let pagesHtml = `<div class="play-pages" role="group" aria-label="Edit page">` + pages.map(pg => {
+  let pagesHtml = `<div class="play-pages" role="group" aria-label="Edit lane">` + pages.map(pg => {
     const sel = pg.g === state.group && pg.p === state.preset;
     const playingPg = state.playing && pg.g === state.playGroup && pg.p === state.playPreset;
     return `<button class="page-btn ${sel ? 'selected' : ''} ${playingPg ? 'playing' : ''}" data-action="play-select-page" data-g="${pg.g}" data-p="${pg.p}" aria-pressed="${sel}" aria-label="Edit ${escHtml(pg.label)}${playingPg ? ', playing now' : ''}">${escHtml(pg.label)}</button>`;
@@ -5264,7 +5264,7 @@ function openPlaySongSheet() {
         <button data-action="play-song-rep-inc" data-i="${i}" aria-label="One play more">+</button>
       </div>
       <button class="mini-btn edit" data-action="play-song-edit" data-i="${i}" aria-label="Edit ${escHtml(sectionName(r.g, r.p))} from Track part ${i + 1}" title="Edit this Pattern">✎</button>
-      <button class="mini-btn danger" data-action="play-song-delete" data-i="${i}" aria-label="Delete ${escHtml(sectionName(r.g, r.p))} — clears its pads and removes it from Track" title="Delete Pattern from this page"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg></button>
+      <button class="mini-btn danger" data-action="play-song-delete" data-i="${i}" aria-label="Delete ${escHtml(sectionName(r.g, r.p))} — clears its pads and removes it from Track" title="Delete Pattern from this lane"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg></button>
       <button class="mini-btn danger" data-action="play-song-remove" data-i="${i}" aria-label="Remove part ${i + 1} from Track" title="Remove from Track">✕</button>
     </div>`).join('');
   }
@@ -6980,7 +6980,7 @@ function executeActionNow(a, slot, fromBoundary) {
     case 'pattern-prev': {
       const dir = a.type === 'pattern-next' ? 1 : -1;
       const tgt = nextPatternTarget(dir, p.skipEmpty !== false);
-      if (!tgt) return { msg: `${a.name} — no other populated Pattern on this page`, boundaryHandled: false };
+      if (!tgt) return { msg: `${a.name} — no other populated Pattern in this lane`, boundaryHandled: false };
       state.queuedAction = null;
       switchPlayPattern(tgt.g, tgt.p);
       return { msg: `${a.name} — looping ${sectionName(tgt.g, tgt.p)}${playAlias(tgt.g, tgt.p)}`, boundaryHandled: handled };
@@ -7249,7 +7249,7 @@ function openInfoSheet() {
     <p class="sheet-sub">One screen: build pads, copy to a new Pattern, then arrange them in Track. Changes save automatically.</p>
     <div class="sheet-block" style="border:1px solid var(--accent-border);background:var(--accent-soft);border-radius:10px;padding:10px 12px">
       <div class="view-title" style="font-family:'IBM Plex Mono',monospace;font-size:9.5px;font-weight:600;letter-spacing:.12em;color:var(--accent);text-transform:uppercase">Make a song in 4 steps</div>
-      <p class="hint" style="margin:5px 0 0;line-height:1.65">1. On <b>Grid</b>, tap pads to build a Pattern.<br>2. Open <b>Patterns</b> — each tile is a full 8×8 Pattern; rows are Pages and columns are Patterns <b>A–H</b> — and tap <b>Copy</b> to duplicate it into the next empty Pattern.<br>3. Edit the copy, then open <b>Track</b> and add both parts.<br>4. Press <b>Play Track</b> — or load a ready-made song from <b>Songs &amp; starters</b>.</p>
+      <p class="hint" style="margin:5px 0 0;line-height:1.65">1. On <b>Grid</b>, tap pads to build a Pattern.<br>2. Open <b>Patterns</b> — each tile is a full 8×8 Pattern; rows are <b>Lanes 1–8</b> and columns are Patterns <b>A–H</b> — and tap <b>Copy</b> to duplicate it into the next empty Pattern.<br>3. Edit the copy, then open <b>Track</b> and add both parts.<br>4. Press <b>Play Track</b> — or load a ready-made song from <b>Songs &amp; starters</b>.</p>
     </div>
     <div class="info-row"><span class="info-swatch trigger"></span><div><b>Hit</b><p>Tap a pad once — a short trigger fires on that step.</p></div></div>
     <div class="info-row"><span class="info-swatch gate"></span><div><b>Hold</b><p>Tap the same pad again — the gate stays open across the step. Tap once more to turn it off.</p></div></div>
@@ -7257,7 +7257,7 @@ function openInfoSheet() {
     <ul class="info-list">
       <li><b>Sound chip (top right):</b> shows <b>Module</b>, <b>Phone</b>, <b>Both</b> or <b>Offline</b>. Tap it for Gates / Sound / Both, <b>Audio routing</b> and Aura color. Choose <b>Both</b> to hear sound in this browser/phone while the module still sends its gate triggers and DAC audio.</li>
       <li><b>Lane sheet (tap a lane name):</b> change its voice, play it, set <b>Hit chance</b> (0–100% per Pattern), choose <b>∞ Forever</b> or <b>×N with Fill</b>, and edit synth pitch notes.</li>
-      <li><b>Patterns:</b> each thumbnail is a full 8×8 Pattern; rows are <b>Pages 1–8</b> and columns are Patterns <b>A–H</b>. Tap a tile to edit and audition it. Use the <b>Page</b> button to switch pages; non-empty pages show automatically and <b>Tools</b> can reveal empty pages. <b>Copy</b> duplicates pads, notes, hit chance, swing and lane loops into the next empty Pattern; <b>Tools</b> also holds copy-to-another-page, Pattern Library, Save Pattern and Songs &amp; starters. <b>×N</b> marks Track usage. <b>Record Track</b> captures auditioned Patterns in order.</li>
+      <li><b>Patterns:</b> each thumbnail is a full 8×8 Pattern; rows are <b>Lanes 1–8</b> and columns are Patterns <b>A–H</b>. Tap a tile to edit and audition it. Use the <b>Lane</b> button to switch lanes; non-empty lanes show automatically and <b>Tools</b> can reveal empty lanes. <b>Copy</b> duplicates pads, notes, hit chance, swing and lane loops into the next empty Pattern; <b>Tools</b> also holds copy-to-another-lane, Pattern Library, Save Pattern and Songs &amp; starters. <b>×N</b> marks Track usage. <b>Record Track</b> captures auditioned Patterns in order.</li>
       <li><b>Track:</b> parts play in order with their own repeat count. Use <b>↑ ↓</b> to reorder, <b>✕</b> to remove a part, and the trash button beside <b>Edit</b> to clear the Pattern itself. Undo restores content without rewinding the live playback position. <b>Follow</b> keeps the editor on the playing Pattern; turn it off to pin your edit while the Track keeps running.</li>
       <li><b>Sets (Track → Sets):</b> tap <b>Save Track</b> to keep a finished Track, then add sections named like Intro, Groove or Breakdown. <b>Play Set</b> runs each saved Track once and advances automatically. Saved Tracks, Patterns and Sets live on the module (<code>/api/host/library</code>) and are mirrored in this browser, so they are included in snapshots. Load a Track, Pattern or section independently to reuse it.</li>
       <li><b>Live mode (More → Live mode):</b> full-screen performance view with 8 big buttons using your action slots. <b>Step 1</b> (toggle in the status bar or Live menu) queues musical actions for the first step after the current 8 steps — the module receives the change ahead of the boundary so Wi-Fi lag can't pull it off the beat; tap a queued button again to cancel. Start/Stop stays immediate; while stopped every action fires immediately. The menu edits actions or sound and exits. Reloading keeps Live mode via <code>#live</code>.</li>
@@ -7389,7 +7389,7 @@ function openLaneLoopSheet(ch) {
       <p class="hint" style="margin-top:2px">Plays the <b>main line</b> on ${info.repeat === 2 ? 'pass 1' : `passes 1–${info.repeat - 1}`}, then the <b>Fill</b> on pass ${info.repeat}, then starts over. Other lanes with <b>∞</b> simply keep playing their own line.</p>
       ${routeNote}
     </div>
-    <div class="seg" role="group" aria-label="Edit page" style="margin:0 0 8px">
+    <div class="seg" role="group" aria-label="Edit lane" style="margin:0 0 8px">
       <button class="${state.fillPage === 'main' ? 'active' : ''}" data-action="lane-page-main" data-ch="${ch}">Main line</button>
       <button class="${state.fillPage === 'fill' ? 'active' : ''}" data-action="lane-page-fill" data-ch="${ch}">Fill line · pass ${info.repeat}</button>
     </div>
@@ -9757,7 +9757,7 @@ function doAction(action, el) {
     }
     case 'pattern-copy-new-bank': {
       const target = nextEmptyBankSlot(state.group);
-      if (!target) { toast('All other pages are full'); break; }
+      if (!target) { toast('All other lanes are full'); break; }
       const res = createPatternFromCurrent(false, target);
       if (!res.ok) {
         toast(res.reason === 'empty-source' ? 'Current Pattern is empty — tap pads first' : 'Could not copy Pattern');
@@ -10066,11 +10066,11 @@ function doAction(action, el) {
       if (state.editLoops) {
         state.groupLoops[g] = !state.groupLoops[g];
         renderTab();
-        toast(`Page ${g + 1} loop ${state.groupLoops[g] ? 'ON' : 'OFF'}`);
+        toast(`Lane ${g + 1} loop ${state.groupLoops[g] ? 'ON' : 'OFF'}`);
       } else {
         state.group = g;
         renderTab();
-        toast(`Page ${g + 1}${state.presetLoops[g][state.preset] ? ' · loop' : ''}`);
+        toast(`Lane ${g + 1}${state.presetLoops[g][state.preset] ? ' · loop' : ''}`);
       }
       break;
     }
@@ -10323,12 +10323,12 @@ function doAction(action, el) {
       break;
     }
     case 'swing-copy-presets': {
-      pushUndo(`copy to Page ${state.group + 1}`, 'swing');
+      pushUndo(`copy to Lane ${state.group + 1}`, 'swing');
       const src = [...state.swing[state.group][state.preset][state.channel]];
       for (let p = 0; p < 8; p++) state.swing[state.group][p][state.channel] = [...src];
       renderTab();
       if (window.CavianStudio && typeof window.CavianStudio.scheduleSync === 'function') window.CavianStudio.scheduleSync(120);
-      toast(`Copied CH${state.channel + 1} groove to all Patterns on Page ${state.group + 1}`);
+      toast(`Copied CH${state.channel + 1} groove to all Patterns in Lane ${state.group + 1}`);
       break;
     }
     case 'swing-clear': {
@@ -11278,7 +11278,7 @@ const PLAY_PACKS = (() => {
       bpm: spec.bpm, rootPc: spec.rootPc, scaleId: spec.scaleId || 'minor',
       voices, patterns, route: patterns.map((_, i) => patternRef(i)),
       pages: pagesFor(patterns.length, spec.cat === 'breaks' ? 'break' : 'groove'),
-      meta: spec.meta || `${bars.length}-bar ${spec.cat === 'breaks' ? 'break' : (spec.cat === 'afro' ? 'rhythm' : (spec.cat === 'piano' ? 'DAW kit' : 'groove'))} · ${patterns.length} pages`,
+      meta: spec.meta || `${bars.length}-bar ${spec.cat === 'breaks' ? 'break' : (spec.cat === 'afro' ? 'rhythm' : (spec.cat === 'piano' ? 'DAW kit' : 'groove'))} · ${patterns.length} lanes`,
       fx: spec.fx || { rev: 0.2, dly: 0.1, pump: 0.12 },
       pageStyle: spec.cat === 'breaks' ? 'half' : 'letters', baseStyleId: null
     });
@@ -11289,7 +11289,7 @@ const PLAY_PACKS = (() => {
     kicker: 'The Winstons · 1969 · augmented', name: 'Amen · Sub Drive',
     credit: 'The Winstons’ Amen, Brother break with sub bass, acid answers, shaker and pluck.',
     desc: 'The classic four-bar Amen break from the drum-patterns sheet with a rolling sub, acid answers, shaker and pluck sparkle.',
-    bpm: 137, rootPc: 5, scaleId: 'minor', meta: '4-bar break · 8 pages',
+    bpm: 137, rootPc: 5, scaleId: 'minor', meta: '4-bar break · 8 lanes',
     fx: { rev: 0.24, dly: 0.16, pump: 0.12 },
     layers: [
       L('shaker', { line: '.x.x.x.x.x.x.x.x' }),
@@ -11303,7 +11303,7 @@ const PLAY_PACKS = (() => {
     kicker: 'The Winstons · 1969 · chord flavor', name: 'Amen · Velvet Chords',
     credit: 'The Amen break rebuilt with a long warm sub, pluck glints and lush minor chord stabs.',
     desc: 'Same unmistakable Amen drums, now with a deep sub, pluck glints and offbeat minor chord stabs floating over the top.',
-    bpm: 132, rootPc: 5, scaleId: 'minor', meta: '4-bar break · 8 pages',
+    bpm: 132, rootPc: 5, scaleId: 'minor', meta: '4-bar break · 8 lanes',
     fx: { rev: 0.32, dly: 0.22, pump: 0.1 },
     layers: [
       L('shaker', { line: '.x.x.x.x.x.x.x.x' }),
@@ -11317,7 +11317,7 @@ const PLAY_PACKS = (() => {
     kicker: 'Clyde Stubblefield · 1970 · augmented', name: 'Funky Drummer · Pocket',
     credit: 'Clyde Stubblefield’s Funky Drummer break with warm sub, pluck answers, chord stabs and shaker.',
     desc: 'The Funky Drummer grid from the sheet plus a warm sub, pluck answers, chord stabs and an offbeat shaker.',
-    bpm: 100, rootPc: 9, scaleId: 'minor', meta: '1-bar break · 2 pages',
+    bpm: 100, rootPc: 9, scaleId: 'minor', meta: '1-bar break · 2 lanes',
     fx: { rev: 0.22, dly: 0.14, pump: 0.16 },
     layers: [
       L('shaker', { line: '.x.x.x.x.x.x.x.x' }),
@@ -11345,7 +11345,7 @@ const PLAY_PACKS = (() => {
       id: 'play-think', cat: 'breaks', kicker: 'Lyn Collins · 1972 · augmented', name: 'Think · Jungle',
       credit: 'The sparse Think break with deep sub, acid answers, a soft shaker and a whisper of ride.',
       desc: 'The sparse Think break with deep sub, acid answers and shimmering top — space that moves.',
-      bpm: 112, rootPc: 2, scaleId: 'minor', baseStyleId: 'break-think', voices, patterns, route: base.route.map(r => ({ ...r })), pages: pagesFor(patterns.length, 'break'), pageStyle: 'half', meta: '1-bar break · 2 pages', fx: { rev: 0.24, dly: 0.16, pump: 0.12 }
+      bpm: 112, rootPc: 2, scaleId: 'minor', baseStyleId: 'break-think', voices, patterns, route: base.route.map(r => ({ ...r })), pages: pagesFor(patterns.length, 'break'), pageStyle: 'half', meta: '1-bar break · 2 lanes', fx: { rev: 0.24, dly: 0.16, pump: 0.12 }
     });
   }
   sheetPack({
@@ -11353,7 +11353,7 @@ const PLAY_PACKS = (() => {
     kicker: 'Incredible Bongo Band · 1973 · augmented', name: 'Apache · Bongo Bass',
     credit: 'Apache with its twin congas, closed hats, a rolling sub, plucked guajeo and minor chords.',
     desc: 'Twin congas, driving kit and closed hats from the sheet, lifted with a rolling sub, pluck answers and chord stabs.',
-    bpm: 116, rootPc: 9, scaleId: 'minor', meta: '4-bar break · 8 pages',
+    bpm: 116, rootPc: 9, scaleId: 'minor', meta: '4-bar break · 8 lanes',
     fx: { rev: 0.24, dly: 0.16, pump: 0.1 },
     layers: [
       L('sub', { line: 'o.........o.....', notes: mel('A2', {11: 'E3'}) }, { line: 'o.o.......o.....', notes: mel('A2', {11: 'C3'}) }, { line: 'o.o.......o.....', notes: mel('F2', {11: 'C3'}) }, { line: 'o.o.......o.....', notes: mel('G2', {11: 'C3'}) }),
@@ -11366,7 +11366,7 @@ const PLAY_PACKS = (() => {
     kicker: 'Michael Jackson · 1982 · augmented', name: 'Billie Jean · Moonwalk',
     credit: 'Billie Jean’s iconic kick-snare-hat grid with sub, open-hat pickups, shaker, chords and pluck.',
     desc: 'The Billie Jean grid from the sheet, set in F# minor with a deep sub, airy shaker, open-hat pickups, chords and pluck.',
-    bpm: 117, rootPc: 6, scaleId: 'minor', meta: '1-bar break · 2 pages',
+    bpm: 117, rootPc: 6, scaleId: 'minor', meta: '1-bar break · 2 lanes',
     fx: { rev: 0.3, dly: 0.2, pump: 0.08 },
     layers: [
       L('ohat', { line: '...x.......x....' }),
@@ -11381,7 +11381,7 @@ const PLAY_PACKS = (() => {
     kicker: 'Bob James · 1975 · augmented', name: 'Mardi Gras · Carnival',
     credit: 'Take Me to the Mardi Gras with its hi/lo bell melody, tight kick-snare-hat kit, sub bass and chords.',
     desc: 'The Mardi Gras bell melody and kit from the sheet, backed by a walking sub bass and warm chord stabs.',
-    bpm: 106, rootPc: 7, scaleId: 'minor', meta: '2-bar break · 4 pages',
+    bpm: 106, rootPc: 7, scaleId: 'minor', meta: '2-bar break · 4 lanes',
     fx: { rev: 0.28, dly: 0.16, pump: 0.12 },
     layers: [
       L('sub', { line: 'o.........o..o..', notes: mel('G2', {11: 'D3', 14: 'D3'}) }, { line: 'o..o......o.....', notes: mel('G2', {4: 'Bb2', 11: 'D3'}) }),
@@ -11393,7 +11393,7 @@ const PLAY_PACKS = (() => {
     kicker: 'The Honey Drippers · 1973 · augmented', name: 'Impeach · Funk',
     credit: 'Impeach the President with its lazy kick, offbeat hats, shaker, sub, chords and pluck.',
     desc: 'The Impeach the President groove from the sheet, given a D-minor sub, offbeat shaker, chord answers and pluck.',
-    bpm: 96, rootPc: 2, scaleId: 'minor', meta: '1-bar break · 2 pages',
+    bpm: 96, rootPc: 2, scaleId: 'minor', meta: '1-bar break · 2 lanes',
     fx: { rev: 0.22, dly: 0.14, pump: 0.12 },
     layers: [
       L('shaker', { line: '.x.x.x.x.x.x.x.x' }),
@@ -11407,7 +11407,7 @@ const PLAY_PACKS = (() => {
     kicker: 'Melvin Bliss · 1973 · augmented', name: 'Synthetic · Drive',
     credit: 'Synthetic Substitution’s two-part kit with shaker, sub, acid bass and pluck.',
     desc: 'Both bars of Synthetic Substitution from the sheet with a driving sub, acid counter-line, pluck answers and 16th shaker.',
-    bpm: 95, rootPc: 7, scaleId: 'minor', meta: '2-bar break · 4 pages',
+    bpm: 95, rootPc: 7, scaleId: 'minor', meta: '2-bar break · 4 lanes',
     fx: { rev: 0.22, dly: 0.16, pump: 0.14 },
     layers: [
       L('shaker', { line: '.x.x.x.x.x.x.x.x' }),
@@ -11421,7 +11421,7 @@ const PLAY_PACKS = (() => {
     kicker: 'Led Zeppelin · 1971 · augmented', name: 'Levee · Heavy',
     credit: 'When the Levee Breaks with tambourine, deep sub, dark chords, pluck and slow shaker.',
     desc: 'The heavy Levee Breaks kit from the sheet, slowed to a 72 BPM stomp with dark chords, deep sub, tambourine and shaker.',
-    bpm: 72, rootPc: 2, scaleId: 'minor', meta: '1-bar break · 2 pages',
+    bpm: 72, rootPc: 2, scaleId: 'minor', meta: '1-bar break · 2 lanes',
     fx: { rev: 0.34, dly: 0.2, pump: 0.05 },
     layers: [
       L('sub', { line: 'o......oo...o...', notes: mel('D2', {8: 'A2'}) }),
@@ -11436,7 +11436,7 @@ const PLAY_PACKS = (() => {
     kicker: 'Aerosmith · 1975 · augmented', name: 'Walk This Way · Stomp',
     credit: 'Walk This Way’s stomping kit with sub, chord backbeats, pluck riffs and acid runs.',
     desc: 'The Walk This Way kick-snare-hat grid with open-hat jumps, sub, backbeat chords, pluck riffs and acid runs.',
-    bpm: 106, rootPc: 4, scaleId: 'minor', meta: '1-bar break · 2 pages',
+    bpm: 106, rootPc: 4, scaleId: 'minor', meta: '1-bar break · 2 lanes',
     fx: { rev: 0.2, dly: 0.12, pump: 0.14 },
     layers: [
       L('sub', { line: 'o......oo.o.....', notes: mel('E2', {8: 'B2', 11: 'D3'}) }),
@@ -11450,7 +11450,7 @@ const PLAY_PACKS = (() => {
     kicker: 'Skull Snaps · 1969 · augmented', name: 'New Day · Shuffle',
     credit: 'It’s a New Day’s joyful kit with shaker, open-hat pickups, sub, chords and pluck.',
     desc: 'The It’s a New Day shuffle from the sheet in bright Bb major, with sub, open-hat pickups, shaker, chords and pluck.',
-    bpm: 98, rootPc: 10, scaleId: 'major', meta: '1-bar break · 2 pages',
+    bpm: 98, rootPc: 10, scaleId: 'major', meta: '1-bar break · 2 lanes',
     fx: { rev: 0.26, dly: 0.16, pump: 0.1 },
     layers: [
       L('ohat', { line: '...x.......x....' }),
@@ -11465,7 +11465,7 @@ const PLAY_PACKS = (() => {
     kicker: 'Joe Tex · 1967 · augmented', name: 'Papa Was Too · Motor City',
     credit: 'Papa Was Too with tambourine, sub, chord stabs, pluck and acid bass.',
     desc: 'Papa Was Too from the sheet with its tight kick, snare, hats and tambourine, plus sub, chord stabs, pluck and acid.',
-    bpm: 100, rootPc: 0, scaleId: 'minor', meta: '1-bar break · 2 pages',
+    bpm: 100, rootPc: 0, scaleId: 'minor', meta: '1-bar break · 2 lanes',
     fx: { rev: 0.24, dly: 0.16, pump: 0.12 },
     layers: [
       L('sub', { line: 'o......oo.o.....', notes: mel('C2', {8: 'G2', 11: 'Eb2'}) }),
@@ -11479,7 +11479,7 @@ const PLAY_PACKS = (() => {
     kicker: 'Billy Squier · 1980 · augmented', name: 'Big Beat · Clap Along',
     credit: 'The Big Beat’s arena kick, snare and clap with shaker, open hats, sub, chords and pluck.',
     desc: 'The Big Beat’s clap-backed stomp from the sheet, opened up with shaker, open-hat pickups, sub, chords and pluck.',
-    bpm: 132, rootPc: 4, scaleId: 'minor', meta: '1-bar break · 2 pages',
+    bpm: 132, rootPc: 4, scaleId: 'minor', meta: '1-bar break · 2 lanes',
     fx: { rev: 0.2, dly: 0.12, pump: 0.1 },
     layers: [
       L('shaker', { line: '.x.x.x.x.x.x.x.x' }),
@@ -11494,7 +11494,7 @@ const PLAY_PACKS = (() => {
     kicker: 'The Soul Searchers · 1974 · augmented', name: 'Ashley’s Roachclip',
     credit: 'Ashley’s Roachclip with its 16th-note tambourine, sub, chord stabs and pluck.',
     desc: 'The Roachclip groove from the sheet, all shimmering tambourine, open hat and offbeat kicks, with sub, chords and pluck.',
-    bpm: 100, rootPc: 7, scaleId: 'minor', meta: '1-bar break · 2 pages',
+    bpm: 100, rootPc: 7, scaleId: 'minor', meta: '1-bar break · 2 lanes',
     fx: { rev: 0.24, dly: 0.16, pump: 0.1 },
     layers: [
       L('sub', { line: 'o.....o..o......', notes: mel('G2', {7: 'D3', 10: 'Bb2'}) }),
@@ -11510,7 +11510,7 @@ const PLAY_PACKS = (() => {
     kicker: 'DAW kit · Piano house · 126 BPM', name: 'Piano House · Warehouse Keys',
     credit: 'Four-on-the-floor piano house in A minor: offbeat bass, rolling piano lead, chord stabs, string pad and a riser.',
     desc: 'Warehouse piano house built from scratch: kick, clap and offbeat hats under an offbeat sub, a rolling piano hook, piano chord stabs, a string pad and a riser into the loop.',
-    bpm: 126, rootPc: 9, scaleId: 'minor', meta: '2-bar DAW kit · 4 pages',
+    bpm: 126, rootPc: 9, scaleId: 'minor', meta: '2-bar DAW kit · 4 lanes',
     fx: { rev: 0.3, dly: 0.2, pump: 0.46 },
     layers: [
       L('sub', { line: '..o...o...o...o.', notes: mel('A2', {7: 'A2', 11: 'C3', 15: 'A2'}) }, { line: '..o...o..o....o.', notes: mel('F2', {7: 'A2', 10: 'C3', 15: 'A2'}) }),
@@ -11526,7 +11526,7 @@ const PLAY_PACKS = (() => {
     kicker: 'DAW kit · Rave piano · 134 BPM', name: 'Rave Piano · Ibiza Sunrise',
     credit: 'Euphoric C-major rave piano: offbeat sub and acid, sparkling piano hook, huge chords and a riser.',
     desc: 'Peak-time rave piano: kick, clap and open hats, an offbeat sub plus acid bass, a sparkling high piano hook, huge offbeat piano chords and a riser swelling into the loop.',
-    bpm: 134, rootPc: 0, scaleId: 'major', meta: '2-bar DAW kit · 4 pages',
+    bpm: 134, rootPc: 0, scaleId: 'major', meta: '2-bar DAW kit · 4 lanes',
     fx: { rev: 0.3, dly: 0.2, pump: 0.42 },
     layers: [
       L('sub', { line: '..o...o...o...o.', notes: mel('C2', {3: 'C2', 7: 'C2', 11: 'G2', 15: 'C2'}) }, { line: '..o...o...o...o.', notes: mel('F2', {3: 'F2', 7: 'F2', 11: 'A2', 15: 'C3'}) }),
@@ -11542,7 +11542,7 @@ const PLAY_PACKS = (() => {
     kicker: 'DAW kit · Deep house · 122 BPM', name: 'Deep House · Velvet Room',
     credit: 'Late-night deep house in F minor: soft kick and clap, 16th shaker, offbeat deep sub, Rhodes chords, organ stabs and a string pad.',
     desc: 'After-hours deep house: warm F-minor sub and Rhodes chords (Fm–Ab–Db), lazy organ stabs, a string pad and 16th shaker under a steady 122 BPM kick.',
-    bpm: 122, rootPc: 5, scaleId: 'minor', meta: '2-bar DAW kit · 4 pages',
+    bpm: 122, rootPc: 5, scaleId: 'minor', meta: '2-bar DAW kit · 4 lanes',
     fx: { rev: 0.38, dly: 0.24, pump: 0.52 },
     layers: [
       L('shaker', { line: '.x.x.x.x.x.x.x.x' }),
@@ -11558,7 +11558,7 @@ const PLAY_PACKS = (() => {
     kicker: 'DAW kit · Disco strings · 118 BPM', name: 'Disco Strings · Mirrorball',
     credit: 'Disco in G major: octave sub, 16th shaker, sweeping strings, brass stabs and offbeat piano chords.',
     desc: 'Mirrorball disco: a bouncy octave sub, 16th shaker, sweeping string pads (G–Em–C–D), brass stabs and offbeat piano chords taking turns across two bars.',
-    bpm: 118, rootPc: 7, scaleId: 'major', meta: '2-bar DAW kit · 4 pages',
+    bpm: 118, rootPc: 7, scaleId: 'major', meta: '2-bar DAW kit · 4 lanes',
     fx: { rev: 0.32, dly: 0.16, pump: 0.26 },
     layers: [
       L('shaker', { line: '.x.x.x.x.x.x.x.x' }),
@@ -11574,7 +11574,7 @@ const PLAY_PACKS = (() => {
     kicker: 'DAW kit · Lo-fi keys · 86 BPM', name: 'Lo-Fi Keys · Rainy Window',
     credit: 'Laid-back D-minor lo-fi: deep sub, Rhodes chords, sparse piano and a soft choir pad in long reverb.',
     desc: 'Rainy-window lo-fi: 86 BPM drums, a deep sub, Rhodes chords drifting Dm–Bb–F–C, sparse piano answers and a warm choir pad with long reverb and delay.',
-    bpm: 86, rootPc: 2, scaleId: 'minor', meta: '2-bar DAW kit · 4 pages',
+    bpm: 86, rootPc: 2, scaleId: 'minor', meta: '2-bar DAW kit · 4 lanes',
     fx: { rev: 0.44, dly: 0.28, pump: 0.14 },
     layers: [
       L('shaker', { line: '.x.x.x.x.x.x.x.x' }),
@@ -11590,7 +11590,7 @@ const PLAY_PACKS = (() => {
     kicker: 'DAW kit · Piano break · 102 BPM', name: 'Piano Break · Sunset Break',
     credit: 'Dusty E-minor breakbeat with a soulful piano hook, chord stabs, strings, sub and a bar-two impact.',
     desc: 'A dusty two-bar breakbeat with a soulful piano hook in E minor, chord comping (Em–C–D), a string pad, rubbery sub and an impact that drops you into bar two.',
-    bpm: 102, rootPc: 4, scaleId: 'minor', meta: '2-bar DAW kit · 4 pages',
+    bpm: 102, rootPc: 4, scaleId: 'minor', meta: '2-bar DAW kit · 4 lanes',
     fx: { rev: 0.3, dly: 0.2, pump: 0.16 },
     layers: [
       L('sub', { line: 'o.....oo..o.....', notes: mel('E2', {1: 'E2', 7: 'E2', 8: 'G2', 11: 'B2'}) }, { line: 'o.o...oo..o..o..', notes: mel('E2', {1: 'E2', 3: 'E2', 7: 'D2', 8: 'G2', 11: 'B2', 14: 'A2'}) }),
@@ -11607,7 +11607,7 @@ const PLAY_PACKS = (() => {
     kicker: 'Genre template · Rock · augmented', name: 'Rock · Stadium',
     credit: 'The sheet’s Rock template with open hats, shaker, sub, power chords and a pluck lead.',
     desc: 'The sheet’s Rock kick-snare-hat template, filled out with offbeat open hats, shaker, sub, chord backbeats and a pluck lead.',
-    bpm: 118, rootPc: 4, scaleId: 'minor', meta: '1-bar groove · 2 pages',
+    bpm: 118, rootPc: 4, scaleId: 'minor', meta: '1-bar groove · 2 lanes',
     fx: { rev: 0.22, dly: 0.12, pump: 0.16 },
     layers: [
       L('ohat', { line: '..o...o...o...o.' }),
@@ -11622,7 +11622,7 @@ const PLAY_PACKS = (() => {
     kicker: 'Genre template · Techno · augmented', name: 'Techno · Warehouse',
     credit: 'The sheet’s Techno template with ride, shaker, four-floor sub, acid bass and chord stabs.',
     desc: 'The Techno template from the sheet with extra ride and 16th shaker, a four-on-the-floor sub, squelching acid and chord stabs.',
-    bpm: 132, rootPc: 5, scaleId: 'minor', meta: '1-bar groove · 2 pages',
+    bpm: 132, rootPc: 5, scaleId: 'minor', meta: '1-bar groove · 2 lanes',
     fx: { rev: 0.22, dly: 0.18, pump: 0.46 },
     layers: [
       L('ride', { line: '..x...x...x...x.' }),
@@ -11637,7 +11637,7 @@ const PLAY_PACKS = (() => {
     kicker: 'Genre template · Hip-Hop · augmented', name: 'Hip-Hop · Dusty',
     credit: 'The sheet’s Hip-Hop template with rim accents, shaker, sub, dusty chords and pluck.',
     desc: 'The Hip-Hop template from the sheet, dusted with rimshot accents, offbeat shaker, a C-minor sub, chords and pluck.',
-    bpm: 90, rootPc: 0, scaleId: 'minor', meta: '1-bar groove · 2 pages',
+    bpm: 90, rootPc: 0, scaleId: 'minor', meta: '1-bar groove · 2 lanes',
     fx: { rev: 0.24, dly: 0.14, pump: 0.14 },
     layers: [
       L('shaker', { line: '.x.x.x.x.x.x.x.x' }),
@@ -11652,7 +11652,7 @@ const PLAY_PACKS = (() => {
     kicker: 'Genre template · Disco · augmented', name: 'Disco · Boots & Cats',
     credit: 'The sheet’s Disco (boots n cats) template with open hats, shaker, four-floor sub, chords and pluck.',
     desc: 'The Disco template from the sheet in Bb major, lifted with four-on-the-floor sub, open-hat sizzle, shaker, chords and pluck.',
-    bpm: 120, rootPc: 10, scaleId: 'major', meta: '1-bar groove · 2 pages',
+    bpm: 120, rootPc: 10, scaleId: 'major', meta: '1-bar groove · 2 lanes',
     fx: { rev: 0.28, dly: 0.16, pump: 0.26 },
     layers: [
       L('ohat', { line: '......o.......o.' }),
@@ -11696,7 +11696,7 @@ const PLAY_PACKS = (() => {
     kicker: 'Afro-Cuban · Son Clave · augmented', name: 'Son Clave · Clave Nights',
     credit: 'Son Clave from the sheet with 16th ride, shaker, tambourine, sub, chords and pluck guajeo.',
     desc: 'The Son Clave rhythm from the sheet — rim clave over 16th ride — set in D minor with shaker, tambourine, sub, chords and a pluck guajeo.',
-    bpm: 96, rootPc: 2, scaleId: 'minor', meta: '1-bar rhythm · 2 pages',
+    bpm: 96, rootPc: 2, scaleId: 'minor', meta: '1-bar rhythm · 2 lanes',
     fx: { rev: 0.28, dly: 0.16, pump: 0.08 },
     layers: [
       L('shaker', { line: '.x.x.x.x.x.x.x.x' }),
@@ -11711,7 +11711,7 @@ const PLAY_PACKS = (() => {
     kicker: 'Afro-Cuban · Rumba · augmented', name: 'Rumba · Guaguancó',
     credit: 'Rumba from the sheet with shaker, sub, chords, pluck guajeo and acid answers.',
     desc: 'The Rumba rhythm from the sheet in G minor, with shaker, sub, chord accents, a pluck guajeo and acid answers.',
-    bpm: 100, rootPc: 7, scaleId: 'minor', meta: '1-bar rhythm · 2 pages',
+    bpm: 100, rootPc: 7, scaleId: 'minor', meta: '1-bar rhythm · 2 lanes',
     fx: { rev: 0.28, dly: 0.16, pump: 0.08 },
     layers: [
       L('shaker', { line: '.x.x.x.x.x.x.x.x' }),
@@ -11726,7 +11726,7 @@ const PLAY_PACKS = (() => {
     kicker: 'Afro-Cuban · Bossa Nova · augmented', name: 'Bossa Nova · Rio',
     credit: 'Bossa Nova from the sheet with shaker, tambourine, sub, chord comping and pluck melody.',
     desc: 'The Bossa Nova pattern from the sheet in F major, with a soft shaker, tambourine, walking sub, chord comping and a pluck melody.',
-    bpm: 126, rootPc: 5, scaleId: 'major', meta: '1-bar rhythm · 2 pages',
+    bpm: 126, rootPc: 5, scaleId: 'major', meta: '1-bar rhythm · 2 lanes',
     fx: { rev: 0.28, dly: 0.14, pump: 0.08 },
     layers: [
       L('shaker', { line: '.x.x.x.x.x.x.x.x' }),
@@ -11741,7 +11741,7 @@ const PLAY_PACKS = (() => {
     kicker: 'Afro-Cuban · Soukous · augmented', name: 'Soukous · Kinshasa',
     credit: 'Soukous from the sheet with sub, chord stabs, pluck arpeggios, acid bass and shaker.',
     desc: 'The Soukous pattern from the sheet in C major, with a flowing pluck arpeggio, chord stabs, acid bass and shaker.',
-    bpm: 124, rootPc: 0, scaleId: 'major', meta: '1-bar rhythm · 2 pages',
+    bpm: 124, rootPc: 0, scaleId: 'major', meta: '1-bar rhythm · 2 lanes',
     fx: { rev: 0.24, dly: 0.16, pump: 0.1 },
     layers: [
       L('sub', { line: 'o...o...o...o...', notes: mel('C2', {5: 'G2', 13: 'A2'}) }),
@@ -11756,7 +11756,7 @@ const PLAY_PACKS = (() => {
     kicker: 'Afro-Cuban · Gahu · augmented', name: 'Gahu · Accra',
     credit: 'Gahu from the sheet with sub, chord answers, pluck, acid bass and shaker.',
     desc: 'Gahu from the sheet in G dorian, with bell-like chord answers, pluck, acid bass, deep sub and a 16th shaker.',
-    bpm: 112, rootPc: 7, scaleId: 'dorian', meta: '1-bar rhythm · 2 pages',
+    bpm: 112, rootPc: 7, scaleId: 'dorian', meta: '1-bar rhythm · 2 lanes',
     fx: { rev: 0.24, dly: 0.16, pump: 0.1 },
     layers: [
       L('sub', { line: 'o...o...o...o...', notes: mel('G2', {5: 'D2', 13: 'F2'}) }),
@@ -11771,7 +11771,7 @@ const PLAY_PACKS = (() => {
     kicker: 'Afro-Cuban · Shiko · augmented', name: 'Shiko · Lagos',
     credit: 'Shiko from the sheet with sub, chords, pluck, acid bass and shaker.',
     desc: 'Shiko from the sheet in A dorian, with syncopated pluck, chords, acid bass, sub and shaker.',
-    bpm: 116, rootPc: 9, scaleId: 'dorian', meta: '1-bar rhythm · 2 pages',
+    bpm: 116, rootPc: 9, scaleId: 'dorian', meta: '1-bar rhythm · 2 lanes',
     fx: { rev: 0.24, dly: 0.16, pump: 0.1 },
     layers: [
       L('sub', { line: 'o...o...o...o...', notes: mel('A2', {5: 'E2', 13: 'C3'}) }),
@@ -12127,24 +12127,24 @@ const PLAY_PACKS = (() => {
     const roles = { kick: 'kick', clap: 'clap', snare: 'snare', chat: 'chat', bass: 'sub', keys: 'piano', chord: 'pianochord', pad: 'strings' };
     addPatternBankPack({
       id: 'play-bank-piano-8', cat: 'banks', pageKind: 'break',
-      kicker: 'Long pack · 8 bars · 16 Patterns · Pages 1–2',
+      kicker: 'Long pack · 8 bars · 16 Patterns · Lanes 1–2',
       name: 'Piano House · 8-Bar Pack',
       credit: 'Eight-bar A-minor piano house: four bars of groove, a two-bar breakdown and a build into a fill.',
-      desc: '16 Patterns across two pages. Groove, breakdown, build and fill across piano, piano chords, strings and sub — load the song or Add patterns to merge.',
+      desc: '16 Patterns across two lanes. Groove, breakdown, build and fill across piano, piano chords, strings and sub — load the song or Add patterns to merge.',
       bpm: 124, rootPc: 9, scaleId: 'minor', voices,
       bars: roleBars(voices, roles, ['Am', 'F', 'C', 'G', 'Am', 'F', 'C', 'G'], BANK_KINDS_8),
-      meta: '8 bars · 16 Patterns · Pages 1–2 · break + fill',
+      meta: '8 bars · 16 Patterns · Lanes 1–2 · break + fill',
       fx: { rev: 0.3, dly: 0.18, pump: 0.36 }
     });
     addPatternBankPack({
       id: 'play-bank-piano-16', cat: 'banks', pageKind: 'break',
-      kicker: 'Long pack · 16 bars · 32 Patterns · Pages 1–4',
+      kicker: 'Long pack · 16 bars · 32 Patterns · Lanes 1–4',
       name: 'Piano Breakbeat · 16-Bar Pack',
       credit: 'Sixteen-bar A-minor piano breakbeat with two breaks, builds, rolling piano hooks and big fills.',
-      desc: '32 Patterns across four pages. A full 16-bar arrangement of groove and variation sections, two breakdowns, builds and fills — load the song or Add patterns to merge.',
+      desc: '32 Patterns across four lanes. A full 16-bar arrangement of groove and variation sections, two breakdowns, builds and fills — load the song or Add patterns to merge.',
       bpm: 126, rootPc: 9, scaleId: 'minor', voices,
       bars: roleBars(voices, roles, ['Am', 'F', 'C', 'G', 'Am', 'F', 'C', 'G', 'Dm', 'Am', 'F', 'G', 'Am', 'F', 'G', 'Am'], BANK_KINDS_16),
-      meta: '16 bars · 32 Patterns · Pages 1–4 · breaks + fills',
+      meta: '16 bars · 32 Patterns · Lanes 1–4 · breaks + fills',
       fx: { rev: 0.3, dly: 0.18, pump: 0.36 }
     });
   }
@@ -12153,26 +12153,26 @@ const PLAY_PACKS = (() => {
     const r8 = { kick: 'kick', clap: 'clap', snare: 'snare', chat: 'chat', bass: 'reese', keys: 'lead', arp: 'neonpluck', pad: 'strings' };
     addPatternBankPack({
       id: 'play-bank-synth-8', cat: 'banks', pageKind: 'break',
-      kicker: 'Long pack · 8 bars · 16 Patterns · Pages 1–2',
+      kicker: 'Long pack · 8 bars · 16 Patterns · Lanes 1–2',
       name: 'Synth Drive · 8-Bar Pack',
       credit: 'Eight-bar E-minor synth drive: Reese bass, lead, neon pluck arps and string pad with a break and fill.',
-      desc: '16 Patterns across two pages. Synthwave-themed 8-bar arrangement with groove, breakdown, build and fill — load the song or Add patterns to merge.',
+      desc: '16 Patterns across two lanes. Synthwave-themed 8-bar arrangement with groove, breakdown, build and fill — load the song or Add patterns to merge.',
       bpm: 120, rootPc: 4, scaleId: 'minor', voices: v8,
       bars: roleBars(v8, r8, ['Em', 'C', 'G', 'D', 'Em', 'C', 'G', 'D'], BANK_KINDS_8),
-      meta: '8 bars · 16 Patterns · Pages 1–2 · break + fill',
+      meta: '8 bars · 16 Patterns · Lanes 1–2 · break + fill',
       fx: { rev: 0.32, dly: 0.22, pump: 0.2 }
     });
     const v16 = ['kick', 'snare', 'chat', 'reactorbass', 'neonpluck', 'hypersaw', 'glassbell', 'prismpad'];
     const r16 = { kick: 'kick', snare: 'snare', chat: 'chat', bass: 'reactorbass', keys: 'neonpluck', chord: 'hypersaw', arp: 'glassbell', pad: 'prismpad' };
     addPatternBankPack({
       id: 'play-bank-synth-16', cat: 'banks', pageKind: 'break',
-      kicker: 'Long pack · 16 bars · 32 Patterns · Pages 1–4',
+      kicker: 'Long pack · 16 bars · 32 Patterns · Lanes 1–4',
       name: 'Neon Synth · 16-Bar Pack',
       credit: 'Sixteen-bar A-minor synth arrangement: Reactor Bass, Neon Pluck, Hyper Saw, Glass Bell and Prism Pad.',
-      desc: '32 Patterns across four pages. A full 16-bar synth arrangement with rolling arps, pad breakdowns, builds and fills — load the song or Add patterns to merge.',
+      desc: '32 Patterns across four lanes. A full 16-bar synth arrangement with rolling arps, pad breakdowns, builds and fills — load the song or Add patterns to merge.',
       bpm: 128, rootPc: 9, scaleId: 'minor', voices: v16,
       bars: roleBars(v16, r16, ['Am', 'F', 'C', 'G', 'Am', 'F', 'C', 'G', 'Dm', 'Am', 'F', 'G', 'Am', 'F', 'G', 'Am'], BANK_KINDS_16),
-      meta: '16 bars · 32 Patterns · Pages 1–4 · breaks + fills',
+      meta: '16 bars · 32 Patterns · Lanes 1–4 · breaks + fills',
       fx: { rev: 0.32, dly: 0.22, pump: 0.22 }
     });
   }
