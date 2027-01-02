@@ -1544,7 +1544,7 @@ body.live-editing .live-btn .live-type { color: var(--accent); }
 .swing-more[open] > summary::after { content: '▴'; }
 .swing-more .swing-actions { padding: 0 10px 10px; margin-top: 0 !important; }
 
-/* Track: compact metadata, per-part overflow, smaller footer */
+/* Track: compact metadata, visible per-part controls, smaller footer */
 .track-pane-tabs { margin-bottom: 8px; }
 .track-pane-tabs button { min-height: 32px; height: 32px; font-size: 10px; }
 .route-modebar { margin-bottom: 8px; }
@@ -1557,17 +1557,13 @@ body.live-editing .live-btn .live-type { color: var(--accent); }
 .stop-name { padding: 2px 0; font-size: 12px; }
 .stop-name small { font-size: 10px; margin-left: 4px; }
 .route-mini { width: 32px; height: 26px; }
-.stop-bottom { margin-top: 4px; padding-left: 0; gap: 6px; flex-wrap: nowrap; }
-.stop-bottom .repeat-ctrl button { width: 28px; height: 28px; font-size: 15px; }
-.stop-edit { height: 28px; padding: 0 8px; font-size: 9.5px; flex: none; }
+.stop-bottom { margin-top: 6px; padding-left: 30px; gap: 7px; flex-wrap: wrap; }
+.stop-bottom .repeat-ctrl button { width: 30px; height: 30px; font-size: 15px; }
+.stop-edit { height: 30px; padding: 0 8px; font-size: 9.5px; flex: none; }
+.stop-del.icon-only { width: 30px; height: 30px; }
 .stop-progress { font-size: 9px; }
-.stop-more { position: relative; flex: none; margin-left: 2px; }
-.stop-more > summary { list-style: none; width: 30px; height: 30px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--line-soft); border-radius: 6px; background: var(--well); color: var(--muted); cursor: pointer; font-size: 16px; line-height: 1; touch-action: manipulation; }
-.stop-more > summary::-webkit-details-marker { display: none; }
-.stop-more[open] > summary { border-color: var(--accent-border); background: var(--accent-soft); color: var(--accent); }
-.stop-more-menu { position: absolute; right: 0; top: 34px; z-index: 15; min-width: 170px; display: grid; gap: 4px; padding: 5px; border: 1px solid var(--line-strong); border-radius: 9px; background: var(--surface-2); box-shadow: 0 8px 22px rgba(0, 0, 0, .45); }
-.stop-more-menu .mini-btn { width: 100%; height: 32px; padding: 0 8px; display: flex; align-items: center; justify-content: flex-start; gap: 6px; font-size: 9.5px; }
-.stop-more-menu .stop-del { width: 100%; height: 32px; justify-content: flex-start; }
+.stop-btns { gap: 3px; }
+.stop-btns .mini-btn { width: 30px; height: 30px; }
 .route-foot { margin-top: 8px; gap: 5px; }
 .route-foot .btn { height: 36px; min-height: 36px; font-size: 10.5px; }
 .route-foot .wide { height: 32px; min-height: 32px; font-size: 10px; }
@@ -3295,15 +3291,11 @@ function renderTrackEditor() {
         <span class="stop-idx">${i + 1}</span>
         <button class="stop-name" data-action="route-jump" data-i="${i}" aria-label="Jump to part ${i + 1} — ${escHtml(routePartFull(stop.g, stop.p))}">${escHtml(routePartMain(stop.g, stop.p))}${routePartSub(stop.g, stop.p) ? `<small>${escHtml(routePartSub(stop.g, stop.p))}</small>` : ''}</button>
         <span class="route-mini" aria-hidden="true">${miniPatternHtml(stop.g, stop.p)}</span>
-        <details class="stop-more">
-          <summary aria-label="More actions for part ${i + 1}" title="Part actions">⋯</summary>
-          <div class="stop-more-menu">
-            <button class="mini-btn" data-action="route-up" data-i="${i}" aria-label="Move part up" ${i === 0 ? 'disabled' : ''}>↑ Move up</button>
-            <button class="mini-btn" data-action="route-down" data-i="${i}" aria-label="Move part down" ${i === route.length - 1 ? 'disabled' : ''}>↓ Move down</button>
-            <button class="stop-del icon-only" data-action="route-delete-section" data-i="${i}" aria-label="Delete ${escHtml(sectionName(stop.g, stop.p))} — clears its pads and removes it from Track" title="Delete Pattern from bank"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>Delete Pattern</button>
-            <button class="mini-btn danger" data-action="route-remove" data-i="${i}" aria-label="Remove part ${i + 1} from Track" title="Remove from Track">✕ Remove part</button>
-          </div>
-        </details>
+        <div class="stop-btns">
+          <button class="mini-btn" data-action="route-up" data-i="${i}" aria-label="Move part up" title="Move up" ${i === 0 ? 'disabled' : ''}>↑</button>
+          <button class="mini-btn" data-action="route-down" data-i="${i}" aria-label="Move part down" title="Move down" ${i === route.length - 1 ? 'disabled' : ''}>↓</button>
+          <button class="mini-btn danger" data-action="route-remove" data-i="${i}" aria-label="Remove part ${i + 1} from Track" title="Remove from Track">✕</button>
+        </div>
       </div>
       <div class="stop-bottom">
         <div class="repeat-ctrl" title="How many times this Pattern plays">
@@ -3312,10 +3304,12 @@ function renderTrackEditor() {
           <button data-action="route-rep-inc" data-i="${i}" aria-label="One play more">+</button>
         </div>
         <button class="stop-edit" data-action="edit-part" data-i="${i}" aria-label="Edit ${escHtml(sectionName(stop.g, stop.p))} from Track part ${i + 1}" title="Edit this Pattern">✎ Edit</button>
+        <button class="stop-del icon-only" data-action="route-delete-section" data-i="${i}" aria-label="Delete ${escHtml(sectionName(stop.g, stop.p))} — clears its pads and removes it from Track" title="Delete Pattern completely"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg></button>
         ${rig && rig.synced ? '<span class="stop-rig" title="Pattern is on the rig">ON RIG</span>' : (rig && rig.stale ? '<span class="stop-rig stale" title="Pattern changed since it was sent to the rig">UPDATE RIG</span>' : '')}
         <span class="stop-progress">${prog}</span>
       </div>
     </div>`;
+    if (i < route.length - 1) h += `<div class="route-arrow">▼</div>`;
   });
   const newPatTarget = densityOf(state.group, state.preset) > 0 ? nextEmptyPatternSlot(state.group, state.preset) : null;
   const newPatLabel = newPatTarget
