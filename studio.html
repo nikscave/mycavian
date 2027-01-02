@@ -1616,6 +1616,13 @@ body.live-editing .live-btn .live-type { color: var(--accent); }
 .pitch-scale-preview { margin: 0 2px 2px; font-family: 'IBM Plex Mono', monospace; font-size: 9px; line-height: 1.4; color: var(--muted); overflow-wrap: anywhere; }
 .pitch-current .warn { color: var(--gate); font-weight: 600; }
 
+/* ---------- isolated paint grid: 2D swipe, scroll outside pads ---------- */
+.seq-wrap .grid-surface { margin: 0 -4px; padding: 1px 4px 1px; border: 0; border-radius: 12px; background: var(--surface); box-shadow: 0 0 0 1px var(--line-soft); touch-action: pan-y; transition: box-shadow .12s; }
+.seq-wrap .grid-surface.painting { box-shadow: 0 0 0 1px var(--accent-border), 0 0 0 3px var(--accent-soft); }
+.seq-wrap .ruler { margin-bottom: 2px; }
+.seq-wrap .grid-surface .step-cell { touch-action: none; -webkit-user-select: none; user-select: none; }
+.grid-gesture-hint { margin: 7px 2px 0; text-align: center; font-family: 'IBM Plex Mono', monospace; font-size: 8px; font-weight: 500; letter-spacing: .04em; line-height: 1.45; color: var(--dim); text-transform: uppercase; }
+
 /* ---------- alpha.40 pitch editor: physical keyboard + octave + step strip ---------- */
 .pitch-block { display: flex; flex-direction: column; gap: 4px; }
 .pitch-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
@@ -2551,6 +2558,7 @@ function renderSequence() {
   let h = `<section class="seq-wrap">
     ${editContextHtml()}
     ${nowRow}
+    <div class="grid-surface" id="gridSurface" role="group" aria-label="8 by 8 Pattern grid">
     <div class="ruler" aria-hidden="true"><span></span><span></span>`;
   for (let s = 0; s < 8; s++) h += `<span class="ruler-num ${state.playing && s === state.currentStep ? 'active' : ''}" data-ruler="${s}">${stepRulerLabel(s)}</span>`;
   h += `</div>`;
@@ -2586,6 +2594,7 @@ function renderSequence() {
     }
     h += `</div>`;
   }
+  h += `</div>`;
   h += empty;
   h += `</section>`;
   return h;
@@ -6877,7 +6886,7 @@ function openInfoSheet() {
     </div>
     <div class="info-row"><span class="info-swatch trigger"></span><div><b>Hit</b><p>Tap a pad once — a short trigger fires on that step.</p></div></div>
     <div class="info-row"><span class="info-swatch gate"></span><div><b>Hold</b><p>Tap the same pad again — the gate stays open across the step. Tap once more to turn it off.</p></div></div>
-    <div class="info-row"><span class="info-swatch play"></span><div><b>Playhead</b><p>Outlined pads and the lit number show the current step. Swipe sideways across a lane to paint several steps; swipe vertically to scroll.</p></div></div>
+    <div class="info-row"><span class="info-swatch play"></span><div><b>Playhead</b><p>Outlined pads and the lit number show the current step. Swipe sideways across a lane to paint a row, or swipe up/down a column to paint lanes in that step. To scroll a short screen, drag from the lane labels, ruler or outside the grid.</p></div></div>
     <ul class="info-list">
       <li><b>Sound chip (top right):</b> shows <b>Module</b>, <b>Phone</b>, <b>Both</b> or <b>Offline</b>. Tap it for Gates / Sound / Both, <b>Audio routing</b> and Aura color. Choose <b>Both</b> to hear sound in this browser/phone while the module still sends its gate triggers and DAC audio.</li>
       <li><b>Lane sheet (tap a lane name):</b> change its voice, play it, set <b>Hit chance</b> (0–100% per Pattern), choose <b>∞ Forever</b> or <b>×N with Fill</b>, and edit synth pitch notes.</li>
@@ -10183,7 +10192,72 @@ function applyBpmValue(raw, opts) {
 
 function closestGridSurface(cell) {
   if (!cell || !cell.closest) return null;
-  return cell.closest('.seq-wrap') || cell.closest('#playApp');
+  return cell.closest('.grid-surface') || cell.closest('.play-grid-wrap') || cell.closest('#playApp');
+}
+function gridAxisCellAtPoint(surface, axis, originCh, originS, x, y) {
+  if (!surface) return null;
+  const sr = surface.getBoundingClientRect();
+  if (x < sr.left - 10 || x > sr.right + 10 || y < sr.top - 10 || y > sr.bottom + 10) return null;
+  const cells = [...surface.querySelectorAll('.step-cell[data-action="toggle-step"]')].filter(c =>
+    axis === 'x' ? +c.dataset.ch === originCh : +c.dataset.step === originS);
+  if (!cells.length) return null;
+  const rects = cells.map(c => ({ c, r: c.getBoundingClientRect() }));
+  const left = Math.min(...rects.map(o => o.r.left));
+  const right = Math.max(...rects.map(o => o.r.right));
+  const top = Math.min(...rects.map(o => o.r.top));
+  const bottom = Math.max(...rects.map(o => o.r.bottom));
+  if (axis === 'x') {
+    if (y < top - 14 || y > bottom + 14 || x < left - 4 || x > right + 4) return null;
+    let best = null, bestD = Infinity;
+    for (const o of rects) {
+      const cx = (o.r.left + o.r.right) / 2;
+      const d = Math.abs(x - cx);
+      if (d < bestD) { bestD = d; best = o.c; }
+    }
+    return best;
+  }
+  if (x < left - 14 || x > right + 14 || y < top - 4 || y > bottom + 4) return null;
+  let best = null, bestD = Infinity;
+  for (const o of rects) {
+    const cy = (o.r.top + o.r.bottom) / 2;
+    const d = Math.abs(y - cy);
+    if (d < bestD) { bestD = d; best = o.c; }
+  }
+  return best;
+}
+function paintGridAxisTo(drag, target) {
+  if (!drag || !target) return;
+  const surface = drag.surface;
+  const tch = +target.dataset.ch, ts = +target.dataset.step;
+  if (drag.axis === 'x') {
+    if (tch !== drag.originCh) return;
+    const prev = drag.lastStep;
+    const dir = Math.sign(ts - prev);
+    if (!dir) return;
+    for (let k = prev + dir; dir > 0 ? k <= ts : k >= ts; k += dir) {
+      const cell = surface.querySelector(`.step-cell[data-action="toggle-step"][data-ch="${drag.originCh}"][data-step="${k}"]`);
+      if (!cell) continue;
+      const key = `${drag.originCh},${k}`;
+      if (drag.visited.has(key)) continue;
+      drag.visited.add(key);
+      toggleGridDragCell(cell);
+    }
+    drag.lastStep = ts;
+  } else {
+    if (ts !== drag.originS) return;
+    const prev = drag.lastCh;
+    const dir = Math.sign(tch - prev);
+    if (!dir) return;
+    for (let k = prev + dir; dir > 0 ? k <= tch : k >= tch; k += dir) {
+      const cell = surface.querySelector(`.step-cell[data-action="toggle-step"][data-ch="${k}"][data-step="${drag.originS}"]`);
+      if (!cell) continue;
+      const key = `${k},${drag.originS}`;
+      if (drag.visited.has(key)) continue;
+      drag.visited.add(key);
+      toggleGridDragCell(cell);
+    }
+    drag.lastCh = tch;
+  }
 }
 function paintStepCellDom(cell, ch, s) {
   const arr = state.cave[state.group][state.preset][ch];
@@ -10302,8 +10376,8 @@ document.addEventListener('pointerdown', (e) => {
   const surface = closestGridSurface(cell);
   if (!surface) return;
   if (e.pointerType && e.pointerType !== 'mouse') {
-    // Touch/pen: wait briefly to tell a horizontal paint-swipe apart from a
-    // vertical page scroll. Taps still arrive as normal clicks (below).
+    // Touch/pen: wait for a clear drag, then lock to a row or column. Taps
+    // still arrive as normal clicks below.
     window.__cavianGridPointerAt = 0;
     gridDrag = null;
     gridTouchPending = { id: e.pointerId, cell, surface, startX: e.clientX, startY: e.clientY };
@@ -10311,8 +10385,11 @@ document.addEventListener('pointerdown', (e) => {
   }
   e.preventDefault();
   const key = `${cell.dataset.ch},${cell.dataset.step}`;
-  gridDrag = { id: e.pointerId, surface, visited: new Set([key]) };
+  const ch = +cell.dataset.ch, st = +cell.dataset.step;
+  gridDrag = { id: e.pointerId, surface, axis: null, originCh: ch, originS: st,
+               lastCh: ch, lastStep: st, startX: e.clientX, startY: e.clientY, visited: new Set([key]) };
   try { cell.setPointerCapture(e.pointerId); } catch (err) {}
+  if (surface.classList) surface.classList.add('painting');
   toggleGridDragCell(cell);
   window.__cavianGridPointerAt = performance.now();
 }, { passive: false });
@@ -10334,32 +10411,32 @@ document.addEventListener('pointermove', (e) => {
     const dy = e.clientY - pending.startY;
     const adx = Math.abs(dx), ady = Math.abs(dy);
     if (!gridDrag) {
-      if (ady > 10 && ady >= adx) {
-        // Vertical intent: abandon paint and let the browser scroll.
-        gridTouchPending = null;
-        return;
-      }
-      if (adx < 8 || adx < ady * 1.15) return;
-      // Horizontal swipe: start painting from the initial pad, then the pad
-      // under the finger. Capture keeps move/up events while swiping fast.
+      if (adx < 6 && ady < 6) return;
+      // Axis-lock: sideways paints a row, up/down paints a column.
+      const axis = adx >= ady ? 'x' : 'y';
+      const ch = +pending.cell.dataset.ch, st = +pending.cell.dataset.step;
+      const key = `${ch},${st}`;
       gridTouchPending = null;
-      const key = `${pending.cell.dataset.ch},${pending.cell.dataset.step}`;
-      gridDrag = { id: pending.id, surface: pending.surface, visited: new Set([key]), touch: true };
+      gridDrag = { id: pending.id, surface: pending.surface, axis, originCh: ch, originS: st,
+                   lastCh: ch, lastStep: st, startX: pending.startX, startY: pending.startY,
+                   visited: new Set([key]), touch: true };
       try { pending.cell.setPointerCapture(pending.id); } catch (err) {}
+      if (pending.surface.classList) pending.surface.classList.add('painting');
       toggleGridDragCell(pending.cell);
       window.__cavianGridPointerAt = performance.now();
+      e.preventDefault();
     }
   }
   if (!gridDrag || e.pointerId !== gridDrag.id) return;
-  const el = document.elementFromPoint(e.clientX, e.clientY);
-  const cell = el && el.closest ? el.closest('.step-cell[data-action="toggle-step"]') : null;
-  if (!cell) return;
-  if (closestGridSurface(cell) !== gridDrag.surface) return;
-  const key = `${cell.dataset.ch},${cell.dataset.step}`;
-  if (gridDrag.visited.has(key)) return;
-  gridDrag.visited.add(key);
+  if (!gridDrag.axis) {
+    const dx = e.clientX - (gridDrag.startX || e.clientX);
+    const dy = e.clientY - (gridDrag.startY || e.clientY);
+    if (Math.abs(dx) < 3 && Math.abs(dy) < 3) return;
+    gridDrag.axis = Math.abs(dx) >= Math.abs(dy) ? 'x' : 'y';
+  }
+  const cell = gridAxisCellAtPoint(gridDrag.surface, gridDrag.axis, gridDrag.originCh, gridDrag.originS, e.clientX, e.clientY);
   e.preventDefault();
-  toggleGridDragCell(cell);
+  if (cell) paintGridAxisTo(gridDrag, cell);
 }, { passive: false });
 
 function finishPointerDrag(e) {
@@ -10377,6 +10454,7 @@ function finishPointerDrag(e) {
     gridTouchPending = null;
   }
   if (gridDrag && e.pointerId === gridDrag.id) {
+    if (gridDrag.surface && gridDrag.surface.classList) gridDrag.surface.classList.remove('painting');
     gridDrag = null;
     window.__cavianGridPointerAt = performance.now();
     renderTab();
