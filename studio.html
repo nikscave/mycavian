@@ -5339,6 +5339,7 @@ function togglePlayback() {
     if (!state.routeEnabled) { state.playGroup = state.group; state.playPreset = state.preset; }
   } else {
     state.queuedAction = null;
+    stopBrowserAudio();
   }
   // Transport is an explicit command. Session syncs never carry `playing`, so a
   // browser reload/tab close can't accidentally pause the module.
@@ -5365,6 +5366,9 @@ function updateTransportUI() {
     const lbl = btn.querySelector('.tr-label');
     if (lbl) lbl.textContent = state.playing ? 'Stop' : 'Play';
   });
+  // Any code path that leaves the transport stopped must silence the Web Audio
+  // graph immediately — no reverb/delay/long one-shot tails after Stop.
+  if (!state.playing) stopBrowserAudio();
   updateContext();
   if (state.tab === 'sequence') updateNowRowDom();
   if (state.liveMode) refreshLiveMode();
@@ -5373,6 +5377,9 @@ function updateTransportUI() {
 /* ---------- mock audio engine (Web Audio, synthesised — no samples) ---------- */
 let audioCtx = null, masterGain = null, noiseBuffer = null;
 let auraNodes = null;
+let audioBuilt = false;
+let audioOutGate = null;
+let reverbImpulse = null;
 let vcoIn = null, vcoFilter = null, vcoChorusDelay = null, vcoChorusWet = null, vcoChorusLfo = null, vcoChorusLfoGain = null, vcoOut = null;
 let subFilter = null, subDriveGain = null, subShaper = null, subOut = null, subRevSend = null;
 let drumBus = null, bassBus = null, musicBus = null, fxBus = null;
@@ -5393,7 +5400,7 @@ function setFxPreset(p) {
     dly: Math.max(0, Math.min(0.5, Number(f.dly) || 0)),
     pump: Math.max(0, Math.min(0.75, Number(f.pump) || 0))
   };
-  if (!audioCtx) return;
+  if (!audioCtx || !audioBuilt || !revSend) return;
   const t = audioCtx.currentTime;
   if (revSend) { try { revSend.gain.setTargetAtTime(fxPreset.rev, t, 0.04); } catch (e) {} }
   if (dlySend) { try { dlySend.gain.setTargetAtTime(fxPreset.dly, t, 0.04); } catch (e) {} }
@@ -5401,7 +5408,7 @@ function setFxPreset(p) {
 }
 function clampBpm(v) { return Math.max(20, Math.min(600, Math.round(Number(v) || 120))); }
 function updateFxDelay() {
-  if (!audioCtx || !dlyNode) return;
+  if (!audioCtx || !dlyNode || !audioBuilt) return;
   const beat = 60 / clampBpm(state.bpm);
   try { dlyNode.delayTime.setTargetAtTime(Math.min(1.5, beat * 0.75), audioCtx.currentTime, 0.05); } catch (e) {}
   applyBrowserAura();
@@ -5429,12 +5436,13 @@ function browserAudioRouted() {
   return state.audioMode === 'phone' || state.audioMode === 'both';
 }
 
-function buildAuraGraph(ctx, src) {
+function buildAuraGraph(ctx, src, dest) {
+  const output = dest || ctx.destination;
   const split = ctx.createChannelSplitter(2);
   const merge = ctx.createChannelMerger(2);
   const dry = ctx.createGain(); dry.gain.value = 1;
   const wetMaster = ctx.createGain(); wetMaster.gain.value = 0;
-  src.connect(dry); dry.connect(ctx.destination);
+  src.connect(dry); dry.connect(output);
   src.connect(split);
   const nodes = { dry, wetMaster, channels: [] };
   for (let ch = 0; ch < 2; ch++) {
@@ -5456,12 +5464,11 @@ function buildAuraGraph(ctx, src) {
     filter.connect(wet); wet.connect(merge, 0, ch);
     nodes.channels.push({ delay, filter, fb, wet, lfo, lfoFreq, lfoDelay, lfoAmp });
   }
-  merge.connect(wetMaster); wetMaster.connect(ctx.destination);
+  merge.connect(wetMaster); wetMaster.connect(output);
   auraNodes = nodes;
-  applyBrowserAura();
 }
 function applyBrowserOutFx() {
-  if (!audioCtx || !vcoFilter) return;
+  if (!audioCtx || !vcoFilter || !audioBuilt) return;
   const f = normalizeOutFx(state.outFx);
   const t = audioCtx.currentTime;
   const set = (param, value, tau = 0.03) => {
@@ -5482,7 +5489,7 @@ function applyBrowserOutFx() {
 }
 function applyBrowserAura() {
   applyBrowserOutFx();
-  if (!audioCtx || !auraNodes) return;
+  if (!audioCtx || !auraNodes || !audioBuilt) return;
   const mode = normalizeAura(state.aura);
   const t = audioCtx.currentTime;
   const set = (param, value, tau = 0.03) => {
@@ -5525,6 +5532,111 @@ function applyBrowserAura() {
   set(auraNodes.dry.gain, dry);
   set(auraNodes.wetMaster.gain, wetMaster);
 }
+function stopBrowserAudio() {
+  if (!audioCtx || !audioBuilt) return;
+  const oldGate = audioOutGate;
+  const oldAura = auraNodes;
+  const oldChorus = vcoChorusLfo;
+  const t = audioCtx.currentTime;
+  if (oldGate) {
+    try {
+      const g = oldGate.gain;
+      g.cancelScheduledValues(t);
+      g.setValueAtTime(g.value, t);
+      g.linearRampToValueAtTime(0, t + 0.004);
+    } catch (e) {
+      try { oldGate.gain.value = 0; } catch (e2) {}
+    }
+  }
+  // Detach immediately so a new Play/preview builds a clean graph with no old tails.
+  audioBuilt = false;
+  audioOutGate = null;
+  masterGain = null;
+  vcoIn = vcoFilter = vcoChorusDelay = vcoChorusWet = vcoChorusLfo = vcoChorusLfoGain = vcoOut = null;
+  subFilter = subDriveGain = subShaper = subOut = subRevSend = null;
+  drumBus = bassBus = musicBus = fxBus = null;
+  revSend = dlySend = dlyNode = null;
+  auraNodes = null;
+  setTimeout(function () {
+    try { if (oldChorus) oldChorus.stop(); } catch (e) {}
+    try {
+      if (oldAura && oldAura.channels) oldAura.channels.forEach(function (c) { try { c.lfo.stop(); } catch (e) {} });
+    } catch (e) {}
+    try {
+      if (oldAura) {
+        oldAura.dry.disconnect();
+        oldAura.wetMaster.disconnect();
+      }
+    } catch (e) {}
+    try { if (oldGate) oldGate.disconnect(); } catch (e) {}
+  }, 25);
+}
+
+function buildAudioGraph(ctx) {
+  masterGain = ctx.createGain();
+  masterGain.gain.value = (soundActive() && browserAudioRouted()) ? 0.5 : 0.0001;
+  const comp = ctx.createDynamicsCompressor();
+  comp.threshold.value = -14; comp.knee.value = 18; comp.ratio.value = 4; comp.attack.value = 0.003; comp.release.value = 0.18;
+  masterGain.connect(comp);
+  audioOutGate = ctx.createGain();
+  audioOutGate.gain.value = 1;
+  buildAuraGraph(ctx, comp, audioOutGate);
+  audioOutGate.connect(ctx.destination);
+  // voice buses: drums stay dry; VCO and Sub pass through Output FX
+  drumBus = ctx.createGain(); drumBus.gain.value = 1; drumBus.connect(masterGain);
+  bassBus = ctx.createGain(); bassBus.gain.value = 1;
+  musicBus = ctx.createGain(); musicBus.gain.value = 1;
+  fxBus = ctx.createGain(); fxBus.gain.value = 0.9;
+  // VCO / synth bus: filter + chorus + reverb/delay sends
+  vcoIn = ctx.createGain(); vcoIn.gain.value = 1;
+  musicBus.connect(vcoIn); fxBus.connect(vcoIn);
+  vcoFilter = ctx.createBiquadFilter(); vcoFilter.type = 'lowpass'; vcoFilter.frequency.value = 20000; vcoFilter.Q.value = 0.7;
+  vcoIn.connect(vcoFilter);
+  vcoOut = ctx.createGain(); vcoOut.gain.value = 1;
+  vcoFilter.connect(vcoOut);
+  vcoChorusDelay = ctx.createDelay(0.05); vcoChorusDelay.delayTime.value = 0.012;
+  vcoChorusLfo = ctx.createOscillator(); vcoChorusLfo.type = 'sine'; vcoChorusLfo.frequency.value = 0.35;
+  vcoChorusLfoGain = ctx.createGain(); vcoChorusLfoGain.gain.value = 0.0025;
+  vcoChorusLfo.connect(vcoChorusLfoGain); vcoChorusLfoGain.connect(vcoChorusDelay.delayTime); vcoChorusLfo.start();
+  vcoChorusWet = ctx.createGain(); vcoChorusWet.gain.value = 0;
+  vcoFilter.connect(vcoChorusDelay); vcoChorusDelay.connect(vcoChorusWet); vcoChorusWet.connect(vcoOut);
+  vcoOut.connect(masterGain);
+  // Sub / bass bus: low-pass filter + drive + optional reverb
+  subFilter = ctx.createBiquadFilter(); subFilter.type = 'lowpass'; subFilter.frequency.value = 20000; subFilter.Q.value = 0.7;
+  bassBus.connect(subFilter);
+  subDriveGain = ctx.createGain(); subDriveGain.gain.value = 1; subFilter.connect(subDriveGain);
+  subShaper = ctx.createWaveShaper(); subShaper.oversample = '2x';
+  const driveCurve = new Float32Array(1024);
+  for (let i = 0; i < 1024; i++) { const x = (i / 1023) * 2 - 1; driveCurve[i] = Math.tanh(x * 1.8); }
+  subShaper.curve = driveCurve;
+  subDriveGain.connect(subShaper);
+  subOut = ctx.createGain(); subOut.gain.value = 1; subShaper.connect(subOut); subOut.connect(masterGain);
+  // reverb: cached stereo impulse tail, filtered before the convolver
+  const conv = ctx.createConvolver(); conv.buffer = reverbImpulse;
+  revSend = ctx.createGain(); revSend.gain.value = 0;
+  const revHP = ctx.createBiquadFilter(); revHP.type = 'highpass'; revHP.frequency.value = 280;
+  const revLP = ctx.createBiquadFilter(); revLP.type = 'lowpass'; revLP.frequency.value = 6200;
+  const revReturn = ctx.createGain(); revReturn.gain.value = 0.95;
+  vcoOut.connect(revSend);
+  subRevSend = ctx.createGain(); subRevSend.gain.value = 0; subOut.connect(subRevSend);
+  revSend.connect(revHP); subRevSend.connect(revHP); revHP.connect(revLP); revLP.connect(conv); conv.connect(revReturn); revReturn.connect(masterGain);
+  // tempo-synced dotted-8th delay
+  dlySend = ctx.createGain(); dlySend.gain.value = 0;
+  dlyNode = ctx.createDelay(1.6);
+  const dlyFb = ctx.createGain(); dlyFb.gain.value = 0.32;
+  const dlyHP = ctx.createBiquadFilter(); dlyHP.type = 'highpass'; dlyHP.frequency.value = 380;
+  const dlyLP = ctx.createBiquadFilter(); dlyLP.type = 'lowpass'; dlyLP.frequency.value = 3600;
+  const dlyReturn = ctx.createGain(); dlyReturn.gain.value = 0.9;
+  vcoOut.connect(dlySend);
+  dlySend.connect(dlyHP); dlyHP.connect(dlyNode); dlyNode.connect(dlyFb); dlyFb.connect(dlyNode); dlyNode.connect(dlyLP); dlyLP.connect(dlyReturn); dlyReturn.connect(masterGain);
+  revSend.gain.value = fxPreset.rev; dlySend.gain.value = fxPreset.dly;
+  audioBuilt = true;
+  updateFxDelay();
+  applyBrowserOutFx();
+  applyBrowserAura();
+  applyOutputAudio();
+}
+
 function ensureAudio() {
   if (!state.soundOn) return null;
   if (!browserAudioRouted()) return null;
@@ -5533,81 +5645,28 @@ function ensureAudio() {
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return null;
       audioCtx = new AC();
-      masterGain = audioCtx.createGain();
-      masterGain.gain.value = soundActive() ? 0.5 : 0.0001;
-      const comp = audioCtx.createDynamicsCompressor();
-      comp.threshold.value = -14; comp.knee.value = 18; comp.ratio.value = 4; comp.attack.value = 0.003; comp.release.value = 0.18;
-      masterGain.connect(comp);
-      buildAuraGraph(audioCtx, comp);
-      // voice buses: drums stay dry; VCO and Sub pass through Output FX
-      drumBus = audioCtx.createGain(); drumBus.gain.value = 1; drumBus.connect(masterGain);
-      bassBus = audioCtx.createGain(); bassBus.gain.value = 1;
-      musicBus = audioCtx.createGain(); musicBus.gain.value = 1;
-      fxBus = audioCtx.createGain(); fxBus.gain.value = 0.9;
-      // VCO / synth bus: filter + chorus + reverb/delay sends
-      vcoIn = audioCtx.createGain(); vcoIn.gain.value = 1;
-      musicBus.connect(vcoIn); fxBus.connect(vcoIn);
-      vcoFilter = audioCtx.createBiquadFilter(); vcoFilter.type = 'lowpass'; vcoFilter.frequency.value = 20000; vcoFilter.Q.value = 0.7;
-      vcoIn.connect(vcoFilter);
-      vcoOut = audioCtx.createGain(); vcoOut.gain.value = 1;
-      vcoFilter.connect(vcoOut);
-      vcoChorusDelay = audioCtx.createDelay(0.05); vcoChorusDelay.delayTime.value = 0.012;
-      vcoChorusLfo = audioCtx.createOscillator(); vcoChorusLfo.type = 'sine'; vcoChorusLfo.frequency.value = 0.35;
-      vcoChorusLfoGain = audioCtx.createGain(); vcoChorusLfoGain.gain.value = 0.0025;
-      vcoChorusLfo.connect(vcoChorusLfoGain); vcoChorusLfoGain.connect(vcoChorusDelay.delayTime); vcoChorusLfo.start();
-      vcoChorusWet = audioCtx.createGain(); vcoChorusWet.gain.value = 0;
-      vcoFilter.connect(vcoChorusDelay); vcoChorusDelay.connect(vcoChorusWet); vcoChorusWet.connect(vcoOut);
-      vcoOut.connect(masterGain);
-      // Sub / bass bus: low-pass filter + drive + optional reverb
-      subFilter = audioCtx.createBiquadFilter(); subFilter.type = 'lowpass'; subFilter.frequency.value = 20000; subFilter.Q.value = 0.7;
-      bassBus.connect(subFilter);
-      subDriveGain = audioCtx.createGain(); subDriveGain.gain.value = 1; subFilter.connect(subDriveGain);
-      subShaper = audioCtx.createWaveShaper(); subShaper.oversample = '2x';
-      const driveCurve = new Float32Array(1024);
-      for (let i = 0; i < 1024; i++) { const x = (i / 1023) * 2 - 1; driveCurve[i] = Math.tanh(x * 1.8); }
-      subShaper.curve = driveCurve;
-      subDriveGain.connect(subShaper);
-      subOut = audioCtx.createGain(); subOut.gain.value = 1; subShaper.connect(subOut); subOut.connect(masterGain);
-      // reverb: generated stereo impulse tail, filtered before the convolver
+      const len = Math.floor(audioCtx.sampleRate * 1);
+      noiseBuffer = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+      const data = noiseBuffer.getChannelData(0);
+      for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
       const revLen = Math.floor(audioCtx.sampleRate * 2.4);
-      const revBuf = audioCtx.createBuffer(2, revLen, audioCtx.sampleRate);
+      reverbImpulse = audioCtx.createBuffer(2, revLen, audioCtx.sampleRate);
       for (let ch = 0; ch < 2; ch++) {
-        const d = revBuf.getChannelData(ch);
+        const d = reverbImpulse.getChannelData(ch);
         for (let i = 0; i < revLen; i++) {
           const x = i / revLen;
           d[i] = (Math.random() * 2 - 1) * Math.pow(1 - x, 2.7) * (i < 600 ? i / 600 : 1);
         }
       }
-      const conv = audioCtx.createConvolver(); conv.buffer = revBuf;
-      revSend = audioCtx.createGain(); revSend.gain.value = 0;
-      const revHP = audioCtx.createBiquadFilter(); revHP.type = 'highpass'; revHP.frequency.value = 280;
-      const revLP = audioCtx.createBiquadFilter(); revLP.type = 'lowpass'; revLP.frequency.value = 6200;
-      const revReturn = audioCtx.createGain(); revReturn.gain.value = 0.95;
-      vcoOut.connect(revSend);
-      subRevSend = audioCtx.createGain(); subRevSend.gain.value = 0; subOut.connect(subRevSend);
-      revSend.connect(revHP); subRevSend.connect(revHP); revHP.connect(revLP); revLP.connect(conv); conv.connect(revReturn); revReturn.connect(masterGain);
-      // tempo-synced dotted-8th delay
-      dlySend = audioCtx.createGain(); dlySend.gain.value = 0;
-      dlyNode = audioCtx.createDelay(1.6);
-      const dlyFb = audioCtx.createGain(); dlyFb.gain.value = 0.32;
-      const dlyHP = audioCtx.createBiquadFilter(); dlyHP.type = 'highpass'; dlyHP.frequency.value = 380;
-      const dlyLP = audioCtx.createBiquadFilter(); dlyLP.type = 'lowpass'; dlyLP.frequency.value = 3600;
-      const dlyReturn = audioCtx.createGain(); dlyReturn.gain.value = 0.9;
-      vcoOut.connect(dlySend);
-      dlySend.connect(dlyHP); dlyHP.connect(dlyNode); dlyNode.connect(dlyFb); dlyFb.connect(dlyNode); dlyNode.connect(dlyLP); dlyLP.connect(dlyReturn); dlyReturn.connect(masterGain);
-      revSend.gain.value = fxPreset.rev; dlySend.gain.value = fxPreset.dly;
-      const len = Math.floor(audioCtx.sampleRate * 1);
-      noiseBuffer = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
-      const data = noiseBuffer.getChannelData(0);
-      for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
-      updateFxDelay();
     }
+    if (!audioBuilt) buildAudioGraph(audioCtx);
     if (audioCtx.state === 'suspended') audioCtx.resume();
     return audioCtx;
   } catch (e) { return null; }
 }
+
 function applyOutputAudio() {
-  if (!audioCtx || !masterGain) return;
+  if (!audioCtx || !masterGain || !audioBuilt) return;
   const target = (soundActive() && browserAudioRouted()) ? 0.5 : 0.0001;
   try {
     masterGain.gain.cancelScheduledValues(audioCtx.currentTime);
@@ -6297,7 +6356,7 @@ function triggerStepSounds() {
   if (!state.playing || !audioCtx) return;
   const stepMs = 60000 / clampBpm(state.bpm) / 4;
   const stepSec = stepMs / 1000;
-  const lead = 0.045; // schedule-ahead window; hides frame jitter and negative swing
+  const lead = 0.018; // short start/lookahead offset: first sound lands fast without frame jitter
   if (!audioGrid.active || Math.abs(stepSec - audioGrid.stepSec) > 1e-6) {
     audioGrid.active = true;
     audioGrid.stepSec = stepSec;
@@ -6399,11 +6458,15 @@ function uiClockOnFrame() {
 }
 function restartTimer(fireCurrent) {
   clearUiTimer();
-  updateFxDelay();
   uiClock.active = false;
   uiClock.gen++;
   audioGrid.active = false;
-  if (!state.playing) return;
+  if (!state.playing) {
+    stopBrowserAudio();
+    return;
+  }
+  if (soundActive() && browserAudioRouted()) ensureAudio();
+  updateFxDelay();
   const now = performance.now();
   uiClock.active = true;
   uiClock.stepMs = uiStepMs();
@@ -6597,6 +6660,7 @@ function executeActionNow(a, slot, fromBoundary) {
       } else {
         state.playing = false;
         state.queuedAction = null;
+        stopBrowserAudio();
       }
       syncHostTransport(state.playing);
       restartTimer(state.playing);
@@ -12773,10 +12837,14 @@ bootStudio().catch(function (e) {
     window.__cavianHostTransportHoldUntil = Date.now() + 1200;
     if (syncTimer) { clearTimeout(syncTimer); syncTimer = null; }
     if (!playing) {
-      // Stop is urgent: post the transport command immediately. Do NOT wait
+      // Stop is urgent: signal on the persistent WebSocket first (lowest
+      // latency for gate/audio cutoff), then post the HTTP command as the
+      // durable fallback that also schedules deferred persistence. Do NOT wait
       // behind syncChain or pending pattern/notes/track writes — those can take
-      // seconds on flash-backed WiFi and made Stop feel laggy. Once the device
-      // has stopped, flush dirty state in the background.
+      // seconds on flash-backed WiFi and made Stop feel laggy.
+      if (typeof window.CavianHost.signalTransport === 'function') {
+        window.CavianHost.signalTransport(false);
+      }
       return window.CavianHost.post('/api/host/transport', { playing: false }).then(function (st) {
         syncNow(false).catch(function () {});
         // Firmware persists autosave/track/audio shortly after the stop
@@ -12793,8 +12861,11 @@ bootStudio().catch(function (e) {
       });
     }
     // Start: flush dirty state first so the device begins with the current
-    // Pattern/notes/Track, then start transport.
+    // Pattern/notes/Track, then start transport (WS fast path + HTTP fallback).
     return Promise.resolve(syncNow(false)).then(function () {
+      if (typeof window.CavianHost.signalTransport === 'function') {
+        window.CavianHost.signalTransport(true);
+      }
       return window.CavianHost.post('/api/host/transport', { playing: true });
     }).then(function (st) {
       return true;
