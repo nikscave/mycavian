@@ -1460,6 +1460,152 @@ body.live-editing .live-btn .live-type { color: var(--accent); }
   .track-pane-tabs button { font-size: 10px; }
 }
 
+/* ---------- alpha.39 interface refresh: calm hierarchy, less chrome ---------- */
+.top { padding: calc(10px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) 8px calc(12px + env(safe-area-inset-left)); }
+.context-row { padding-right: calc(10px + env(safe-area-inset-right)); }
+.slot-stepper { padding-left: calc(8px + env(safe-area-inset-left)); }
+.context-pill { min-height: 38px; padding: 5px 6px; }
+.ctx-main { font-size: 11.5px; }
+.ctx-sub { font-size: 10.5px; }
+.context-copy { display: none !important; }
+
+/* Patterns: primary actions first, compact copy/tools row, breathing room for grid */
+.pattern-primary-row { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 6px; margin: 0 0 4px; }
+.pattern-primary-row .record-btn { width: 100%; justify-content: center; min-height: 42px; padding: 0 10px; }
+.pattern-primary-row .btn { width: 100%; min-height: 42px; height: 42px; padding: 0 8px; font-size: 10.5px; justify-content: center; }
+.record-status-line { min-height: 17px; margin: 0 2px 6px; color: var(--muted); font-size: 10.5px; line-height: 1.4; }
+.record-status-line.recording { color: var(--text); font-weight: 600; }
+.record-bar { display: none; }
+.bank-copy-row { display: grid !important; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; margin: 0 0 8px; }
+.bank-copy-row .btn { width: auto !important; min-width: 0; height: 38px !important; padding: 0 10px; font-size: 10px !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bank-copy-row .bank-tools-btn { min-width: 88px; padding: 0 10px; }
+.bank-copy-row .undo-chip { grid-column: 1 / -1; justify-self: start; }
+.pattern-footer-row { display: flex; align-items: center; gap: 8px; margin-top: 8px; min-height: 30px; }
+.pattern-footer-row .pattern-now { flex: 1; min-width: 0; }
+.pattern-edit-row { display: none; }
+.pattern-edit-btn { display: none; }
+.bank-grid { margin-top: 2px; }
+
+/* More: primary rows, 2x2 studio tool tiles, compact settings */
+.more-section-title { margin: 13px 2px 6px; font-family: 'IBM Plex Mono', monospace; font-size: 8.5px; font-weight: 600; letter-spacing: .13em; text-transform: uppercase; color: var(--dim); }
+.more-section-title:first-of-type { margin-top: 8px; }
+.more-list { gap: 6px; margin-top: 0; }
+.more-row { min-height: 48px; padding: 0 10px; border-radius: 9px; }
+.more-row.primary-row { min-height: 52px; }
+.more-row.compact-row { min-height: 42px; padding: 0 10px; }
+.more-row.compact-row .mr-main { gap: 8px; }
+.more-row.compact-row .mr-ic { width: 18px; height: 18px; }
+.more-row.compact-row .mr-ic svg { width: 18px; height: 18px; }
+.more-row.compact-row b { font-size: 11.5px; }
+.more-row.compact-row small { font-size: 9.5px; }
+.more-row.compact-row.danger-row { min-height: 38px; margin-top: 8px; border-color: var(--danger-border); }
+.more-tools-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 0; }
+.more-tile { display: flex; align-items: center; gap: 8px; min-height: 58px; padding: 8px 9px; border-radius: 10px; border: 1px solid var(--line-soft); background: var(--surface); color: var(--text); text-align: left; cursor: pointer; touch-action: manipulation; }
+.more-tile:hover { border-color: var(--line-strong); background: var(--surface-2); }
+.more-tile .mt-ic { flex: none; width: 20px; height: 20px; color: var(--accent); display: inline-flex; }
+.more-tile .mt-ic svg { width: 20px; height: 20px; display: block; }
+.more-tile b { display: block; font-size: 11.5px; font-weight: 700; line-height: 1.15; }
+.more-tile small { display: -webkit-box; margin-top: 2px; color: var(--muted); font-size: 9px; line-height: 1.25; overflow: hidden; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+
+/* Actions: compact controls and side-by-side fire/edit */
+.actions-tools-row { display: grid; grid-template-columns: 1.25fr 1fr; gap: 6px; margin: 0 0 10px; }
+.actions-tools-row .btn { min-height: 36px; height: 36px; padding: 0 8px; font-size: 10px; justify-content: center; }
+.actions-sub { font-size: 10.5px; margin-bottom: 8px; }
+.action-card { grid-template-columns: 32px minmax(0, 1fr) auto; gap: 7px; padding: 7px 8px; margin-bottom: 5px; }
+.action-card .hw-badge { align-self: center; margin-top: 0; min-width: 30px; padding: 4px 3px; }
+.action-ctrls { flex-direction: row; gap: 4px; align-items: center; }
+.fire-btn, .edit-btn { width: 32px; height: 32px; min-height: 32px; }
+.action-name { font-size: 12.5px; }
+.action-meta { font-size: 10.5px; margin-top: 2px; }
+.action-live { font-size: 8px; margin-top: 2px; }
+
+/* FX: presets first; bus controls folded into advanced expanders */
+.fx-bus { padding: 0; overflow: hidden; }
+.fx-bus > summary { list-style: none; cursor: pointer; touch-action: manipulation; padding: 10px 12px; min-height: 48px; display: flex; align-items: center; }
+.fx-bus > summary::-webkit-details-marker { display: none; }
+.fx-bus > summary .fx-bus-head { flex: 1; margin: 0; }
+.fx-bus > summary::after { content: '▾'; flex: none; color: var(--muted); font-size: 11px; margin-left: 4px; }
+.fx-bus[open] > summary::after { content: '▴'; }
+.fx-bus .fx-bus-body { padding: 0 12px 10px; border-top: 1px solid var(--line-soft); }
+.fx-bus .fx-bus-body .fx-ctl:first-child { margin-top: 8px; }
+
+/* Swing: templates first; custom groove and copy tools folded */
+.groove-panel { padding: 0; overflow: hidden; }
+.groove-panel > summary { list-style: none; cursor: pointer; touch-action: manipulation; padding: 10px 12px; min-height: 46px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.groove-panel > summary::-webkit-details-marker { display: none; }
+.groove-panel > summary::after { content: '▾'; flex: none; color: var(--muted); font-size: 11px; }
+.groove-panel[open] > summary::after { content: '▴'; }
+.groove-panel .groove-cols { padding: 0 12px 12px; }
+.groove-panel .groove-head { display: none; }
+.swing-more { margin-top: 8px; border: 1px solid var(--line-soft); border-radius: 10px; background: var(--surface); }
+.swing-more > summary { list-style: none; cursor: pointer; touch-action: manipulation; padding: 0 12px; min-height: 40px; display: flex; align-items: center; justify-content: space-between; font-family: 'IBM Plex Mono', monospace; font-size: 9px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.swing-more > summary::-webkit-details-marker { display: none; }
+.swing-more > summary::after { content: '▾'; font-size: 10px; }
+.swing-more[open] > summary::after { content: '▴'; }
+.swing-more .swing-actions { padding: 0 10px 10px; margin-top: 0 !important; }
+
+/* Track: compact metadata, per-part overflow, smaller footer */
+.track-pane-tabs { margin-bottom: 8px; }
+.track-pane-tabs button { min-height: 32px; height: 32px; font-size: 10px; }
+.route-modebar { margin-bottom: 8px; }
+.route-modebar button { height: 32px; padding: 5px 6px; }
+.route-meta-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 6px 2px 8px; flex-wrap: wrap; }
+.route-meta-row .hint { margin: 0; }
+.route-meta-row .follow-toggle { min-height: 30px; height: 30px; padding: 0 8px; font-size: 9px; }
+.stop-card { padding: 7px 8px 6px; }
+.stop-top { gap: 6px; }
+.stop-name { padding: 2px 0; font-size: 12px; }
+.stop-name small { font-size: 10px; margin-left: 4px; }
+.route-mini { width: 32px; height: 26px; }
+.stop-bottom { margin-top: 4px; padding-left: 0; gap: 6px; flex-wrap: nowrap; }
+.stop-bottom .repeat-ctrl button { width: 28px; height: 28px; font-size: 15px; }
+.stop-edit { height: 28px; padding: 0 8px; font-size: 9.5px; flex: none; }
+.stop-progress { font-size: 9px; }
+.stop-more { position: relative; flex: none; margin-left: 2px; }
+.stop-more > summary { list-style: none; width: 30px; height: 30px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--line-soft); border-radius: 6px; background: var(--well); color: var(--muted); cursor: pointer; font-size: 16px; line-height: 1; touch-action: manipulation; }
+.stop-more > summary::-webkit-details-marker { display: none; }
+.stop-more[open] > summary { border-color: var(--accent-border); background: var(--accent-soft); color: var(--accent); }
+.stop-more-menu { position: absolute; right: 0; top: 34px; z-index: 15; min-width: 170px; display: grid; gap: 4px; padding: 5px; border: 1px solid var(--line-strong); border-radius: 9px; background: var(--surface-2); box-shadow: 0 8px 22px rgba(0, 0, 0, .45); }
+.stop-more-menu .mini-btn { width: 100%; height: 32px; padding: 0 8px; display: flex; align-items: center; justify-content: flex-start; gap: 6px; font-size: 9.5px; }
+.stop-more-menu .stop-del { width: 100%; height: 32px; justify-content: flex-start; }
+.route-foot { margin-top: 8px; gap: 5px; }
+.route-foot .btn { height: 36px; min-height: 36px; font-size: 10.5px; }
+.route-foot .wide { height: 32px; min-height: 32px; font-size: 10px; }
+.route-loop-row { margin-top: 8px; }
+.route-loop-row .seg button { height: 30px; padding: 0 10px; font-size: 10px; }
+.route-low-row { margin-top: 6px; }
+.route-low-row .btn { height: 28px; font-size: 10px; }
+
+/* Songs: single scrolling filter strip, slightly denser cards */
+.sound-filters { flex-wrap: nowrap; overflow-x: auto; gap: 5px; margin: 9px 0 2px; padding: 2px 0 4px; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+.sound-filters::-webkit-scrollbar { display: none; }
+.sound-filter { min-height: 36px; height: 36px; padding: 0 10px; font-size: 9.5px; }
+.pack-card { padding: 9px 42px 9px 11px; }
+.pack-card .pc-name { font-size: 18px; }
+
+/* Lane sheet: one-row lane switcher, compact actions, offline Samples hidden by renderer */
+.lane-actions-row { gap: 6px; }
+.lane-actions-row .btn { height: 36px; min-height: 36px; font-size: 10px; }
+.lane-chips { flex-wrap: nowrap !important; overflow-x: auto; gap: 4px; padding-bottom: 2px; scrollbar-width: none; }
+.lane-chips::-webkit-scrollbar { display: none; }
+.lane-chips .chip { flex: 0 0 auto; min-width: 66px; height: 36px; }
+.lane-chips .chip .chip-voice { font-size: 8px; }
+
+/* Snapshot transfer section collapsed */
+.snap-transfer { margin-top: 10px; border: 1px solid var(--line-soft); border-radius: 9px; background: var(--surface); }
+.snap-transfer > summary { list-style: none; cursor: pointer; touch-action: manipulation; padding: 0 10px; min-height: 38px; display: flex; align-items: center; justify-content: space-between; font-family: 'IBM Plex Mono', monospace; font-size: 9px; font-weight: 600; letter-spacing: .09em; text-transform: uppercase; color: var(--muted); }
+.snap-transfer > summary::-webkit-details-marker { display: none; }
+.snap-transfer > summary::after { content: '＋'; font-size: 13px; }
+.snap-transfer[open] > summary::after { content: '−'; }
+.snap-transfer .snap-tools { padding: 0 10px 10px; margin-top: 0; }
+.snapshot-backup-box .snap-transfer { margin-top: 8px; }
+@media (max-width: 350px) {
+  .pattern-primary-row .btn { font-size: 10px; padding: 0 5px; }
+  .bank-copy-row .bank-tools-btn { min-width: 78px; padding: 0 7px; }
+  .route-meta-row .hint { font-size: 10.5px; }
+  .more-tile { min-height: 54px; padding: 7px; gap: 6px; }
+}
+
 </style>
 </head>
 <body>
@@ -1482,7 +1628,6 @@ body.live-editing .live-btn .live-type { color: var(--accent); }
 
   <div class="context-row">
     <div class="slot-stepper" role="group" aria-label="Bank slot navigation">
-      <button class="slot-step" data-action="slot-prev" aria-label="Previous filled Pattern" title="Previous filled Pattern">‹</button>
       <button class="context-pill" data-action="open-slot-picker" aria-label="Choose one of 64 Patterns">
         <span class="ctx-left">
           <span class="ctx-dot"></span>
@@ -1491,9 +1636,7 @@ body.live-editing .live-btn .live-type { color: var(--accent); }
         </span>
         <span class="ctx-right"><span id="ctxRightLabel">Slots</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span>
       </button>
-      <button class="slot-step" data-action="slot-next" aria-label="Next filled Pattern" title="Next filled Pattern">›</button>
     </div>
-    <button class="context-copy" id="contextCopyBtn" data-action="pattern-new-from-current" aria-label="Copy current Pattern to next empty slot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg><span id="contextCopyLabel">Copy</span></button>
   </div>
 
   <button class="snapshot-banner hidden" id="snapshotBanner" data-action="open-snapshots" data-mode="load" aria-label="Current snapshot"></button>
@@ -1895,7 +2038,7 @@ function scaleLabel() { return `${NOTE_NAMES[state.rootPc]} ${(SCALES[state.scal
 
 const state = {
   tab: 'sequence',
-  navOrder: ['sequence', 'banks', 'route', 'fx', 'swing'],
+  navOrder: ['sequence', 'banks', 'route'],
   brand: 'LaneShift',
   theme: 'graphite',
   soundOn: true,
@@ -2030,7 +2173,7 @@ function updateBrand() {
 }
 
 /* ---------- reorderable main navigation ---------- */
-const DEFAULT_NAV_ORDER = ['sequence', 'banks', 'route', 'fx', 'swing'];
+const DEFAULT_NAV_ORDER = ['sequence', 'banks', 'route'];
 const NAV_TABS = {
   sequence: {
     label: 'Grid',
@@ -2055,12 +2198,14 @@ const NAV_TABS = {
 };
 const NAV_ORDER_KEY = 'cavian.navOrder.v1';
 function normalizeNavOrder(list) {
-  if (!Array.isArray(list) || list.length !== DEFAULT_NAV_ORDER.length) return null;
+  if (!Array.isArray(list) || !list.length) return null;
   const out = [];
+  // Migrate older 5-tab preferences by keeping the core three order and
+  // dropping FX/Swing (now under More).
   for (const id of list) {
-    if (!NAV_TABS[id] || out.includes(id)) return null;
-    out.push(id);
+    if (DEFAULT_NAV_ORDER.includes(id) && !out.includes(id)) out.push(id);
   }
+  for (const id of DEFAULT_NAV_ORDER) if (!out.includes(id)) out.push(id);
   return out.length === DEFAULT_NAV_ORDER.length ? out : null;
 }
 function loadNavOrderPref() {
@@ -2278,10 +2423,9 @@ function renderOutputsDeck() {
       ${btn('sound', 'Sound', '2 stereo buses', 'Sound only — 8 voices on 2 stereo buses: CH1–4 = Out 1 (left), CH5–8 = Out 2 (right)')}
       ${btn('both', 'Both', 'gates + sound', 'Both — gate outputs and sound buses')}
     </div>
-    <div class="rig-row">
+    ${online ? `<div class="rig-row">
       <button class="rig-link ${srcActive ? 'on' : ''}" data-action="toggle-rig-link" aria-pressed="${srcActive}" title="${escHtml(srcTitle + ' — tap for ' + nextLabel)}"><span class="rig-dot"></span><span class="rig-ic" aria-hidden="true">${srcIcon}</span>${srcLabel}</button>
-      ${live ? '' : `<button class="rig-send ${rig.synced ? 'synced' : (rig.stale ? 'stale' : '')}" data-action="send-rig" aria-label="${escHtml(rigAria)}" title="${escHtml(rigAria)}">${rig.synced ? 'On rig ✓' : (rig.stale ? 'Update rig' : 'Send to rig')}</button>`}
-    </div>
+    </div>` : ''}
     ${online ? `<div class="audio-mode-wrap">
       <div class="audio-mode-label">Audio routing</div>
       <div class="audio-mode-grid" role="radiogroup" aria-label="Audio routing">
@@ -2522,30 +2666,29 @@ function renderBanks() {
   state.route.forEach(r => { const k = r.g + '_' + r.p; routeCounts[k] = (routeCounts[k] || 0) + 1; });
   const hasSrc = densityOf(state.group, state.preset) > 0;
   const copyTarget = hasSrc ? nextEmptyPatternSlot(state.group, state.preset) : null;
-  const newRowTarget = hasSrc ? nextEmptyBankSlot(state.group) : null;
-  const showNewRowCopy = !!(newRowTarget && copyTarget && copyTarget.g === state.group && newRowTarget.g !== copyTarget.g);
   const copyLabel = copyTarget
     ? `Copy ${sectionShort(state.group, state.preset)} → ${sectionShort(copyTarget.g, copyTarget.p)}`
     : (hasSrc ? 'All 64 Patterns full' : 'Tap pads to build a Pattern first');
-  const newRowLabel = newRowTarget
-    ? `Copy ${sectionShort(state.group, state.preset)} → new row ${sectionShort(newRowTarget.g, newRowTarget.p)}`
-    : '';
   const rec = state.recordSession;
   const anyPatterns = Array.from({ length: 8 }, (_, g) => bankHasContent(g)).some(Boolean);
+  const recStatus = rec ? recordStatusText()
+    : (!anyPatterns ? 'Build a Pattern first'
+      : (state.route.length ? 'Replaces current Track · Undo available' : 'Audition Patterns, then stop to build a Track'));
   let h = `<section class="bank-wrap">
     <div class="bank-head">
       <div>
         <div class="view-title">Patterns</div>
-        <div class="bank-sub">Tap a Pattern to audition it here — Edit in Grid opens it for editing</div>
+        <div class="bank-sub">Tap a Pattern to audition it — Copy to vary · Tools for more</div>
       </div>
     </div>
-    <div class="record-bar ${rec ? 'recording' : ''}">
+    <div class="pattern-primary-row">
       <button class="record-btn ${rec ? 'recording' : ''}" data-action="record-audition-toggle" aria-pressed="${rec ? 'true' : 'false'}" ${!rec && !anyPatterns ? 'disabled' : ''} aria-label="${rec ? 'Stop recording and build Track' : 'Record Track from auditioned Patterns'}"><span class="record-dot" aria-hidden="true"></span>${rec ? 'Stop &amp; build Track' : 'Record Track'}</button>
-      <span class="record-status" id="recordStatus">${rec ? escHtml(recordStatusText()) : (!anyPatterns ? 'Build a Pattern first' : (state.route.length ? 'Replaces current Track · Undo available' : 'Audition Patterns, then stop to build a Track'))}</span>
+      <button class="btn ghost pattern-add-btn" data-action="route-add-current" aria-label="Add current Pattern to Track">+ Add to Track</button>
     </div>
+    <div class="record-status-line ${rec ? 'recording' : ''}"><span id="recordStatus">${escHtml(recStatus)}</span></div>
     <div class="bank-copy-row">
       <button class="btn primary" data-action="pattern-new-from-current" ${!copyTarget ? 'disabled' : ''} title="${copyTarget ? `Duplicate ${sectionName(state.group, state.preset)} (pads, notes, hit chance, swing, lane loops) into ${sectionName(copyTarget.g, copyTarget.p)}` : ''}"><svg class="btn-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>${copyLabel}</button>
-      ${showNewRowCopy ? `<button class="btn ghost" data-action="pattern-copy-new-bank" title="Duplicate ${sectionName(state.group, state.preset)} into the next empty Bank row — ${sectionName(newRowTarget.g, newRowTarget.p)}"><svg class="btn-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>${newRowLabel}</button>` : ''}
+      <button class="btn ghost bank-tools-btn" data-action="open-pattern-tools" aria-label="More Pattern tools">Tools ⋯</button>
       ${state.undo && (state.undo.where === 'style' || state.undo.where === 'pattern') ? `<button class="undo-chip" data-action="undo">↶ Undo ${state.undo.label}</button>` : ''}
     </div>
     <div class="bank-grid"><div></div>`;
@@ -2553,7 +2696,6 @@ function renderBanks() {
   for (let g = 0; g < 8; g++) if (!bankHasContent(g)) emptyBanks.push(g);
   const visibleBanks = [];
   for (let g = 0; g < 8; g++) if (state.showEmptyBanks || !emptyBanks.includes(g) || g === state.group) visibleBanks.push(g);
-  const hiddenCount = 8 - visibleBanks.length;
   for (let p = 0; p < 8; p++) h += `<div class="bank-p">P${p + 1}</div>`;
   for (const g of visibleBanks) {
     h += `<div class="bank-g">B${g + 1}</div>`;
@@ -2583,22 +2725,31 @@ function renderBanks() {
       : (trackOn
         ? `Track playing ${sectionShort(state.playGroup, state.playPreset)} · tap a Pattern to audition`
         : `Selected ${sectionShort(state.group, state.preset)}`));
-  h += `<div class="pattern-edit-row">
+  h += `<div class="pattern-footer-row">
       <span class="pattern-now ${rec ? 'recording' : (auditioning ? 'live' : '')}"><span class="pn-dot" aria-hidden="true"></span><span>${escHtml(patStatus)}</span></span>
-      <button class="btn ghost pattern-edit-btn" data-action="edit-selected-pattern" aria-label="Edit ${escHtml(sectionName(state.group, state.preset))} in Grid">Edit in Grid →</button>
+      ${emptyBanks.length ? `<button class="btn ghost pattern-empty-toggle" data-action="toggle-empty-banks" aria-label="${state.showEmptyBanks ? 'Hide empty Banks' : `Show ${8 - visibleBanks.length} empty Banks`}">${state.showEmptyBanks ? 'Hide empty' : `${8 - visibleBanks.length} empty`}</button>` : ''}
     </div>
-    ${emptyBanks.length ? `<button class="btn ghost" data-action="toggle-empty-banks" style="width:100%;height:34px;margin-top:8px;font-size:11px">${state.showEmptyBanks ? 'Hide empty Banks' : `Show ${hiddenCount} empty Bank${hiddenCount === 1 ? '' : 's'}`}</button>` : ''}
-    <div class="pattern-lib-buttons">
-      <button class="btn ghost" data-action="open-pattern-library">Pattern Library · ${(state.savedPatterns || []).length}</button>
-      <button class="btn ghost" data-action="open-save-pattern" ${!hasSrc ? 'disabled' : ''}>Save Pattern</button>
-    </div>
-    <button class="btn bank-lib-btn" data-action="open-play-sounds"><svg class="btn-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>Songs &amp; starters · styles &amp; breaks</button>
-    <div class="bank-actions one">
-      <button class="btn ghost wide" data-action="route-add-current"><svg class="btn-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add to Track</button>
-    </div>
-
   </section>`;
   return h;
+}
+
+function openPatternToolsSheet() {
+  const hasSrc = densityOf(state.group, state.preset) > 0;
+  const nextRow = nextEmptyBankSlot(state.group);
+  const emptyBanks = [];
+  for (let g = 0; g < 8; g++) if (!bankHasContent(g)) emptyBanks.push(g);
+  const newRowLabel = nextRow ? `Copy ${sectionShort(state.group, state.preset)} → new Bank row ${sectionShort(nextRow.g, nextRow.p)}` : 'All other Banks are full';
+  const row = (action, title, sub, extra = '') => `<button class="more-row" data-action="${action}" ${extra}><span class="mr-main"><span><b>${title}</b><small>${sub}</small></span></span><span class="mr-arrow" aria-hidden="true">›</span></button>`;
+  openSheet(`<h3 class="sheet-title">Pattern tools</h3>
+    <p class="sheet-sub">Copy, library, songs and bank visibility for the selected Pattern.</p>
+    <div class="more-list">
+      ${row('pattern-copy-new-bank', 'Copy to new Bank row', `${hasSrc ? newRowLabel : 'Current Pattern is empty'}`, `${!hasSrc || !nextRow ? 'disabled' : ''}`)}
+      ${row('open-save-pattern', 'Save Pattern', 'Keep a reusable named Pattern', `${!hasSrc ? 'disabled' : ''}`)}
+      ${row('open-pattern-library', `Pattern Library · ${(state.savedPatterns || []).length}`, 'Load or add a saved Pattern')}
+      ${row('open-play-sounds', 'Songs & starters', 'Songs, styles, breaks and pattern banks')}
+      ${emptyBanks.length ? row('toggle-empty-banks', state.showEmptyBanks ? 'Hide empty Banks' : `Show ${emptyBanks.length} empty Bank${emptyBanks.length === 1 ? '' : 's'}`, 'Toggle empty rows below the grid') : ''}
+    </div>
+    <div class="swing-actions" style="margin-top:12px;grid-template-columns:1fr"><button class="btn primary" data-action="close-sheet">Done</button></div>`);
 }
 
 function swingValue(v) { return `${v > 0 ? '+' : ''}${v}%`; }
@@ -2933,16 +3084,15 @@ function renderTrackEditor() {
       <button class="${state.routeEnabled ? '' : 'active'}" data-action="route-mode-off" aria-pressed="${!state.routeEnabled}">Loop Pattern</button>
       <button class="${state.routeEnabled ? 'active' : ''}" data-action="route-mode-on" aria-pressed="${state.routeEnabled}" ${route.length ? '' : 'disabled'}>Play Track</button>
     </div>
-    ${route.length ? `<div class="hint" style="margin:8px 0 0">${route.length} part${route.length === 1 ? '' : 's'} · ${totalPasses} pattern pass${totalPasses === 1 ? '' : 'es'}</div>` : ''}
-    <div class="route-loop-row" style="margin-top:10px;margin-bottom:10px">
-      <span class="hint" style="margin:0">${state.followRoute ? 'Following the playing Pattern' : 'Editing pinned while Track plays'}</span>
-      <button class="btn ghost follow-toggle ${state.followRoute ? 'on' : ''}" data-action="toggle-follow-route" aria-pressed="${state.followRoute}" title="Follow the playing Pattern as Track advances"><svg class="btn-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s4-6.5 10-6.5S22 12 22 12s-4 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.6" fill="currentColor" stroke="none"/></svg>${state.followRoute ? 'Follow' : 'Follow off'}</button>
+    <div class="route-meta-row">
+      <span class="hint">${route.length ? `${route.length} part${route.length === 1 ? '' : 's'} · ${totalPasses} pattern pass${totalPasses === 1 ? '' : 'es'}` : 'No parts yet'}</span>
+      <button class="btn ghost follow-toggle ${state.followRoute ? 'on' : ''}" data-action="toggle-follow-route" aria-pressed="${state.followRoute}" title="Follow the playing Pattern as Track advances; turn off to pin the editor"><svg class="btn-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s4-6.5 10-6.5S22 12 22 12s-4 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.6" fill="currentColor" stroke="none"/></svg>${state.followRoute ? 'Follow' : 'Pinned'}</button>
     </div>`;
   if (state.undo && (state.undo.where === 'route' || state.undo.where === 'part' || state.undo.where === 'pattern')) {
     h += `<button class="btn ghost route-undo" data-action="undo">↶ Undo ${state.undo.label}</button>`;
   }
   if (!route.length) {
-    h += `<div class="route-empty"><b>No parts yet.</b><br>Add the Pattern you're editing, or pick Patterns in the order you want. Each part plays the whole Pattern (8 Lanes × 8 steps) ×N times, then moves on.</div>`;
+    h += `<div class="route-empty"><b>No parts yet.</b><br>Add the current Pattern, pick Patterns in order, or record a Track from Patterns.</div>`;
   }
   route.forEach((stop, i) => {
     const isCurrent = state.routeEnabled && i === state.routeIndex;
@@ -2958,11 +3108,15 @@ function renderTrackEditor() {
         <span class="stop-idx">${i + 1}</span>
         <button class="stop-name" data-action="route-jump" data-i="${i}" aria-label="Jump to part ${i + 1} — ${escHtml(routePartFull(stop.g, stop.p))}">${escHtml(routePartMain(stop.g, stop.p))}${routePartSub(stop.g, stop.p) ? `<small>${escHtml(routePartSub(stop.g, stop.p))}</small>` : ''}</button>
         <span class="route-mini" aria-hidden="true">${miniPatternHtml(stop.g, stop.p)}</span>
-        <div class="stop-btns">
-          <button class="mini-btn" data-action="route-up" data-i="${i}" aria-label="Move part up" ${i === 0 ? 'disabled' : ''}>↑</button>
-          <button class="mini-btn" data-action="route-down" data-i="${i}" aria-label="Move part down" ${i === route.length - 1 ? 'disabled' : ''}>↓</button>
-          <button class="mini-btn danger" data-action="route-remove" data-i="${i}" aria-label="Remove part ${i + 1} from Track" title="Remove from Track">✕</button>
-        </div>
+        <details class="stop-more">
+          <summary aria-label="More actions for part ${i + 1}" title="Part actions">⋯</summary>
+          <div class="stop-more-menu">
+            <button class="mini-btn" data-action="route-up" data-i="${i}" aria-label="Move part up" ${i === 0 ? 'disabled' : ''}>↑ Move up</button>
+            <button class="mini-btn" data-action="route-down" data-i="${i}" aria-label="Move part down" ${i === route.length - 1 ? 'disabled' : ''}>↓ Move down</button>
+            <button class="stop-del icon-only" data-action="route-delete-section" data-i="${i}" aria-label="Delete ${escHtml(sectionName(stop.g, stop.p))} — clears its pads and removes it from Track" title="Delete Pattern from bank"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>Delete Pattern</button>
+            <button class="mini-btn danger" data-action="route-remove" data-i="${i}" aria-label="Remove part ${i + 1} from Track" title="Remove from Track">✕ Remove part</button>
+          </div>
+        </details>
       </div>
       <div class="stop-bottom">
         <div class="repeat-ctrl" title="How many times this Pattern plays">
@@ -2971,12 +3125,10 @@ function renderTrackEditor() {
           <button data-action="route-rep-inc" data-i="${i}" aria-label="One play more">+</button>
         </div>
         <button class="stop-edit" data-action="edit-part" data-i="${i}" aria-label="Edit ${escHtml(sectionName(stop.g, stop.p))} from Track part ${i + 1}" title="Edit this Pattern">✎ Edit</button>
-        <button class="stop-del icon-only" data-action="route-delete-section" data-i="${i}" aria-label="Delete ${escHtml(sectionName(stop.g, stop.p))} — clears its pads and removes it from Track" title="Delete Pattern from bank"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg></button>
         ${rig && rig.synced ? '<span class="stop-rig" title="Pattern is on the rig">ON RIG</span>' : (rig && rig.stale ? '<span class="stop-rig stale" title="Pattern changed since it was sent to the rig">UPDATE RIG</span>' : '')}
         <span class="stop-progress">${prog}</span>
       </div>
     </div>`;
-    if (i < route.length - 1) h += `<div class="route-arrow">▼</div>`;
   });
   const newPatTarget = densityOf(state.group, state.preset) > 0 ? nextEmptyPatternSlot(state.group, state.preset) : null;
   const newPatLabel = newPatTarget
@@ -3341,8 +3493,8 @@ function renderSwing() {
   h += `</div><div class="tpl-grid">`;
   TEMPLATE_NAMES.forEach((n, i) => h += `<button class="tpl-btn" data-action="swing-template" data-idx="${i}">${n}</button>`);
   h += `</div>
-    <div class="groove-panel">
-      <div class="groove-head"><span class="view-title">Per-step groove · CH${state.channel + 1}</span><span class="hint" style="margin:0">this lane only · drag bars</span></div>
+    <details class="groove-panel">
+      <summary><span class="view-title">Per-step groove · CH${state.channel + 1}</span><span class="hint" style="margin:0">Custom bars</span></summary>
       <div class="groove-cols">`;
   for (let s = 0; s < 8; s++) {
     const v = vals[s];
@@ -3356,12 +3508,15 @@ function renderSwing() {
       <div class="groove-num">${s + 1}</div>
     </div>`;
   }
-  h += `</div></div>
-    <div class="swing-actions">
-      <button class="btn ghost" data-action="swing-copy-channels">Copy → all channels</button>
-      <button class="btn ghost" data-action="swing-copy-presets">Copy → Bank ${state.group + 1}</button>
-      <button class="btn ghost danger-soft wide" data-action="swing-clear">Clear channel</button>
-    </div>
+  h += `</div></details>
+    <details class="swing-more">
+      <summary>Copy &amp; clear</summary>
+      <div class="swing-actions">
+        <button class="btn ghost" data-action="swing-copy-channels">Copy → all channels</button>
+        <button class="btn ghost" data-action="swing-copy-presets">Copy → Bank ${state.group + 1}</button>
+        <button class="btn ghost danger-soft wide" data-action="swing-clear">Clear channel</button>
+      </div>
+    </details>
     ${state.undo && state.undo.where === 'swing' ? `<div style="text-align:center;margin-top:10px"><button class="undo-chip" data-action="undo">↶ Undo ${state.undo.label}</button></div>` : ''}
 
   </section>`;
@@ -3443,10 +3598,10 @@ function renderActions() {
       <div><span class="view-title">Live actions</span><span class="actions-count">${assigned} of 8 assigned</span></div>
       <button class="btn primary" data-action="add-action" ${assigned >= 8 ? 'disabled' : ''}>+ Assign</button>
     </div>
-    <p class="actions-sub">Action slots <b>1–8</b>. <b>▶</b> fires a slot; <b>✎</b> edits it. Open <b>Live mode</b> for eight big touch buttons — use its menu to edit slots in place.</p>
-    <div class="bank-actions one" style="margin:0 0 10px">
-      <button class="btn primary live-open-btn" data-action="open-live-mode">▶ Open Live mode — 8 big buttons</button>
-      <button class="btn ghost" data-action="reset-default-actions">↺ Load default Live deck</button>
+    <p class="actions-sub">Action slots <b>1–8</b>. <b>▶</b> fires a slot; <b>✎</b> edits it. Eight big touch buttons open in Live mode.</p>
+    <div class="actions-tools-row">
+      <button class="btn ghost live-open-btn" data-action="open-live-mode">▶ Open Live mode</button>
+      <button class="btn ghost" data-action="reset-default-actions">↺ Reset deck</button>
     </div>`;
   state.actions.forEach((a, i) => {
     if (!a) {
@@ -4432,7 +4587,7 @@ function openArrangeSheet(scrollTop = 0) {
   const preview = state.navOrder.map(id => `<span class="arrange-chip">${NAV_TABS[id].label}</span>`).join('') +
     `<span class="arrange-chip fixed">More</span>`;
   openSheet(`<h3 class="sheet-title">Arrange tabs</h3>
-    <p class="sheet-sub">Put your most-used view first. Drag the handles or use the arrows — the bottom bar updates live.</p>
+    <p class="sheet-sub">Reorder the three main views — Grid, Patterns and Track. FX, Swing and tools live in More.</p>
     <div class="arrange-preview" id="arrangePreview" aria-label="Bottom bar preview">${preview}</div>
     <div class="arrange-list" id="arrangeList">
       ${rows}
@@ -4599,10 +4754,18 @@ async function performDeviceReset(scope) {
 }
 function openMoreSheet() {
   const mode = state.audioMode || 'esp32';
-  const sound = state.hostOnline ? (mode === 'both' ? 'Phone + module DAC' : (mode === 'phone' ? 'Phone audio' : 'Module DAC')) : 'Phone audio · offline';
-  const undo = state.undo ? `<button class="btn ghost" data-action="undo" style="width:100%;height:38px;margin-top:8px">↶ Undo ${escHtml(state.undo.label)}</button>` : '';
+  const sound = state.hostOnline ? (mode === 'both' ? 'Phone + module DAC' : (mode === 'phone' ? 'Phone audio' : 'Module DAC')) : 'Browser audio · offline';
+  const online = deviceOnline();
+  const undo = state.undo ? `<button class="btn ghost" data-action="undo" style="width:100%;height:36px;margin-top:10px">↶ Undo ${escHtml(state.undo.label)}</button>` : '';
+  const toolIc = {
+    snapshots: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h11l3 3v15H5z"/><path d="M8 3v6h7V3M8 21v-7h8v7"/></svg>',
+    fx: NAV_TABS.fx.icon,
+    swing: NAV_TABS.swing.icon,
+    actions: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13.4 2 4.2 13.4h5.7L8.9 22l9.2-11.7h-5.8L13.4 2z"/></svg>'
+  };
   openSheet(`<h3 class="sheet-title">More</h3>
-    <p class="sheet-sub">Live performance, sound, songs, snapshots and appearance.</p>
+    <p class="sheet-sub">Live performance, sound, songs and studio tools.</p>
+    <div class="more-section-title">Play</div>
     <div class="more-list">
       <button class="more-row primary-row" data-action="open-live-mode">
         <span class="mr-main"><span class="mr-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="2.5" width="8" height="8" rx="2"/><rect x="13.5" y="2.5" width="8" height="8" rx="2"/><rect x="2.5" y="13.5" width="8" height="8" rx="2"/><rect x="13.5" y="13.5" width="8" height="8" rx="2"/></svg></span><span><b>Live mode</b><small>8 big on-screen buttons for performance</small></span></span>
@@ -4616,35 +4779,48 @@ function openMoreSheet() {
         <span class="mr-main"><span class="mr-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg></span><span><b>Songs &amp; starters</b><small>${PLAY_PACKS.length - 1} ready-made songs + styles &amp; breaks</small></span></span>
         <span class="mr-arrow" aria-hidden="true">›</span>
       </button>
-      <button class="more-row" data-action="set-tab" data-tab="actions">
-        <span class="mr-main"><span class="mr-ic"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13.4 2 4.2 13.4h5.7L8.9 22l9.2-11.7h-5.8L13.4 2z"/></svg></span><span><b>Action buttons</b><small>Edit the 8 actions used in Live mode</small></span></span>
-        <span class="mr-arrow" aria-hidden="true">›</span>
+    </div>
+    <div class="more-section-title">Studio tools</div>
+    <div class="more-tools-grid">
+      <button class="more-tile" data-action="open-snapshots">
+        <span class="mt-ic">${toolIc.snapshots}</span><span><b>Snapshots</b><small>Save, load &amp; backup</small></span>
       </button>
-      <button class="more-row" data-action="open-snapshots">
-        <span class="mr-main"><span class="mr-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h11l3 3v15H5z"/><path d="M8 3v6h7V3M8 21v-7h8v7"/></svg></span><span><b>Snapshots</b><small>Save, load and flash-safe backup</small></span></span>
-        <span class="mr-arrow" aria-hidden="true">›</span>
+      <button class="more-tile" data-action="set-tab" data-tab="fx">
+        <span class="mt-ic">${toolIc.fx}</span><span><b>Output FX</b><small>Presets &amp; bus effects</small></span>
       </button>
-      <button class="more-row" data-action="open-samples">
-        <span class="mr-main"><span class="mr-ic">${uiIcon('board')}</span><span><b>Custom samples</b><small>Upload a WAV to the module</small></span></span>
-        <span class="mr-arrow" aria-hidden="true">›</span>
+      <button class="more-tile" data-action="set-tab" data-tab="swing">
+        <span class="mt-ic">${toolIc.swing}</span><span><b>Swing</b><small>Templates &amp; groove</small></span>
       </button>
-      <button class="more-row" data-action="open-appearance">
+      <button class="more-tile" data-action="set-tab" data-tab="actions">
+        <span class="mt-ic">${toolIc.actions}</span><span><b>Action buttons</b><small>Edit the 8 Live actions</small></span>
+      </button>
+    </div>
+    <div class="more-section-title">Settings &amp; help</div>
+    <div class="more-list">
+      <button class="more-row compact-row" data-action="open-appearance">
         <span class="mr-main"><span class="mr-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18c1.5 0 2.2-1 2.2-2.1 0-1.6-1.5-1.9-1.5-3.2 0-1 .8-1.7 2.2-1.7H17a4 4 0 0 0 4-4c0-4-4-7-9-7z"/><circle cx="7.5" cy="11" r="1.1" fill="currentColor" stroke="none"/><circle cx="11" cy="7.5" r="1.1" fill="currentColor" stroke="none"/><circle cx="15.5" cy="8.5" r="1.1" fill="currentColor" stroke="none"/></svg></span><span><b>Appearance</b><small>${escHtml(currentTheme().name)} theme</small></span></span>
         <span class="mr-arrow" aria-hidden="true">›</span>
       </button>
-      <button class="more-row" data-action="open-arrange">
-        <span class="mr-main"><span class="mr-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/><circle cx="9" cy="7" r="2" fill="currentColor" stroke="none"/><circle cx="15" cy="12" r="2" fill="currentColor" stroke="none"/><circle cx="7" cy="17" r="2" fill="currentColor" stroke="none"/></svg></span><span><b>Arrange tabs</b><small>Reorder Grid, Patterns, Track, FX and Swing</small></span></span>
+      <button class="more-row compact-row" data-action="open-arrange">
+        <span class="mr-main"><span class="mr-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/><circle cx="9" cy="7" r="2" fill="currentColor" stroke="none"/><circle cx="15" cy="12" r="2" fill="currentColor" stroke="none"/><circle cx="7" cy="17" r="2" fill="currentColor" stroke="none"/></svg></span><span><b>Arrange tabs</b><small>Reorder Grid, Patterns and Track</small></span></span>
         <span class="mr-arrow" aria-hidden="true">›</span>
       </button>
-      <button class="more-row" data-action="open-info">
-        <span class="mr-main"><span class="mr-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg></span><span><b>Help &amp; guide</b><small>Quick guide, touch gestures and links</small></span></span>
-        <span class="mr-arrow" aria-hidden="true">›</span>
-      </button>
-      <button class="more-row danger-row" data-action="open-device-reset" ${deviceOnline() ? '' : 'disabled'}>
-        <span class="mr-main"><span class="mr-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 3 20h18L12 3z"/><path d="M12 9v5M12 17v.5"/></svg></span><span><b>Reset device</b><small>${deviceOnline() ? 'Erase content only, or content + Wi-Fi config' : 'Connect to the module to reset'}</small></span></span>
+      <button class="more-row compact-row" data-action="open-info">
+        <span class="mr-main"><span class="mr-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg></span><span><b>Help &amp; guide</b><small>Quick guide and touch gestures</small></span></span>
         <span class="mr-arrow" aria-hidden="true">›</span>
       </button>
     </div>
+    ${online ? `<div class="more-section-title">Module</div>
+    <div class="more-list">
+      <button class="more-row compact-row" data-action="open-samples">
+        <span class="mr-main"><span class="mr-ic">${uiIcon('board')}</span><span><b>Custom samples</b><small>Upload a WAV to the module</small></span></span>
+        <span class="mr-arrow" aria-hidden="true">›</span>
+      </button>
+      <button class="more-row compact-row danger-row" data-action="open-device-reset">
+        <span class="mr-main"><span class="mr-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 3 20h18L12 3z"/><path d="M12 9v5M12 17v.5"/></svg></span><span><b>Reset device</b><small>Erase content or content + Wi-Fi config</small></span></span>
+        <span class="mr-arrow" aria-hidden="true">›</span>
+      </button>
+    </div>` : ''}
     ${undo}`);
 }
 
@@ -6637,7 +6813,7 @@ function openInfoSheet() {
     <p class="sheet-sub">One screen: build pads, copy to a new Pattern, then arrange them in Track. Changes save automatically.</p>
     <div class="sheet-block" style="border:1px solid var(--accent-border);background:var(--accent-soft);border-radius:10px;padding:10px 12px">
       <div class="view-title" style="font-family:'IBM Plex Mono',monospace;font-size:9.5px;font-weight:600;letter-spacing:.12em;color:var(--accent);text-transform:uppercase">Make a song in 4 steps</div>
-      <p class="hint" style="margin:5px 0 0;line-height:1.65">1. On <b>Grid</b>, tap pads to build a Pattern.<br>2. Tap <b>Copy</b> in the top bar (or Patterns) to duplicate it into the next empty slot.<br>3. Edit the copy, then open <b>Track</b> and add both parts.<br>4. Press <b>Play Track</b> — or load a ready-made song from <b>Songs &amp; starters</b>.</p>
+      <p class="hint" style="margin:5px 0 0;line-height:1.65">1. On <b>Grid</b>, tap pads to build a Pattern.<br>2. Open <b>Patterns</b> and tap <b>Copy</b> to duplicate it into the next empty slot.<br>3. Edit the copy, then open <b>Track</b> and add both parts.<br>4. Press <b>Play Track</b> — or load a ready-made song from <b>Songs &amp; starters</b>.</p>
     </div>
     <div class="info-row"><span class="info-swatch trigger"></span><div><b>Hit</b><p>Tap a pad once — a short trigger fires on that step.</p></div></div>
     <div class="info-row"><span class="info-swatch gate"></span><div><b>Hold</b><p>Tap the same pad again — the gate stays open across the step. Tap once more to turn it off.</p></div></div>
@@ -6645,15 +6821,15 @@ function openInfoSheet() {
     <ul class="info-list">
       <li><b>Sound chip (top right):</b> shows <b>Module</b>, <b>Phone</b>, <b>Both</b> or <b>Offline</b>. Tap it for Gates / Sound / Both, <b>Audio routing</b> and Aura color. Choose <b>Both</b> to hear sound in this browser/phone while the module still sends its gate triggers and DAC audio.</li>
       <li><b>Lane sheet (tap a lane name):</b> change its voice, play it, set <b>Hit chance</b> (0–100% per Pattern), choose <b>∞ Forever</b> or <b>×N with Fill</b>, and edit synth pitch notes.</li>
-      <li><b>Patterns:</b> 8 Banks × 8 Patterns. <b>Copy</b> duplicates pads, notes, hit chance, swing and lane loops into the next empty slot or a new Bank row. <b>×N</b> marks Track usage; <b>RIG</b> marks a Pattern sent to the board. <b>Save Pattern</b> keeps a reusable named Pattern; <b>Pattern Library</b> loads one into the selected slot or adds a copy to the Track.</li>
+      <li><b>Patterns:</b> 8 Banks × 8 Patterns. <b>Copy</b> duplicates pads, notes, hit chance, swing and lane loops into the next empty slot; <b>Tools</b> holds new-Bank copy, empty banks, Pattern Library and Save Pattern. <b>×N</b> marks Track usage. <b>Record Track</b> captures auditioned Patterns in order.</li>
       <li><b>Track:</b> parts play in order with their own repeat count. <b>Follow</b> keeps the editor on the playing Pattern; turn it off to pin your edit while the Track keeps running. <b>✕</b> removes a part; the trash button clears the Pattern itself (Undo restores both).</li>
       <li><b>Sets (Track → Sets):</b> tap <b>Save Track</b> to keep a finished Track, then add sections named like Intro, Groove or Breakdown. <b>Play Set</b> runs each saved Track once and advances automatically. Saved Tracks, Patterns and Sets live in this browser and are included when you save a snapshot. Load a Track, Pattern or section independently to reuse it.</li>
       <li><b>Live mode (More → Live mode):</b> full-screen performance view with 8 big buttons using your action slots. Tap to fire; queued end-of-pattern actions pulse until the next downbeat (tap again to cancel). The menu edits actions or sound and exits. Reloading keeps Live mode via <code>#live</code>.</li>
       <li><b>Snapshots (More):</b> Save new snapshots without overwriting; <b>Overwrite</b> asks first. Snapshots include the saved Tracks, Patterns and Sets library. Saved module snapshots are mirrored in this browser and restore automatically after a firmware flash — use <b>Download backup</b> to move them to another browser.</li>
       <li><b>Reset device (More → bottom):</b> permanently erase the module with two choices — <b>Delete content only</b> (keeps Wi-Fi) or <b>Delete content + network config</b> (restarts into the open Cavian-Setup hotspot). Both ask for confirmation; browser-only saved libraries/local snapshots stay in this browser.</li>
-      <li><b>FX:</b> dedicated VCO/synth and Sub bus effects before Aura. <b>Swing:</b> templates apply to the selected lane only; drag its per-step bars else use <b>Copy → all channels</b> to apply that groove to every lane. <b>Arrange tabs</b>, <b>Appearance</b>, <b>Action buttons</b> and <b>Snapshots</b> live in <b>More</b>.</li>
+      <li><b>More:</b> <b>Output FX</b> and <b>Swing</b> live under Studio tools; expand a bus for its sliders or “Custom groove” for per-step bars. Templates apply to the selected lane; Copy → all channels applies that groove to every lane. <b>Snapshots</b>, <b>Action buttons</b>, <b>Appearance</b>, <b>Arrange tabs</b> and device tools are in <b>More</b>.</li>
       <li><b>Module playback:</b> the board owns transport, Track and sound — closing or losing the browser keeps Loop/Track playback running. Reconnecting adopts the live state without restarting it. If you return while a Set section is playing, Studio reattaches to that Set and continues to the next section.</li>
-      <li><b>Offline sketch:</b> when the module is offline, the browser plays and saves locally. <b>Send to rig</b> copies the Pattern to the module; on the device page linking is automatic.</li>
+      <li><b>Offline sketch:</b> when the module is offline, the browser plays and saves locally. On the device page, edits sync to the module automatically.</li>
     </ul>
     <p class="hint" style="margin-top:12px"><a href="${BLANK_START ? 'studio.html' : 'studio.html?blank=1'}" style="color:var(--accent);font-weight:600;text-decoration:none">${BLANK_START ? (PUBLIC_DEMO ? '← Studio demo (Laser Cathedral)' : '← Studio demo') : 'Open blank studio canvas →'}</a> · <a href="index.html" style="color:var(--accent);font-weight:600;text-decoration:none">Classic mockup</a> · <a href="https://nikscave.github.io/Cavian-LaneShift/" target="_blank" rel="noopener" style="color:var(--accent);font-weight:600;text-decoration:none">VCV preview ↗</a></p>`);
 }
@@ -6756,13 +6932,13 @@ function openLaneLoopSheet(ch) {
     <p class="sheet-sub">${synth ? 'Synth / VCO lane' : (voiceOf(ch).group === 'FX' ? 'FX lane (one-shot)' : 'Drum lane')} · ${ch < 4 ? 'Out 1 (L)' : 'Out 2 (R)'} · B${state.group + 1} · P${state.preset + 1}</p>
     <div class="sheet-block" style="margin-top:8px">
       <div class="view-title">Lane · switch while editing</div>
-      <div class="chips" role="group" aria-label="Switch lane" style="margin-bottom:0">${laneChips}</div>
+      <div class="chips lane-chips" role="group" aria-label="Switch lane" style="margin-bottom:0">${laneChips}</div>
     </div>
     <div class="sheet-block">
       <div class="view-title">Sound</div>
       <select id="laneVoice" class="select" data-ch="${ch}" aria-label="Voice for channel ${ch + 1}" style="margin-top:6px">${voiceOptions}</select>
       <div class="lane-actions-row">
-        <button class="btn ghost" data-action="open-samples">Samples…</button>
+        ${deviceOnline() ? `<button class="btn ghost" data-action="open-samples">Samples…</button>` : ''}
         <button class="btn ghost" data-action="audition-voice" data-ch="${ch}">Play ${escHtml(vName)}</button>
       </div>
     </div>
@@ -7337,10 +7513,13 @@ function snapshotBackupBoxHtml() {
       <span class="sbb-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 5 6v6c0 4.5 3 7.5 7 9 4-1.5 7-4.5 7-9V6z"/><path d="m9 12 2 2 4-4"/></svg></span>
       <div><b>Survives firmware flash</b><small>${count ? `${count} saved module snapshot${count === 1 ? '' : 's'} mirrored in this browser — restored automatically after a flash.` : 'Saved module snapshots are mirrored in this browser and restored automatically after a flash.'} Download a backup file to move them to another browser.</small></div>
     </div>
-    <div class="snap-tools">
-      <button class="btn ghost" data-action="snapshot-backup-download" ${!count ? 'disabled' : ''}>Download backup</button>
-      <label class="btn ghost" for="snapshotBackupFile">Restore backup file<input id="snapshotBackupFile" type="file" accept=".json,application/json" hidden></label>
-    </div>
+    <details class="snap-transfer">
+      <summary>Backup &amp; transfer</summary>
+      <div class="snap-tools">
+        <button class="btn ghost" data-action="snapshot-backup-download" ${!count ? 'disabled' : ''}>Download backup</button>
+        <label class="btn ghost" for="snapshotBackupFile">Restore backup file<input id="snapshotBackupFile" type="file" accept=".json,application/json" hidden></label>
+      </div>
+    </details>
   </div>`;
 }
 function openSnapshotsSheet(mode, skipRefresh, tabOverride) {
@@ -7385,11 +7564,14 @@ function openSnapshotsSheet(mode, skipRefresh, tabOverride) {
         <div class="snap-section-title">Saved in this browser <span>${Object.keys(state.localSnapshots || {}).length}</span></div>
         ${localSnapshotRowsHtml('save', online)}`;
     } else {
-      h += `<p class="sheet-sub">Load a snapshot saved in this browser — works offline. Export a file to move a beat to another browser or import it onto the module.</p>
-        <div class="snap-tools">
-          <label class="btn ghost" for="snapshotImportLocalFile">Import snapshot file<input id="snapshotImportLocalFile" type="file" accept=".json,.cavian-snapshot.json,application/json" hidden></label>
-          <button class="btn ghost" data-action="export-current-snapshot">Export current</button>
-        </div>
+      h += `<p class="sheet-sub">Load a snapshot saved in this browser — works offline.</p>
+        <details class="snap-transfer">
+          <summary>Import / export file</summary>
+          <div class="snap-tools">
+            <label class="btn ghost" for="snapshotImportLocalFile">Import snapshot file<input id="snapshotImportLocalFile" type="file" accept=".json,.cavian-snapshot.json,application/json" hidden></label>
+            <button class="btn ghost" data-action="export-current-snapshot">Export current</button>
+          </div>
+        </details>
         <div class="snap-section-title">Saved in this browser <span>${Object.keys(state.localSnapshots || {}).length}</span></div>
         ${localSnapshotRowsHtml('load', online)}`;
     }
@@ -7402,12 +7584,12 @@ function openSnapshotsSheet(mode, skipRefresh, tabOverride) {
         <button class="btn primary snap-save-new-btn" data-action="snapshot-save-new-esp32" ${!nextKey ? 'disabled' : ''}>${nextKey ? `Save new snapshot → slot ${nextKey.replace('_', '·')}` : 'All 64 module slots are full — overwrite one below'}</button>
         <div class="snap-section-title">Saved on the module <span>${Object.keys(state.snapshots || {}).filter(k => /^[1-8]_[0-7]$/.test(k)).length}${store ? ' · ' + ((ds.used / 1024).toFixed(0)) + ' KB' : ''}</span></div>
         ${esp32SnapshotRowsHtml('save', online)}
-        <div class="snap-tools" style="margin-top:10px"><label class="btn ghost" for="snapshotImportEsp32File">Import snapshot file to the module<input id="snapshotImportEsp32File" type="file" accept=".json,.cavian-snapshot.json,application/json" hidden></label></div>`;
+        <details class="snap-transfer"><summary>Import file to module</summary><div class="snap-tools"><label class="btn ghost" for="snapshotImportEsp32File">Import snapshot file to the module<input id="snapshotImportEsp32File" type="file" accept=".json,.cavian-snapshot.json,application/json" hidden></label></div></details>`;
     } else {
       h += `<p class="sheet-sub">Tap Load next to a snapshot to restore it. Names stay in sync with the module.</p>
         <div class="snap-section-title">Saved on the module <span>${Object.keys(state.snapshots || {}).filter(k => /^[1-8]_[0-7]$/.test(k)).length}${store ? ' · ' + ((ds.used / 1024).toFixed(0)) + ' KB' : ''}</span></div>
         ${esp32SnapshotRowsHtml('load', online)}
-        <div class="snap-tools" style="margin-top:10px"><label class="btn ghost" for="snapshotImportEsp32File">Import snapshot file to the module<input id="snapshotImportEsp32File" type="file" accept=".json,.cavian-snapshot.json,application/json" hidden></label></div>`;
+        <details class="snap-transfer"><summary>Import file to module</summary><div class="snap-tools"><label class="btn ghost" for="snapshotImportEsp32File">Import snapshot file to the module<input id="snapshotImportEsp32File" type="file" accept=".json,.cavian-snapshot.json,application/json" hidden></label></div></details>`;
     }
   }
   h += snapshotBackupBoxHtml();
@@ -8197,14 +8379,14 @@ function fxControlsHtml() {
   const ctl = (key, label) => `<div class="fx-ctl"><div class="fx-ctl-head"><label for="fx_${key}">${label}</label><span data-fx-val="${key}">${f[key]}%</span></div><input id="fx_${key}" class="fx-slider" type="range" min="0" max="100" step="1" value="${f[key]}" data-fx="${key}" aria-label="${label}"></div>`;
   return `<div class="fx-presets" role="group" aria-label="Output FX presets">${presets}</div>
     <div class="fx-buses">
-      <section class="fx-bus">
-        <div class="fx-bus-head"><span class="fx-dot"></span><h3>VCO</h3><span>Synth bus</span></div>
-        ${ctl('vcoCutoff', 'Cutoff')}${ctl('vcoReso', 'Resonance')}${ctl('vcoChorus', 'Chorus')}${ctl('vcoReverb', 'Reverb')}
-      </section>
-      <section class="fx-bus">
-        <div class="fx-bus-head"><span class="fx-dot sub"></span><h3>SUB</h3><span>Bass bus</span></div>
-        ${ctl('subCutoff', 'Cutoff')}${ctl('subReso', 'Resonance')}${ctl('subDrive', 'Drive')}${ctl('subReverb', 'Reverb')}
-      </section>
+      <details class="fx-bus">
+        <summary><span class="fx-bus-head"><span class="fx-dot"></span><h3>VCO</h3><span>Synth bus · advanced</span></span></summary>
+        <div class="fx-bus-body">${ctl('vcoCutoff', 'Cutoff')}${ctl('vcoReso', 'Resonance')}${ctl('vcoChorus', 'Chorus')}${ctl('vcoReverb', 'Reverb')}</div>
+      </details>
+      <details class="fx-bus">
+        <summary><span class="fx-bus-head"><span class="fx-dot sub"></span><h3>SUB</h3><span>Bass bus · advanced</span></span></summary>
+        <div class="fx-bus-body">${ctl('subCutoff', 'Cutoff')}${ctl('subReso', 'Resonance')}${ctl('subDrive', 'Drive')}${ctl('subReverb', 'Reverb')}</div>
+      </details>
     </div>`;
 }
 function renderFx() {
@@ -9036,6 +9218,7 @@ function doAction(action, el) {
         break;
       }
       if (state.mode === 'play') state.playPages = buildPlayPagesFromCurrent();
+      closeSheet();
       state.tab = 'sequence';
       renderTab();
       toast(`Copied ${sectionShort(res.srcG, res.src)} → ${sectionShort(res.g, res.target)} — editing it`);
@@ -9075,8 +9258,12 @@ function doAction(action, el) {
     case 'undo':
       doUndo();
       break;
+    case 'open-pattern-tools':
+      openPatternToolsSheet();
+      break;
     case 'toggle-empty-banks':
       state.showEmptyBanks = !state.showEmptyBanks;
+      if (sheetBackdrop.classList.contains('open')) closeSheet();
       renderTab();
       break;
     case 'route-loop-on':
