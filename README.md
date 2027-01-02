@@ -18,9 +18,9 @@
   <sub><b>Cobalt</b> — 6 HP front panel, 30 × 128.5 mm, 11 jacks</sub>
 </td>
 <td width="70%" valign="top">
-  <img src="assets/studio-demo.png" width="320" alt="Cavian Studio web UI screenshot — 8x8 lane grid and synth controls">
+  <img src="assets/studio-demo.png" width="320" alt="Cavian Studio web UI screenshot — Patterns page grid with A–H columns and Track controls">
   <br>
-  <sub><b>Cavian Studio</b> — drag-paint 8×8 grid, 8 lane voices, swing, loops, Track builder, the bundled **Iron Bells** drum-forward factory techno demo, the **Aurora Circuit** future/ambient starter, the original **Laser Cathedral**, **Oracle Machine** and **Neon Foundry** techno tracks and synth controls. Try it <a href="https://nikscave.github.io/mycavian/studio.html">live in your browser</a>.</sub>
+  <sub><b>Cavian Studio</b> — drag-paint 8×8 grid, Patterns A–H across 8 pages, 8 lane voices, swing, loops, Track builder, Live mode with Step 1 timing, the bundled <b>Iron Bells</b> drum-forward factory techno demo, the <b>Aurora Circuit</b> future/ambient starter, the original <b>Laser Cathedral</b>, <b>Oracle Machine</b> and <b>Neon Foundry</b> techno tracks, long 8/16-bar packs and synth controls. Try it <a href="https://nikscave.github.io/mycavian/studio.html">live in your browser</a>.</sub>
 </td>
 </tr>
 </table>
@@ -47,7 +47,7 @@
 
 - **Timing:** dedicated core-1 sequencer with a hardware wake timer; 20–600 BPM, 10 ms trigger pulses, gates hold for the step, 2 ms master clock pulse.
 - **Audio:** PCM5102A I²S DAC at 44.1 kHz / 16-bit, 8 hosted synth lanes across two stereo buses, 45 voices plus custom one-shot WAV samples.
-- **Patterns:** 8 banks × 8 patterns stored on LittleFS, device-authoritative live state, named device snapshots and autosave on stop.
+- **Patterns:** 64 Patterns across 8 pages × 8 columns (A–H) stored on LittleFS, device-authoritative live state, named device snapshots and autosave on stop.
 - **Control:** Wi-Fi station/hotspot with mDNS and failsafe AP (saved credentials are mirrored in NVS so reflashes keep the main Wi-Fi), HTTP + WebSocket host API, USB-C programming with CH340C auto-reset.
 
 ## First launch
@@ -76,13 +76,13 @@ Cavian LaneShift is also a **full native 24 HP VCV Rack module** under the **You
 
 ## Firmware updates & WAV portal
 
-End users can install or update the ESP32 from a normal desktop browser — no toolchain needed:
+End users can install or update the module from a normal desktop browser — no toolchain needed:
 
 - **Installer & device portal:** <https://nikscave.github.io/mycavian/install.html>
-- **Fresh install (new board or reset):** writes bootloader, partition table, app and a default LittleFS image (replaces patterns, Track, settings and samples); recommended first install for a blank ESP32. From 2.0.0-alpha.8, Wi-Fi credentials are also mirrored in ESP32 NVS so a reflash keeps reconnecting to the main Wi-Fi (a first install from older firmware starts on `Cavian-Setup`).
-- **Update existing board:** writes bootloader, partition table, boot_app0 and app but leaves LittleFS at `0x210000` untouched; keeps Wi-Fi settings, patterns, Track, UI state and uploaded WAV samples. The Studio and web pages live in LittleFS, so Update keeps the existing on-board Studio version.
-- **Device reset:** in Studio open **More → Reset device** (or the Settings page) to erase the ESP32 with a confirmation step. Choose **Delete content only** to erase patterns, snapshots, samples, Track/actions/audio state and settings while keeping Wi-Fi/network config (the board reconnects automatically), or **Delete content + network config** to also clear Wi-Fi credentials and the NVS mirror so the board restarts into the open `Cavian-Setup` hotspot. Browser-only saved Tracks/Patterns/Sets and local snapshots stay in the browser; the browser's ESP32 snapshot mirror is cleared so erased slots do not auto-restore.
-- **WAV upload portal:** after the module is on Wi-Fi (or in setup hotspot mode), open `http://cavian.local/samples.html` (fallback `http://192.168.4.1/samples.html`) to drag & drop WAV files straight to the ESP32. It is embedded in the app firmware, so a firmware update adds it without touching user data. On a PC you can browse a mounted network share from the file picker.
+- **Fresh install (new board or reset):** writes bootloader, partition table, app and a default LittleFS image (replaces patterns, saved library, Track, settings and samples); recommended first install for a blank module. From 2.0.0-alpha.8, Wi-Fi credentials are also mirrored in ESP32 NVS so a reflash keeps reconnecting to the main Wi-Fi (a first install from older firmware starts on `Cavian-Setup`).
+- **Update existing board:** writes bootloader, partition table, boot_app0 and app but leaves LittleFS at `0x210000` untouched; keeps Wi-Fi settings, patterns, saved library, Track, UI state and uploaded WAV samples. The Studio and hub/settings pages live in LittleFS, so Update keeps the existing on-board Studio version; the WAV portal is served by the app and matches the installed firmware.
+- **Device reset:** in Studio open **More → Reset device** (or the Settings page) to erase the module with a confirmation step. Choose **Delete content only** to erase patterns, saved Tracks/Patterns/Sets library, snapshots, samples, Track/actions/audio state and settings while keeping Wi-Fi/network config (the board reconnects automatically), or **Delete content + network config** to also clear Wi-Fi credentials and the NVS mirror so the board restarts into the open `Cavian-Setup` hotspot. Saved library entries and local snapshots mirrored in this browser stay until you clear browser data; the browser's module snapshot mirror is cleared so erased slots do not auto-restore.
+- **WAV upload portal:** after the module is on Wi-Fi (or in setup hotspot mode), open `http://cavian.local/samples.html` (fallback `http://192.168.4.1/samples.html`) to drag & drop WAV files straight to the module. It is served by the firmware app itself, so a firmware update keeps it current without touching user data. On a PC you can browse a mounted network share from the file picker.
 
 The firmware manifests and compiled binaries live under [`firmware/`](firmware/) in this public repo. The **Cavian2 source stays private**; a private release script (`firmware/cavian_host/scripts/export_public_firmware.py`) exports only the compiled app/LittleFS/bootloader/partition images, ESP Web Tools manifests and checksums into `firmware/`. Build public releases **without `--persist`** so no local Wi-Fi or patterns are included.
 
@@ -91,12 +91,12 @@ The firmware manifests and compiled binaries live under [`firmware/`](firmware/)
 The **Studio demo** is a static, offline build of the web UI with browser Web Audio:
 
 - [Open Studio demo](https://nikscave.github.io/mycavian/studio.html)
-- **Live mode:** open **More → Live mode** for a full-screen performance surface with **8 big touch buttons** built from your action slots. New sessions start with an editable deck: **Mute CH1–CH6**, **Start / Stop** and **Full Mix** — single-channel mutes toggle only that lane and show Muted/Live state. Applied actions highlight, end-of-pattern actions pulse until the next downbeat (tap again to cancel), keys **1–8** fire slots, and `#live` keeps Live mode across reloads. Live menu → **Edit action slots** edits buttons in place with quick presets; the Live menu also changes sound or exits back to Studio.
-- **Piano/synth starters + pattern banks:** Songs & starters includes four new piano/synth starter songs and four full pattern banks (8-bar = 16 Patterns across 2 banks; 16-bar = 32 Patterns across 4 banks). Switch the sheet to **Add patterns** to merge a pack's patterns and notes into empty slots without deleting existing patterns, Track, voices or BPM.
+- **Live mode:** open **More → Live mode** for a full-screen performance surface with **8 big touch buttons** built from your action slots. New sessions start with an editable deck: **Mute CH1–CH6**, **Start / Stop** and **Full Mix** — single-channel mutes toggle only that lane and show Muted/Live state. **Step 1** (on by default) queues musical taps for the first step after the current 8 steps; tap a queued button again to cancel, and Start / Stop stays immediate. Queued buttons pulse, keys **1–8** fire slots, and `#live` keeps Live mode across reloads. Live menu → **Edit action slots** edits buttons in place with quick presets; the Live menu also sets Step 1, changes sound or exits back to Studio.
+- **Piano/synth starters + long packs:** Songs & starters includes four piano/synth starter songs and four long packs (8-bar = 16 Patterns across Pages 1–2; 16-bar = 32 Patterns across Pages 1–4). Switch the sheet to **Add patterns** to merge a pack's patterns and notes into empty slots without deleting existing patterns, Track, voices or BPM.
 - **Starts on a blank grid:** fresh public Studio and fresh modules open on a **blank Pattern** at 124 BPM with six drum lanes plus Sub Bass and Pluck (and the default Live deck), so the first screen stays calm. Saved browser sessions are kept; ready-made tracks such as **Laser Cathedral** remain in Songs & starters.
-- **Saved Patterns, Tracks and Sets:** open **Patterns → Save Pattern**, **Track → Save Track** or build a Set. The library is stored on the module (`/api/host/library`) and mirrored in this browser, so saved Patterns/Tracks/Sets persist across reloads, a different browser/origin and device reboots — and travel inside snapshots too.
+- **Saved Patterns, Tracks and Sets:** open **Patterns → Tools → Save Pattern**, **Track → Save Track** or build a Set. The library is stored on the module (`/api/host/library`) and mirrored in this browser, so saved Patterns/Tracks/Sets persist across reloads, a different browser/origin and device reboots — and travel inside snapshots too.
 - **Phone + module audio:** open the sound chip in Studio and pick **Audio routing → Both** to play sound in the browser/phone while the module keeps sending its 8 gate triggers and audio outputs. **Module** is module-only; **Phone** plays only in the browser/phone and mutes the module DAC/gates.
-- **New here?** Tap **Songs & starters → Blank Grid**, tap KICK on **1·2·3·4** and SNARE on **2·4**, then tap **Track → New Pattern B from this**, edit B, and press **Play Track**. Changes auto-save. Tap **Track → Save Track**, then open **Sets** to chain saved Tracks into named sections like Intro, Groove and Breakdown and press **Play Set**. **Patterns → Save Pattern** keeps reusable Patterns that can be loaded into any slot or added to a Track; Snapshots include the saved Tracks, Patterns and Sets library.
+- **New here?** Tap **Songs & starters → Blank Grid**, tap KICK on **1·2·3·4** and SNARE on **2·4**, then open **Patterns** and tap **Copy** to duplicate it into the next empty Pattern (B). Edit B, open **Track** and add both parts, then press **Play Track**. Changes auto-save. Tap **Track → Save Track**, then open **Sets** to chain saved Tracks into named sections like Intro, Groove and Breakdown and press **Play Set**. **Patterns → Tools → Save Pattern** keeps reusable Patterns that can be loaded into any Pattern or added to a Track; Snapshots include the saved Tracks, Patterns and Sets library.
 - [Landing page](https://nikscave.github.io/mycavian/)
 - [DIY Kit and Full Kit concepts](https://nikscave.github.io/mycavian/#kits)
 
@@ -106,16 +106,16 @@ This is a **proof of concept**. Kit contents, pricing and availability are not f
 
 Snapshots are split into two libraries:
 
-- **This device** — saved in this browser on your phone/tablet/PC; works offline and stays with that browser.
+- **This browser** — saved in this browser on your phone/tablet/PC; works offline and stays with that browser.
 - **Module slots** — the module’s 8×8 snapshot library (1·1–8·8), shown when connected.
 
 To carry a beat between them:
 
-1. In the public Studio, edit your pattern, open **Snapshots → This device**, and click **Save current** (or use your existing local snapshot).
+1. In the public Studio, edit your pattern, open **Snapshots**, choose **Save**, and click **Save new snapshot in this browser** (or use your existing local snapshot).
 2. Click **Export** beside the snapshot (or **Export current**) to download a `.cavian-snapshot.json`.
 3. Join the module’s Wi-Fi and open `http://<device-ip>/studio.html`.
-4. Stop transport, open **Snapshots → Module slots**, and click **Import file to module**.
-5. Choose the downloaded file; it appears in a module slot and can be loaded from any browser connected to the module.
+4. Stop transport, open **Snapshots → Module slots**, expand **Import file to module**, and choose the file.
+5. It appears in a module slot and can be loaded from any browser connected to the module.
 
 ## Repo contents
 

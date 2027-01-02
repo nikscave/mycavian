@@ -105,7 +105,7 @@ footer{border-top:1px solid var(--line-soft);margin-top:34px;padding:22px 0 40px
     <section class="card accent">
       <div class="eyebrow">New module · recommended first install</div>
       <h2>Fresh install</h2>
-      <p>For a new or blank module, or a factory reset. Writes the full firmware and default storage image: Studio, <b>Iron Bells</b> demo, blank starter and the <b>/samples.html</b> WAV portal.</p>
+      <p>For a new or blank module, or a factory reset. Writes the full firmware and default storage image: Studio, hub/settings pages, the <b>Iron Bells</b> demo and a blank starter. The <b>/samples.html</b> WAV portal is built into the firmware and is reachable after boot.</p>
       <div class="install-slot">
         <esp-web-install-button manifest="firmware/manifest-full.json">
           <button slot="activate" class="btn primary">Fresh install</button>
@@ -114,13 +114,13 @@ footer{border-top:1px solid var(--line-soft);margin-top:34px;padding:22px 0 40px
         </esp-web-install-button>
       </div>
       <div class="steps"><span class="step"><i>1</i> Connect USB</span><span class="step"><i>2</i> Fresh install</span><span class="step"><i>3</i> Pick the serial port</span><span class="step"><i>4</i> Wait for 100% / reboot</span></div>
-      <div class="warn"><span>⚠</span><span><b>Resets patterns and setup</b> — patterns, Track, settings and WAV samples are replaced by the default image. Studio snapshots restore from the browser mirror when the board reconnects; use <b>Snapshots → Download backup</b> for a portable file. Reflash keeps saved Wi-Fi via onboard memory; older or blank boards start on <b>Cavian-Setup</b>.</span></div>
+      <div class="warn"><span>⚠</span><span><b>Resets patterns and setup</b> — patterns, Track, saved library, settings and WAV samples are replaced by the default image. Module snapshots restore from the browser mirror when the board reconnects; saved library and local snapshots stay in this browser. Use <b>Snapshots → Download backup</b> for a portable file. Reflash keeps saved Wi-Fi via onboard memory; older or blank boards start on <b>Cavian-Setup</b>.</span></div>
     </section>
 
     <section class="card">
       <div class="eyebrow">Existing Cavian board · keeps your work</div>
       <h2>Update firmware</h2>
-      <p>For an existing LaneShift module. Writes bootloader, partition table, boot selector and app, leaving LittleFS at <code>0x210000</code> intact: Wi-Fi, patterns, Track, UI state, snapshots and samples stay. Studio and web pages live in LittleFS, so Update keeps the current Studio; use Fresh install to replace them.</p>
+      <p>For an existing LaneShift module. Writes bootloader, partition table, boot selector and app, leaving LittleFS at <code>0x210000</code> intact: Wi-Fi, patterns, Track, saved library, UI state, snapshots and samples stay. Studio and hub/settings pages live in LittleFS, so Update keeps the current Studio; use Fresh install to replace them. The WAV portal is served by the app and always matches the installed firmware.</p>
       <div class="install-slot">
         <esp-web-install-button manifest="firmware/manifest-update.json">
           <button slot="activate" class="btn">Update existing board</button>
@@ -250,7 +250,7 @@ footer{border-top:1px solid var(--line-soft);margin-top:34px;padding:22px 0 40px
     const manifest = (host.getAttribute('manifest') || '').toLowerCase();
     const fresh = manifest.includes('full');
     intro.innerHTML = fresh
-      ? '<b>Fresh install</b> replaces the LittleFS partition: unsaved patterns, Track, settings, uploaded WAV samples and saved snapshots on the board are erased. Check the board for snapshots and download a backup first.'
+      ? '<b>Fresh install</b> replaces the LittleFS partition: unsaved patterns, Track, saved library, settings, uploaded WAV samples and saved snapshots on the board are erased. Check the board for snapshots and download a backup first.'
       : '<b>Update</b> keeps LittleFS (patterns, Track, samples and snapshots) on the board, but a backup is still recommended before any firmware flash. Check the board for snapshots first.';
     openBtn.textContent = 'Check & open board backup ↗';
     setStatus('Not checked yet. Open the board backup page to check for saved snapshots.');

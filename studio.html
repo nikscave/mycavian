@@ -3127,7 +3127,7 @@ function renderSets() {
     h += `</div>`;
   }
   h += `</div>
-    <p class="hint" style="text-align:center;margin:12px 4px 0">Sets save automatically in this browser · Snapshots include Sets, Tracks and Patterns.</p>
+    <p class="hint" style="text-align:center;margin:12px 4px 0">${deviceOnline() ? 'Sets save automatically to the module and mirror in this browser' : 'Sets save automatically in this browser'} · Snapshots include Sets, Tracks and Patterns.</p>
   </section>`;
   return h;
 }
@@ -4792,7 +4792,7 @@ function editTrackPart(i) {
 function playSourceBtnHtml() {
   if (!state.hostOnline) return '';
   const mode = state.audioMode || 'esp32';
-  const label = mode === 'both' ? 'Phone + module' : (mode === 'phone' ? 'Phone sound' : 'Module sound');
+  const label = mode === 'both' ? 'Phone + module' : (mode === 'phone' ? 'Phone audio' : 'Module audio');
   const next = mode === 'esp32' ? 'Phone' : (mode === 'phone' ? 'Both (phone + Module)' : 'Module');
   return `<button class="play-source-btn ${mode !== 'phone' ? 'on' : ''}" data-action="toggle-audio-source" aria-label="Audio: ${label} — tap for ${next}" title="Audio: ${label} — tap for ${next}"><span class="src-dot" aria-hidden="true"></span>${label}</button>`;
 }
@@ -5046,13 +5046,13 @@ function openDeviceResetSheet() {
     const factory = state.resetConfirm === 'factory';
     const body = factory
       ? 'This permanently erases all device content <b>and</b> Wi-Fi/network configuration, including the NVS credential backup. The module restarts into the open <b>Cavian-Setup</b> hotspot (no password); you must reconnect to it and set up Wi-Fi again. There is no undo.'
-      : 'This permanently erases all content on the module: Patterns and live sequence, Module snapshots, custom WAV samples, Track/notes, action buttons, FX/Aura settings and pattern names. Wi-Fi/network configuration is kept and the board reconnects automatically. There is no undo.';
+      : 'This permanently erases all content on the module: Patterns and live sequence, saved Tracks/Patterns/Sets library, Module snapshots, custom WAV samples, Track/notes, action buttons, FX/Aura settings and pattern names. Wi-Fi/network configuration is kept and the board reconnects automatically. There is no undo.';
     openSheet(`<h3 class="sheet-title">${factory ? 'Delete content + network config?' : 'Delete content only?'}</h3>
       <p class="sheet-sub">Confirm this destructive reset.</p>
       <div class="reset-confirm-box" role="alert">
         <div class="rc-title">${factory ? 'Erase everything on the module' : 'Erase all device content'}</div>
         <div class="rc-text">${body}</div>
-        <div class="hint" style="margin:0">Browser-only saved Tracks, Patterns, Sets and local snapshots stay in this browser. The module snapshot backup mirror in this browser will be cleared so deleted Module snapshots do not auto-restore.</div>
+        <div class="hint" style="margin:0">Saved Tracks, Patterns, Sets and local snapshots mirrored in this browser stay until you clear browser data. The module snapshot backup mirror in this browser is cleared so deleted Module snapshots do not auto-restore.</div>
         <div class="rc-btns"><button class="btn ghost" data-action="reset-cancel">Cancel</button><button class="btn danger-solid" data-action="reset-confirm" data-scope="${state.resetConfirm}">${factory ? 'Erase content + network' : 'Erase content'}</button></div>
       </div>`);
     return;
@@ -5062,7 +5062,7 @@ function openDeviceResetSheet() {
     <div class="reset-card">
       <h4>Delete content only <span>Keeps Wi-Fi</span></h4>
       <p>Erases all user content stored on the module:</p>
-      <ul><li>Patterns, live/autosaved sequence and module snapshot slots</li><li>Custom WAV samples and pattern names</li><li>Track, notes, action buttons, FX/Aura and UI settings</li></ul>
+      <ul><li>Patterns, live/autosaved sequence and module snapshot slots</li><li>Saved Tracks, Patterns and Sets library</li><li>Custom WAV samples and pattern names</li><li>Track, notes, action buttons, FX/Aura and UI settings</li></ul>
       <p>Keeps Wi-Fi/network configuration — the board reconnects automatically after restarting.</p>
       <button class="btn ghost danger-soft" data-action="reset-ask" data-scope="content">Delete content only…</button>
     </div>
@@ -5071,7 +5071,7 @@ function openDeviceResetSheet() {
       <p>Erases everything from the option above, plus Wi-Fi credentials and the NVS credential backup. The board restarts into the open <b>Cavian-Setup</b> hotspot; you must reconnect and set up Wi-Fi again.</p>
       <button class="btn ghost danger-soft" data-action="reset-ask" data-scope="factory">Delete content + network…</button>
     </div>
-    <p class="hint" style="margin-top:8px">Browser-only saved Tracks, Patterns, Sets and local snapshots stay in this browser. module snapshots can be backed up first from More → Snapshots → Download backup.</p>
+    <p class="hint" style="margin-top:8px">Saved Tracks, Patterns, Sets and local snapshots mirrored in this browser stay until you clear browser data. Module snapshots can be backed up first from More → Snapshots → Download backup.</p>
     <div class="swing-actions" style="margin-top:12px;grid-template-columns:1fr"><button class="btn ghost" data-action="close-sheet">Cancel</button></div>`);
 }
 async function performDeviceReset(scope) {
@@ -5103,7 +5103,7 @@ async function performDeviceReset(scope) {
       openSheet(`<h3 class="sheet-title">Reset started — reconnect Wi-Fi</h3>
         <p class="sheet-sub">All module content and network configuration were erased. The board is restarting into the open <b>Cavian-Setup</b> hotspot (no password).</p>
         <div class="reset-progress"><b>Next steps</b><br>1. On this phone/computer, join Wi-Fi <b>Cavian-Setup</b>.<br>2. Open <b>http://cavian.local/settings</b> or <b>http://192.168.4.1/settings</b>.<br>3. Choose your 2.4 GHz Wi-Fi and save.</div>
-        <p class="hint">The module snapshot backup mirror in this browser was cleared. Browser-only saved Tracks, Patterns, Sets and local snapshots remain in this browser.</p>
+        <p class="hint">The module snapshot backup mirror in this browser was cleared. Saved Tracks, Patterns, Sets and local snapshots mirrored in this browser remain until you clear browser data.</p>
         <div class="swing-actions" style="margin-top:12px;grid-template-columns:1fr"><button class="btn primary" data-action="close-sheet">Close</button></div>`);
     } else {
       openSheet(`<h3 class="sheet-title">Content erased — restarting</h3>
@@ -5145,7 +5145,7 @@ function openMoreSheet() {
         <span class="mr-arrow" aria-hidden="true">›</span>
       </button>
       <button class="more-row" data-action="open-play-sounds">
-        <span class="mr-main"><span class="mr-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg></span><span><b>Songs &amp; starters</b><small>${PLAY_PACKS.length - 1} ready-made songs + styles &amp; breaks</small></span></span>
+        <span class="mr-main"><span class="mr-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg></span><span><b>Songs &amp; starters</b><small>${PLAY_PACKS.length - 1} songs, packs, styles &amp; breaks</small></span></span>
         <span class="mr-arrow" aria-hidden="true">›</span>
       </button>
     </div>
@@ -5264,7 +5264,7 @@ function openPlaySongSheet() {
         <button data-action="play-song-rep-inc" data-i="${i}" aria-label="One play more">+</button>
       </div>
       <button class="mini-btn edit" data-action="play-song-edit" data-i="${i}" aria-label="Edit ${escHtml(sectionName(r.g, r.p))} from Track part ${i + 1}" title="Edit this Pattern">✎</button>
-      <button class="mini-btn danger" data-action="play-song-delete" data-i="${i}" aria-label="Delete ${escHtml(sectionName(r.g, r.p))} — clears its pads and removes it from Track" title="Delete Pattern from bank"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg></button>
+      <button class="mini-btn danger" data-action="play-song-delete" data-i="${i}" aria-label="Delete ${escHtml(sectionName(r.g, r.p))} — clears its pads and removes it from Track" title="Delete Pattern from this page"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg></button>
       <button class="mini-btn danger" data-action="play-song-remove" data-i="${i}" aria-label="Remove part ${i + 1} from Track" title="Remove from Track">✕</button>
     </div>`).join('');
   }
@@ -6901,7 +6901,7 @@ function pinEditing() {
 
 function lockHostActivePattern(g, p) {
   // Keep local Pattern choice authoritative while the browser disables Track
-  // and pushes the new active Bank·Pattern to the module. Without this, the
+  // and pushes the new active Pattern to the module. Without this, the
   // next host_tick/status still reporting the old Pattern would snap the UI
   // (and the outgoing sync payload) back before the device acknowledges it.
   if (state.hostOnline) state.hostActiveHold = { group: g, preset: p, until: Date.now() + 3000 };
@@ -7249,7 +7249,7 @@ function openInfoSheet() {
     <p class="sheet-sub">One screen: build pads, copy to a new Pattern, then arrange them in Track. Changes save automatically.</p>
     <div class="sheet-block" style="border:1px solid var(--accent-border);background:var(--accent-soft);border-radius:10px;padding:10px 12px">
       <div class="view-title" style="font-family:'IBM Plex Mono',monospace;font-size:9.5px;font-weight:600;letter-spacing:.12em;color:var(--accent);text-transform:uppercase">Make a song in 4 steps</div>
-      <p class="hint" style="margin:5px 0 0;line-height:1.65">1. On <b>Grid</b>, tap pads to build a Pattern.<br>2. Open <b>Patterns</b> — rows are lanes, columns are Patterns A–H — and tap <b>Copy</b> to duplicate it into the next empty slot.<br>3. Edit the copy, then open <b>Track</b> and add both parts.<br>4. Press <b>Play Track</b> — or load a ready-made song from <b>Songs &amp; starters</b>.</p>
+      <p class="hint" style="margin:5px 0 0;line-height:1.65">1. On <b>Grid</b>, tap pads to build a Pattern.<br>2. Open <b>Patterns</b> — each tile is a full 8×8 Pattern; rows are Pages and columns are Patterns <b>A–H</b> — and tap <b>Copy</b> to duplicate it into the next empty Pattern.<br>3. Edit the copy, then open <b>Track</b> and add both parts.<br>4. Press <b>Play Track</b> — or load a ready-made song from <b>Songs &amp; starters</b>.</p>
     </div>
     <div class="info-row"><span class="info-swatch trigger"></span><div><b>Hit</b><p>Tap a pad once — a short trigger fires on that step.</p></div></div>
     <div class="info-row"><span class="info-swatch gate"></span><div><b>Hold</b><p>Tap the same pad again — the gate stays open across the step. Tap once more to turn it off.</p></div></div>
@@ -7257,17 +7257,17 @@ function openInfoSheet() {
     <ul class="info-list">
       <li><b>Sound chip (top right):</b> shows <b>Module</b>, <b>Phone</b>, <b>Both</b> or <b>Offline</b>. Tap it for Gates / Sound / Both, <b>Audio routing</b> and Aura color. Choose <b>Both</b> to hear sound in this browser/phone while the module still sends its gate triggers and DAC audio.</li>
       <li><b>Lane sheet (tap a lane name):</b> change its voice, play it, set <b>Hit chance</b> (0–100% per Pattern), choose <b>∞ Forever</b> or <b>×N with Fill</b>, and edit synth pitch notes.</li>
-      <li><b>Patterns:</b> rows are your 8 lanes, columns are Patterns <b>A–H</b>. Tap any lane in a column to audition that Pattern; the current page holds one set of A–H — use the <b>Page</b> button for the other 7 pages. <b>Copy</b> duplicates pads, notes, hit chance, swing and lane loops into the next empty slot; <b>Tools</b> holds copy-to-another-page, Pattern Library and Save Pattern. <b>×N</b> marks Track usage. <b>Record Track</b> captures auditioned Patterns in order.</li>
-      <li><b>Track:</b> parts play in order with their own repeat count. <b>Follow</b> keeps the editor on the playing Pattern; turn it off to pin your edit while the Track keeps running. <b>✕</b> removes a part; the trash button clears the Pattern itself (Undo restores both).</li>
-      <li><b>Sets (Track → Sets):</b> tap <b>Save Track</b> to keep a finished Track, then add sections named like Intro, Groove or Breakdown. <b>Play Set</b> runs each saved Track once and advances automatically. Saved Tracks, Patterns and Sets live in this browser and are included when you save a snapshot. Load a Track, Pattern or section independently to reuse it.</li>
+      <li><b>Patterns:</b> each thumbnail is a full 8×8 Pattern; rows are <b>Pages 1–8</b> and columns are Patterns <b>A–H</b>. Tap a tile to edit and audition it. Use the <b>Page</b> button to switch pages; non-empty pages show automatically and <b>Tools</b> can reveal empty pages. <b>Copy</b> duplicates pads, notes, hit chance, swing and lane loops into the next empty Pattern; <b>Tools</b> also holds copy-to-another-page, Pattern Library, Save Pattern and Songs &amp; starters. <b>×N</b> marks Track usage. <b>Record Track</b> captures auditioned Patterns in order.</li>
+      <li><b>Track:</b> parts play in order with their own repeat count. Use <b>↑ ↓</b> to reorder, <b>✕</b> to remove a part, and the trash button beside <b>Edit</b> to clear the Pattern itself. Undo restores content without rewinding the live playback position. <b>Follow</b> keeps the editor on the playing Pattern; turn it off to pin your edit while the Track keeps running.</li>
+      <li><b>Sets (Track → Sets):</b> tap <b>Save Track</b> to keep a finished Track, then add sections named like Intro, Groove or Breakdown. <b>Play Set</b> runs each saved Track once and advances automatically. Saved Tracks, Patterns and Sets live on the module (<code>/api/host/library</code>) and are mirrored in this browser, so they are included in snapshots. Load a Track, Pattern or section independently to reuse it.</li>
       <li><b>Live mode (More → Live mode):</b> full-screen performance view with 8 big buttons using your action slots. <b>Step 1</b> (toggle in the status bar or Live menu) queues musical actions for the first step after the current 8 steps — the module receives the change ahead of the boundary so Wi-Fi lag can't pull it off the beat; tap a queued button again to cancel. Start/Stop stays immediate; while stopped every action fires immediately. The menu edits actions or sound and exits. Reloading keeps Live mode via <code>#live</code>.</li>
       <li><b>Snapshots (More):</b> Save new snapshots without overwriting; <b>Overwrite</b> asks first. Snapshots include the saved Tracks, Patterns and Sets library. Saved module snapshots are mirrored in this browser and restore automatically after a firmware flash — use <b>Download backup</b> to move them to another browser.</li>
-      <li><b>Reset device (More → bottom):</b> permanently erase the module with two choices — <b>Delete content only</b> (keeps Wi-Fi) or <b>Delete content + network config</b> (restarts into the open Cavian-Setup hotspot). Both ask for confirmation; browser-only saved libraries/local snapshots stay in this browser.</li>
+      <li><b>Reset device (More → bottom):</b> permanently erase the module with two choices — <b>Delete content only</b> (erases Patterns, saved library, snapshots, samples, Track/notes, actions, FX/Aura and settings; keeps Wi-Fi) or <b>Delete content + network config</b> (also erases Wi-Fi and restarts into the open Cavian-Setup hotspot). Both ask for confirmation. Saved library and local snapshots mirrored in this browser stay until you clear browser data.</li>
       <li><b>More:</b> <b>Output FX</b> and <b>Swing</b> live under Studio tools; expand a bus for its sliders or “Custom groove” for per-step bars. Templates apply to the selected lane; Copy → all channels applies that groove to every lane. <b>Snapshots</b>, <b>Action buttons</b>, <b>Appearance</b>, <b>Arrange tabs</b> and device tools are in <b>More</b>.</li>
       <li><b>Module playback:</b> the board owns transport, Track and sound — closing or losing the browser keeps Loop/Track playback running. Reconnecting adopts the live state without restarting it. If you return while a Set section is playing, Studio reattaches to that Set and continues to the next section.</li>
       <li><b>Offline sketch:</b> when the module is offline, the browser plays and saves locally. On the device page, edits sync to the module automatically.</li>
     </ul>
-    <p class="hint" style="margin-top:12px"><a href="${BLANK_START ? 'studio.html' : 'studio.html?blank=1'}" style="color:var(--accent);font-weight:600;text-decoration:none">${BLANK_START ? (PUBLIC_DEMO ? '← Studio demo (Laser Cathedral)' : '← Studio demo') : 'Open blank studio canvas →'}</a> · <a href="index.html" style="color:var(--accent);font-weight:600;text-decoration:none">Classic mockup</a> · <a href="https://nikscave.github.io/Cavian-LaneShift/" target="_blank" rel="noopener" style="color:var(--accent);font-weight:600;text-decoration:none">VCV preview ↗</a></p>`);
+    <p class="hint" style="margin-top:12px"><a href="${BLANK_START ? 'studio.html' : 'studio.html?blank=1'}" style="color:var(--accent);font-weight:600;text-decoration:none">${BLANK_START ? '← Studio demo' : 'Open blank studio canvas →'}</a> · <a href="index.html" style="color:var(--accent);font-weight:600;text-decoration:none">Classic mockup</a> · <a href="https://nikscave.github.io/Cavian-LaneShift/" target="_blank" rel="noopener" style="color:var(--accent);font-weight:600;text-decoration:none">VCV preview ↗</a></p>`);
 }
 function pipsHtml(info, showNow = true) {
   let p = '';
@@ -7733,7 +7733,7 @@ async function importSnapshotFile(file, target) {
   state.snapshotMode = 'load';
   state.snapshotTab = 'local';
   openSnapshotsSheet('load', true, 'local');
-  toast(`Imported "${parsed.name}" to this device`);
+  toast(`Imported "${parsed.name}" to this browser`);
 }
 let uiStatePersistTimer = null;
 let uiStatePersistInFlight = null;
@@ -8101,7 +8101,7 @@ function openSnapshotsSheet(mode, skipRefresh, tabOverride) {
     h += `<div class="snapshot-name-field"><label for="snapshotNameInput">Snapshot name</label><input id="snapshotNameInput" type="text" maxlength="60" value="${escHtml(draft)}" placeholder="Cavian Sketch" autocomplete="off" aria-label="Snapshot name"></div>
       <p class="snapshot-library-line">Snapshot saves the current Studio state plus library: <b>${libraryCountText()}</b>. Saved Tracks, Patterns and Sets travel with the snapshot.</p>`;
   } else {
-    h += `<p class="snapshot-library-line">Loading a snapshot also restores its saved <b>Tracks, Patterns and Sets</b>. Other library items already in this browser stay.</p>`;
+    h += `<p class="snapshot-library-line">Loading a snapshot also restores its saved <b>Tracks, Patterns and Sets</b>. Other library items already saved stay.</p>`;
   }
   if (tab === 'local') {
     if (mode === 'save') {
@@ -10197,7 +10197,7 @@ function doAction(action, el) {
       if (!id) { toast('Browser storage full — could not save snapshot'); break; }
       setActiveSnapshot({ name: label, key: id, scope: 'local' });
       openSnapshotsSheet(state.snapshotMode, true, 'local');
-      toast(`Saved "${label}" on this device`);
+      toast(`Saved "${label}" in this browser`);
       break;
     }
     case 'local-snapshot-load': {
@@ -10219,11 +10219,11 @@ function doAction(action, el) {
     case 'local-snapshot-delete': {
       const snap = state.localSnapshots[el.dataset.id];
       if (!snap) break;
-      if (!window.confirm(`Delete "${snap.name}" from this device?`)) break;
+      if (!window.confirm(`Delete "${snap.name}" from this browser?`)) break;
       deleteLocalSnapshot(el.dataset.id);
       if (state.activeSnapshot && state.activeSnapshot.scope === 'local' && state.activeSnapshot.key === el.dataset.id) setActiveSnapshot(null);
       openSnapshotsSheet(state.snapshotMode, true, 'local');
-      toast(`Deleted "${snap.name}" from this device`);
+      toast(`Deleted "${snap.name}" from this browser`);
       break;
     }
     case 'local-snapshot-send': {
@@ -11975,7 +11975,7 @@ const PLAY_PACKS = (() => {
     meta: '5 patterns · 72 passes · 0:58 Track'
   });
 
-  // ---- Piano & synth starter songs + full 8/16-bar pattern banks ----
+  // ---- Piano & synth starter songs + long 8/16-bar packs ----
   const CHORD_TONES = {
     Am: { bass: 'A2', chord: 'A3', pad: 'A3', arp: ['A4', 'C5', 'E5', 'C5', 'A4', 'E5', 'C5', 'A4'] },
     F:  { bass: 'F2', chord: 'F3', pad: 'F3', arp: ['F4', 'A4', 'C5', 'A4', 'F4', 'C5', 'A4', 'F4'] },
@@ -12127,24 +12127,24 @@ const PLAY_PACKS = (() => {
     const roles = { kick: 'kick', clap: 'clap', snare: 'snare', chat: 'chat', bass: 'sub', keys: 'piano', chord: 'pianochord', pad: 'strings' };
     addPatternBankPack({
       id: 'play-bank-piano-8', cat: 'banks', pageKind: 'break',
-      kicker: 'Pattern bank · 8 bars · 16 Patterns · 2 full banks',
+      kicker: 'Long pack · 8 bars · 16 Patterns · Pages 1–2',
       name: 'Piano House · 8-Bar Pack',
       credit: 'Eight-bar A-minor piano house: four bars of groove, a two-bar breakdown and a build into a fill.',
-      desc: '16 Patterns filling two complete banks. Groove, breakdown, build and fill across piano, piano chords, strings and sub — load the song or Add patterns to merge.',
+      desc: '16 Patterns across two pages. Groove, breakdown, build and fill across piano, piano chords, strings and sub — load the song or Add patterns to merge.',
       bpm: 124, rootPc: 9, scaleId: 'minor', voices,
       bars: roleBars(voices, roles, ['Am', 'F', 'C', 'G', 'Am', 'F', 'C', 'G'], BANK_KINDS_8),
-      meta: '8 bars · 16 Patterns · 2 full banks · break + fill',
+      meta: '8 bars · 16 Patterns · Pages 1–2 · break + fill',
       fx: { rev: 0.3, dly: 0.18, pump: 0.36 }
     });
     addPatternBankPack({
       id: 'play-bank-piano-16', cat: 'banks', pageKind: 'break',
-      kicker: 'Pattern bank · 16 bars · 32 Patterns · 4 full banks',
+      kicker: 'Long pack · 16 bars · 32 Patterns · Pages 1–4',
       name: 'Piano Breakbeat · 16-Bar Pack',
       credit: 'Sixteen-bar A-minor piano breakbeat with two breaks, builds, rolling piano hooks and big fills.',
-      desc: '32 Patterns filling four complete banks. A full 16-bar arrangement of groove and variation sections, two breakdowns, builds and fills — load the song or Add patterns to merge.',
+      desc: '32 Patterns across four pages. A full 16-bar arrangement of groove and variation sections, two breakdowns, builds and fills — load the song or Add patterns to merge.',
       bpm: 126, rootPc: 9, scaleId: 'minor', voices,
       bars: roleBars(voices, roles, ['Am', 'F', 'C', 'G', 'Am', 'F', 'C', 'G', 'Dm', 'Am', 'F', 'G', 'Am', 'F', 'G', 'Am'], BANK_KINDS_16),
-      meta: '16 bars · 32 Patterns · 4 full banks · breaks + fills',
+      meta: '16 bars · 32 Patterns · Pages 1–4 · breaks + fills',
       fx: { rev: 0.3, dly: 0.18, pump: 0.36 }
     });
   }
@@ -12153,26 +12153,26 @@ const PLAY_PACKS = (() => {
     const r8 = { kick: 'kick', clap: 'clap', snare: 'snare', chat: 'chat', bass: 'reese', keys: 'lead', arp: 'neonpluck', pad: 'strings' };
     addPatternBankPack({
       id: 'play-bank-synth-8', cat: 'banks', pageKind: 'break',
-      kicker: 'Pattern bank · 8 bars · 16 Patterns · 2 full banks',
+      kicker: 'Long pack · 8 bars · 16 Patterns · Pages 1–2',
       name: 'Synth Drive · 8-Bar Pack',
       credit: 'Eight-bar E-minor synth drive: Reese bass, lead, neon pluck arps and string pad with a break and fill.',
-      desc: '16 Patterns filling two complete banks. Synthwave-themed 8-bar arrangement with groove, breakdown, build and fill — load the song or Add patterns to merge.',
+      desc: '16 Patterns across two pages. Synthwave-themed 8-bar arrangement with groove, breakdown, build and fill — load the song or Add patterns to merge.',
       bpm: 120, rootPc: 4, scaleId: 'minor', voices: v8,
       bars: roleBars(v8, r8, ['Em', 'C', 'G', 'D', 'Em', 'C', 'G', 'D'], BANK_KINDS_8),
-      meta: '8 bars · 16 Patterns · 2 full banks · break + fill',
+      meta: '8 bars · 16 Patterns · Pages 1–2 · break + fill',
       fx: { rev: 0.32, dly: 0.22, pump: 0.2 }
     });
     const v16 = ['kick', 'snare', 'chat', 'reactorbass', 'neonpluck', 'hypersaw', 'glassbell', 'prismpad'];
     const r16 = { kick: 'kick', snare: 'snare', chat: 'chat', bass: 'reactorbass', keys: 'neonpluck', chord: 'hypersaw', arp: 'glassbell', pad: 'prismpad' };
     addPatternBankPack({
       id: 'play-bank-synth-16', cat: 'banks', pageKind: 'break',
-      kicker: 'Pattern bank · 16 bars · 32 Patterns · 4 full banks',
+      kicker: 'Long pack · 16 bars · 32 Patterns · Pages 1–4',
       name: 'Neon Synth · 16-Bar Pack',
       credit: 'Sixteen-bar A-minor synth arrangement: Reactor Bass, Neon Pluck, Hyper Saw, Glass Bell and Prism Pad.',
-      desc: '32 Patterns filling four complete banks. A full 16-bar synth arrangement with rolling arps, pad breakdowns, builds and fills — load the song or Add patterns to merge.',
+      desc: '32 Patterns across four pages. A full 16-bar synth arrangement with rolling arps, pad breakdowns, builds and fills — load the song or Add patterns to merge.',
       bpm: 128, rootPc: 9, scaleId: 'minor', voices: v16,
       bars: roleBars(v16, r16, ['Am', 'F', 'C', 'G', 'Am', 'F', 'C', 'G', 'Dm', 'Am', 'F', 'G', 'Am', 'F', 'G', 'Am'], BANK_KINDS_16),
-      meta: '16 bars · 32 Patterns · 4 full banks · breaks + fills',
+      meta: '16 bars · 32 Patterns · Pages 1–4 · breaks + fills',
       fx: { rev: 0.32, dly: 0.22, pump: 0.22 }
     });
   }
@@ -12345,7 +12345,7 @@ function encodeLivePatternBytes() {
   const push16 = v => out.push((v >> 8) & 255, v & 255);
   const g4 = g => Math.max(0, Math.min(7, Number.isInteger(g) ? g : 0));
   const flags = state._deviceFlags || {};
-  // In Track mode the device owns the active Bank·Pattern, so keep the header
+  // In Track mode the device owns the active Pattern, so keep the header
   // stable (edits/playback part changes must not cause redundant pattern PUTs).
   const trackOwned = !!(state.routeEnabled && Array.isArray(state.route) && state.route.length);
   const pg = trackOwned ? 0 : g4(state.playGroup ?? state.group);
@@ -13125,7 +13125,7 @@ bootStudio().catch(function (e) {
     var syncPromise;
     if (trackTaskFn && !trackPayload.enabled && (patternChanged || force)) {
       // Disabling Track must land before a pattern PUT that carries a new
-      // active Bank·Pattern: firmware ignores the pattern's active fields
+      // active Pattern: firmware ignores the pattern's active fields
       // while Track still owns playback. Otherwise Loop Section can keep
       // playing the old Track part while the editor shows the new section.
       syncPromise = trackTaskFn().then(function () {
