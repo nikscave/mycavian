@@ -893,6 +893,8 @@ button:focus-visible { outline: 2px dashed #fff; outline-offset: 2px; }
 .fx-bus-head span:last-child { margin-left: auto; color: var(--dim); font-family: 'IBM Plex Mono', monospace; font-size: 8px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
 .fx-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); flex: none; }
 .fx-dot.sub { background: var(--gate); }
+.fx-dot.drum { background: var(--trig); }
+.fx-ctl .fx-filter-select { width: 100%; margin-top: 4px; }
 .fx-ctl { margin: 9px 0 0; }
 .fx-ctl-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1px; }
 .fx-ctl-head label { font-family: 'IBM Plex Mono', monospace; font-size: 9px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
@@ -1947,6 +1949,25 @@ const VOICES = [
   { id: 'bongohi', name: 'High Bongo', group: 'Drums' },
   { id: 'cowbell', name: 'Cowbell', group: 'Drums' },
   { id: 'zap', name: 'Zap', group: 'Drums' },
+  { id: 'kick808', name: '808 Kick', group: '808' },
+  { id: 'snare808', name: '808 Snare', group: '808' },
+  { id: 'clap808', name: '808 Clap', group: '808' },
+  { id: 'rim808', name: '808 Rim', group: '808' },
+  { id: 'chat808', name: '808 Closed Hat', group: '808' },
+  { id: 'ohat808', name: '808 Open Hat', group: '808' },
+  { id: 'cowbell808', name: '808 Cowbell', group: '808' },
+  { id: 'tom808', name: '808 Tom', group: '808' },
+  { id: 'kick909', name: '909 Kick', group: '909' },
+  { id: 'snare909', name: '909 Snare', group: '909' },
+  { id: 'clap909', name: '909 Clap', group: '909' },
+  { id: 'rim909', name: '909 Rim', group: '909' },
+  { id: 'chat909', name: '909 Closed Hat', group: '909' },
+  { id: 'ohat909', name: '909 Open Hat', group: '909' },
+  { id: 'tomlo909', name: '909 Low Tom', group: '909' },
+  { id: 'tommid909', name: '909 Mid Tom', group: '909' },
+  { id: 'tomhi909', name: '909 High Tom', group: '909' },
+  { id: 'ride909', name: '909 Ride', group: '909' },
+  { id: 'crash909', name: '909 Crash', group: '909' },
   { id: 'sub', name: 'Sub Bass', group: 'Synth' },
   { id: 'acid', name: 'Acid Bass', group: 'Synth' },
   { id: 'reese', name: 'Reese Bass', group: 'Synth' },
@@ -1986,28 +2007,53 @@ const AURA_MODES = [
 const AURA_BY_ID = Object.fromEntries(AURA_MODES.map(m => [m.id, m]));
 function auraMode(id) { return AURA_BY_ID[id] || AURA_MODES[0]; }
 function normalizeAura(id) { return typeof id === 'string' && AURA_BY_ID[id] ? id : 'clean'; }
-const OUT_FX_DEFAULTS = { vcoCutoff: 100, vcoReso: 0, vcoChorus: 0, vcoReverb: 0, subCutoff: 100, subReso: 0, subDrive: 0, subReverb: 0 };
+const FILTER_MODES = [
+  { id: 0, key: 'lp12', label: 'LP 12', type: 'lowpass', stages: 1 },
+  { id: 1, key: 'lp24', label: 'LP 24', type: 'lowpass', stages: 2 },
+  { id: 2, key: 'hp12', label: 'HP 12', type: 'highpass', stages: 1 },
+  { id: 3, key: 'hp24', label: 'HP 24', type: 'highpass', stages: 2 },
+  { id: 4, key: 'bp12', label: 'BP 12', type: 'bandpass', stages: 1 },
+  { id: 5, key: 'notch', label: 'Notch', type: 'notch', stages: 1 },
+  { id: 6, key: 'peak', label: 'Peak', type: 'peaking', stages: 1 },
+  { id: 7, key: 'comb+', label: 'Comb +', type: 'lowpass', stages: 1, comb: 1 },
+  { id: 8, key: 'comb-', label: 'Comb −', type: 'lowpass', stages: 1, comb: -1 }
+];
+const FILTER_MODE_BY_ID = Object.fromEntries(FILTER_MODES.map(m => [m.id, m]));
+function filterModeLabel(id) {
+  const m = FILTER_MODE_BY_ID[Number(id) || 0] || FILTER_MODES[0];
+  return m.label;
+}
+const OUT_FX_DEFAULTS = {
+  vcoType: 0, vcoCutoff: 100, vcoReso: 0, vcoChorus: 0, vcoReverb: 0,
+  subType: 0, subCutoff: 100, subReso: 0, subDrive: 0, subReverb: 0,
+  drumType: 0, drumCutoff: 100, drumReso: 0
+};
 const OUT_FX_PRESETS = [
   { id: 'dry', name: 'Dry', fx: { ...OUT_FX_DEFAULTS } },
-  { id: 'neon', name: 'Neon', fx: { vcoCutoff: 78, vcoReso: 30, vcoChorus: 45, vcoReverb: 35, subCutoff: 82, subReso: 20, subDrive: 18, subReverb: 8 } },
-  { id: 'cathedral', name: 'Cathedral', fx: { vcoCutoff: 72, vcoReso: 15, vcoChorus: 25, vcoReverb: 85, subCutoff: 70, subReso: 10, subDrive: 5, subReverb: 35 } },
-  { id: 'acid', name: 'Acid', fx: { vcoCutoff: 45, vcoReso: 72, vcoChorus: 15, vcoReverb: 25, subCutoff: 55, subReso: 65, subDrive: 60, subReverb: 8 } },
-  { id: 'deep', name: 'Deep Space', fx: { vcoCutoff: 55, vcoReso: 50, vcoChorus: 70, vcoReverb: 80, subCutoff: 48, subReso: 25, subDrive: 35, subReverb: 45 } }
+  { id: 'neon', name: 'Neon', fx: { ...OUT_FX_DEFAULTS, vcoCutoff: 78, vcoReso: 30, vcoChorus: 45, vcoReverb: 35, subCutoff: 82, subReso: 20, subDrive: 18, subReverb: 8 } },
+  { id: 'cathedral', name: 'Cathedral', fx: { ...OUT_FX_DEFAULTS, vcoCutoff: 72, vcoReso: 15, vcoChorus: 25, vcoReverb: 85, subCutoff: 70, subReso: 10, subDrive: 5, subReverb: 35 } },
+  { id: 'acid', name: 'Acid', fx: { ...OUT_FX_DEFAULTS, vcoType: 1, vcoCutoff: 45, vcoReso: 72, vcoChorus: 15, vcoReverb: 25, subType: 1, subCutoff: 55, subReso: 65, subDrive: 60, subReverb: 8 } },
+  { id: 'deep', name: 'Deep Space', fx: { ...OUT_FX_DEFAULTS, vcoType: 1, vcoCutoff: 55, vcoReso: 50, vcoChorus: 70, vcoReverb: 80, subCutoff: 48, subReso: 25, subDrive: 35, subReverb: 45 } }
 ];
 function normalizeOutFx(src) {
   const out = { ...OUT_FX_DEFAULTS };
   if (src && typeof src === 'object') Object.keys(OUT_FX_DEFAULTS).forEach(k => {
     const n = Math.round(Number(src[k]));
-    if (Number.isFinite(n)) out[k] = Math.max(0, Math.min(100, n));
+    if (!Number.isFinite(n)) return;
+    if (k.endsWith('Type')) out[k] = Math.max(0, Math.min(FILTER_MODES.length - 1, n));
+    else out[k] = Math.max(0, Math.min(100, n));
   });
   return out;
 }
 function activeOutFxPreset() {
   const f = normalizeOutFx(state.outFx);
-  const p = OUT_FX_PRESETS.find(p => Object.keys(OUT_FX_DEFAULTS).every(k => p.fx[k] === f[k]));
+  const p = OUT_FX_PRESETS.find(p => {
+    const n = normalizeOutFx(p.fx);
+    return Object.keys(OUT_FX_DEFAULTS).every(k => n[k] === f[k]);
+  });
   return p ? p.id : '';
 }
-const VOICE_SHORT = { kick: 'Kick', snare: 'Snare', ghost: 'Ghost', clap: 'Clap', rim: 'Rim', chat: 'Hat', ohat: 'Open Hat', crash: 'Crash', shaker: 'Shaker', tamb: 'Tamb', ride: 'Ride', hibell: 'Hi Bell', lobell: 'Lo Bell', tom: 'Tom', bongolo: 'Lo Bongo', bongohi: 'Hi Bongo', cowbell: 'Bell', zap: 'Zap', sub: 'Sub', acid: 'Acid', reese: 'Reese', pluck: 'Pluck', piano: 'Piano', pianochord: 'Piano Ch', epiano: 'EPiano', epianochord: 'EP Ch', organ: 'Organ', strings: 'Strings', brass: 'Brass', choir: 'Choir', lead: 'Lead', chord: 'Chord', riser: 'Riser', impact: 'Impact', downlift: 'Downlift', hypersaw: 'Hyper Saw', neonpluck: 'Neon Pluck', glassbell: 'Glass Bell', oracle: 'Oracle', reactorbass: 'Reactor', prismpad: 'Prism Pad', halochoir: 'Halo Choir', shimmer: 'Shimmer', airwash: 'Air Wash', ionzap: 'Ion Zap', sample: 'Sample' };
+const VOICE_SHORT = { kick: 'Kick', snare: 'Snare', ghost: 'Ghost', clap: 'Clap', rim: 'Rim', chat: 'Hat', ohat: 'Open Hat', crash: 'Crash', shaker: 'Shaker', tamb: 'Tamb', ride: 'Ride', hibell: 'Hi Bell', lobell: 'Lo Bell', tom: 'Tom', bongolo: 'Lo Bongo', bongohi: 'Hi Bongo', cowbell: 'Bell', zap: 'Zap', kick808: '808 Kick', snare808: '808 Snr', clap808: '808 Clap', rim808: '808 Rim', chat808: '808 Hat', ohat808: '808 O.Hat', cowbell808: '808 Bell', tom808: '808 Tom', kick909: '909 Kick', snare909: '909 Snr', clap909: '909 Clap', rim909: '909 Rim', chat909: '909 Hat', ohat909: '909 O.Hat', tomlo909: '909 Lo Tom', tommid909: '909 Mid Tom', tomhi909: '909 Hi Tom', ride909: '909 Ride', crash909: '909 Crash', sub: 'Sub', acid: 'Acid', reese: 'Reese', pluck: 'Pluck', piano: 'Piano', pianochord: 'Piano Ch', epiano: 'EPiano', epianochord: 'EP Ch', organ: 'Organ', strings: 'Strings', brass: 'Brass', choir: 'Choir', lead: 'Lead', chord: 'Chord', riser: 'Riser', impact: 'Impact', downlift: 'Downlift', hypersaw: 'Hyper Saw', neonpluck: 'Neon Pluck', glassbell: 'Glass Bell', oracle: 'Oracle', reactorbass: 'Reactor', prismpad: 'Prism Pad', halochoir: 'Halo Choir', shimmer: 'Shimmer', airwash: 'Air Wash', ionzap: 'Ion Zap', sample: 'Sample' };
 
 function uiIcon(name) {
   const A = 'viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"';
@@ -2027,6 +2073,7 @@ function uiIcon(name) {
     all: `<svg ${F}><circle cx="5" cy="5" r="2"/><circle cx="12" cy="5" r="2"/><circle cx="19" cy="5" r="2"/><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/><circle cx="5" cy="19" r="2"/><circle cx="12" cy="19" r="2"/><circle cx="19" cy="19" r="2"/></svg>`,
     demo: `<svg ${F}><path d="m12 2 2.9 6.1 6.6.9-4.8 4.6 1.2 6.6L12 17.9 6.1 20.2l1.2-6.6L2.5 9l6.6-.9z"/></svg>`,
     breaks: `<svg ${A}><path d="M3 12h3l2-7 3 14 3-11 2 6 2-4h3"/></svg>`,
+    drumlib: `<svg ${A}><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.2"/><path d="M12 4v3M12 17v3M4 12h3M17 12h3"/></svg>`,
     banks: `<svg ${A}><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/></svg>`,
     synth: `<svg ${A}><path d="M2 15V9M5 15V6M8 15v-4M11 15V5M14 15v-7M17 15V8M20 15v-3"/></svg>`,
     piano: `<svg ${A}><rect x="3" y="4" width="18" height="16" rx="1.5"/><path d="M8 4v9M12 4v9M16 4v9"/></svg>`,
@@ -2212,7 +2259,7 @@ const state = {
   outputs: 'sound',
   bus: 'split',
   aura: 'clean',
-  outFx: { vcoCutoff: 100, vcoReso: 0, vcoChorus: 0, vcoReverb: 0, subCutoff: 100, subReso: 0, subDrive: 0, subReverb: 0 },
+  outFx: { ...OUT_FX_DEFAULTS },
   rigLinked: false,
   hostedAudio: false,
   audioMode: 'esp32',
@@ -5331,7 +5378,7 @@ function openPlayLaneSheet(ch) {
   const notesArr = state.notes[state.group][state.preset][ch];
   const line = state.cave[state.group][state.preset][ch];
   const editStep = Math.max(0, Math.min(7, state.noteEditStep || 0));
-  const voiceOptions = ['Drums', 'Synth', 'FX', 'Custom'].map(grp => `<optgroup label="${grp === 'Synth' ? 'Synth (VCO / VCA)' : (grp === 'FX' ? 'FX (one-shot)' : (grp === 'Custom' ? 'Custom samples (module storage)' : grp))}">${VOICES.filter(v => v.group === grp).map(v => `<option value="${v.id}" ${v.id === state.voices[ch] ? 'selected' : ''}>${v.name}</option>`).join('')}</optgroup>`).join('');
+  const voiceOptions = ['Drums', '808', '909', 'Synth', 'FX', 'Custom'].map(grp => `<optgroup label="${grp === 'Synth' ? 'Synth (VCO / VCA)' : (grp === 'FX' ? 'FX (one-shot)' : (grp === 'Custom' ? 'Custom samples (module storage)' : (grp === '808' ? '808 drums' : (grp === '909' ? '909 drums' : grp))))}">${VOICES.filter(v => v.group === grp).map(v => `<option value="${v.id}" ${v.id === state.voices[ch] ? 'selected' : ''}>${v.name}</option>`).join('')}</optgroup>`).join('');
   let chips = '';
   for (let i = 0; i < 8; i++) {
     const lv = voiceOf(i);
@@ -5681,8 +5728,9 @@ let auraNodes = null;
 let audioBuilt = false;
 let audioOutGate = null;
 let reverbImpulse = null;
-let vcoIn = null, vcoFilter = null, vcoChorusDelay = null, vcoChorusWet = null, vcoChorusLfo = null, vcoChorusLfoGain = null, vcoOut = null;
-let subFilter = null, subDriveGain = null, subShaper = null, subOut = null, subRevSend = null;
+let vcoIn = null, vcoFilter = null, vcoFilter2 = null, vcoSeries = null, vcoPost = null, vcoCombDelay = null, vcoCombGain = null, vcoCombFb = null, vcoChorusDelay = null, vcoChorusWet = null, vcoChorusLfo = null, vcoChorusLfoGain = null, vcoOut = null;
+let subFilter = null, subFilter2 = null, subSeries = null, subPost = null, subCombDelay = null, subCombGain = null, subCombFb = null, subDriveGain = null, subShaper = null, subOut = null, subRevSend = null;
+let drumFilter = null, drumFilter2 = null, drumSeries = null, drumPost = null, drumCombDelay = null, drumCombGain = null, drumCombFb = null;
 let drumBus = null, bassBus = null, musicBus = null, fxBus = null;
 let revSend = null, dlySend = null, dlyNode = null;
 let currentBus = null;
@@ -5775,16 +5823,37 @@ function applyBrowserOutFx() {
   const set = (param, value, tau = 0.03) => {
     try { param.setTargetAtTime(value, t, tau); } catch (e) { try { param.value = value; } catch (e2) {} }
   };
+  const setFilterBus = (modeId, cutoff, reso, f1, f2, series, combDelay, combGain, combFb, hz) => {
+    if (!f1 || !f2 || !series) return;
+    const m = FILTER_MODE_BY_ID[Number(modeId) || 0] || FILTER_MODES[0];
+    if (m.comb) {
+      f1.type = 'lowpass'; f2.type = 'allpass';
+      set(f1.frequency, 20000); set(f2.frequency, 20000);
+      set(f1.Q, 0.0001); set(f2.Q, 0.0001);
+      set(series.gain, 0); set(combGain.gain, 1);
+      const ms = 0.8 + 11.2 * Math.max(0, Math.min(1, cutoff / 99));
+      set(combDelay.delayTime, Math.max(0.0008, Math.min(0.014, ms * 0.001)));
+      set(combFb.gain, m.comb * (0.05 + (reso / 100) * 0.88));
+      return;
+    }
+    f1.type = m.type; f2.type = m.stages === 2 ? m.type : 'allpass';
+    set(series.gain, 1); set(combGain.gain, 0); set(combFb.gain, 0);
+    set(f1.frequency, hz); set(f2.frequency, hz);
+    set(f1.Q, 0.7 + (reso / 100) * 10);
+    set(f2.Q, m.stages === 2 ? 0.7 + (reso / 100) * 3.5 : 0.7);
+    try { f1.gain.value = m.type === 'peaking' ? 14 : 0; } catch (e) {}
+    try { f2.gain.value = 0; } catch (e) {}
+  };
   const vcoHz = f.vcoCutoff >= 100 ? 20000 : Math.min(18000, 80 * Math.pow(150, f.vcoCutoff / 99));
-  set(vcoFilter.frequency, vcoHz);
-  set(vcoFilter.Q, 0.7 + (f.vcoReso / 100) * 10);
+  setFilterBus(f.vcoType, f.vcoCutoff, f.vcoReso, vcoFilter, vcoFilter2, vcoSeries, vcoCombDelay, vcoCombGain, vcoCombFb, vcoHz);
   set(vcoChorusWet.gain, (f.vcoChorus / 100) * 0.65);
   const subHz = f.subCutoff >= 100 ? 20000 : Math.min(16000, 40 * Math.pow(75, f.subCutoff / 99));
-  set(subFilter.frequency, subHz);
-  set(subFilter.Q, 0.7 + (f.subReso / 100) * 10);
+  setFilterBus(f.subType, f.subCutoff, f.subReso, subFilter, subFilter2, subSeries, subCombDelay, subCombGain, subCombFb, subHz);
   const drv = f.subDrive / 100;
   set(subDriveGain.gain, 1 + drv * 3.5);
   set(subOut.gain, 1 / (1 + drv * 1.8));
+  const drumHz = f.drumCutoff >= 100 ? 20000 : Math.min(17000, 60 * Math.pow(233, f.drumCutoff / 99));
+  setFilterBus(f.drumType, f.drumCutoff, f.drumReso, drumFilter, drumFilter2, drumSeries, drumCombDelay, drumCombGain, drumCombFb, drumHz);
   if (revSend) set(revSend.gain, fxPreset.rev + (f.vcoReverb / 100) * 0.45);
   if (subRevSend) set(subRevSend.gain, (f.subReverb / 100) * 0.40);
 }
@@ -5853,8 +5922,9 @@ function stopBrowserAudio() {
   audioBuilt = false;
   audioOutGate = null;
   masterGain = null;
-  vcoIn = vcoFilter = vcoChorusDelay = vcoChorusWet = vcoChorusLfo = vcoChorusLfoGain = vcoOut = null;
-  subFilter = subDriveGain = subShaper = subOut = subRevSend = null;
+  vcoIn = vcoFilter = vcoFilter2 = vcoSeries = vcoPost = vcoCombDelay = vcoCombGain = vcoCombFb = vcoChorusDelay = vcoChorusWet = vcoChorusLfo = vcoChorusLfoGain = vcoOut = null;
+  subFilter = subFilter2 = subSeries = subPost = subCombDelay = subCombGain = subCombFb = subDriveGain = subShaper = subOut = subRevSend = null;
+  drumFilter = drumFilter2 = drumSeries = drumPost = drumCombDelay = drumCombGain = drumCombFb = null;
   drumBus = bassBus = musicBus = fxBus = null;
   revSend = dlySend = dlyNode = null;
   auraNodes = null;
@@ -5873,6 +5943,21 @@ function stopBrowserAudio() {
   }, 25);
 }
 
+function buildBusFilter(ctx, input, dest) {
+  const f1 = ctx.createBiquadFilter(); f1.type = 'lowpass'; f1.frequency.value = 20000; f1.Q.value = 0.7;
+  const f2 = ctx.createBiquadFilter(); f2.type = 'allpass'; f2.frequency.value = 20000; f2.Q.value = 0.7;
+  const series = ctx.createGain(); series.gain.value = 1;
+  const post = ctx.createGain(); post.gain.value = 1;
+  const combSum = ctx.createGain(); combSum.gain.value = 1;
+  const delay = ctx.createDelay(0.02); delay.delayTime.value = 0.005;
+  const combGain = ctx.createGain(); combGain.gain.value = 0;
+  const combFb = ctx.createGain(); combFb.gain.value = 0;
+  input.connect(f1); f1.connect(f2); f2.connect(series); series.connect(post);
+  f2.connect(combSum); combSum.connect(delay); delay.connect(combGain); combGain.connect(post);
+  delay.connect(combFb); combFb.connect(combSum);
+  post.connect(dest);
+  return { f1, f2, series, post, delay, combGain, combFb };
+}
 function buildAudioGraph(ctx) {
   masterGain = ctx.createGain();
   masterGain.gain.value = (soundActive() && browserAudioRouted()) ? 0.5 : 0.0001;
@@ -5883,35 +5968,45 @@ function buildAudioGraph(ctx) {
   audioOutGate.gain.value = 1;
   buildAuraGraph(ctx, comp, audioOutGate);
   audioOutGate.connect(ctx.destination);
-  // voice buses: drums stay dry; VCO and Sub pass through Output FX
-  drumBus = ctx.createGain(); drumBus.gain.value = 1; drumBus.connect(masterGain);
+  // voice buses: Drums, VCO and Sub each pass through their own multi-mode filter; VCO/Sub also have sends/drive
+  drumBus = ctx.createGain(); drumBus.gain.value = 1;
   bassBus = ctx.createGain(); bassBus.gain.value = 1;
   musicBus = ctx.createGain(); musicBus.gain.value = 1;
   fxBus = ctx.createGain(); fxBus.gain.value = 0.9;
+  // Drums bus: filter only (dry unless a filter type/cutoff is active)
+  drumPost = ctx.createGain(); drumPost.gain.value = 1; drumPost.connect(masterGain);
+  {
+    const ch = buildBusFilter(ctx, drumBus, drumPost);
+    drumFilter = ch.f1; drumFilter2 = ch.f2; drumSeries = ch.series; drumCombDelay = ch.delay; drumCombGain = ch.combGain; drumCombFb = ch.combFb;
+  }
   // VCO / synth bus: filter + chorus + reverb/delay sends
   vcoIn = ctx.createGain(); vcoIn.gain.value = 1;
   musicBus.connect(vcoIn); fxBus.connect(vcoIn);
-  vcoFilter = ctx.createBiquadFilter(); vcoFilter.type = 'lowpass'; vcoFilter.frequency.value = 20000; vcoFilter.Q.value = 0.7;
-  vcoIn.connect(vcoFilter);
   vcoOut = ctx.createGain(); vcoOut.gain.value = 1;
-  vcoFilter.connect(vcoOut);
+  {
+    const ch = buildBusFilter(ctx, vcoIn, vcoOut);
+    vcoFilter = ch.f1; vcoFilter2 = ch.f2; vcoSeries = ch.series; vcoPost = ch.post; vcoCombDelay = ch.delay; vcoCombGain = ch.combGain; vcoCombFb = ch.combFb;
+  }
   vcoChorusDelay = ctx.createDelay(0.05); vcoChorusDelay.delayTime.value = 0.012;
   vcoChorusLfo = ctx.createOscillator(); vcoChorusLfo.type = 'sine'; vcoChorusLfo.frequency.value = 0.35;
   vcoChorusLfoGain = ctx.createGain(); vcoChorusLfoGain.gain.value = 0.0025;
   vcoChorusLfo.connect(vcoChorusLfoGain); vcoChorusLfoGain.connect(vcoChorusDelay.delayTime); vcoChorusLfo.start();
   vcoChorusWet = ctx.createGain(); vcoChorusWet.gain.value = 0;
-  vcoFilter.connect(vcoChorusDelay); vcoChorusDelay.connect(vcoChorusWet); vcoChorusWet.connect(vcoOut);
+  vcoPost.connect(vcoChorusDelay); vcoChorusDelay.connect(vcoChorusWet); vcoChorusWet.connect(vcoOut);
   vcoOut.connect(masterGain);
-  // Sub / bass bus: low-pass filter + drive + optional reverb
-  subFilter = ctx.createBiquadFilter(); subFilter.type = 'lowpass'; subFilter.frequency.value = 20000; subFilter.Q.value = 0.7;
-  bassBus.connect(subFilter);
-  subDriveGain = ctx.createGain(); subDriveGain.gain.value = 1; subFilter.connect(subDriveGain);
+  // Sub / bass bus: multi-mode filter + drive + optional reverb
+  subDriveGain = ctx.createGain(); subDriveGain.gain.value = 1;
   subShaper = ctx.createWaveShaper(); subShaper.oversample = '2x';
   const driveCurve = new Float32Array(1024);
   for (let i = 0; i < 1024; i++) { const x = (i / 1023) * 2 - 1; driveCurve[i] = Math.tanh(x * 1.8); }
   subShaper.curve = driveCurve;
+  subOut = ctx.createGain(); subOut.gain.value = 1;
+  {
+    const ch = buildBusFilter(ctx, bassBus, subDriveGain);
+    subFilter = ch.f1; subFilter2 = ch.f2; subSeries = ch.series; subPost = ch.post; subCombDelay = ch.delay; subCombGain = ch.combGain; subCombFb = ch.combFb;
+  }
   subDriveGain.connect(subShaper);
-  subOut = ctx.createGain(); subOut.gain.value = 1; subShaper.connect(subOut); subOut.connect(masterGain);
+  subShaper.connect(subOut); subOut.connect(masterGain);
   // reverb: cached stereo impulse tail, filtered before the convolver
   const conv = ctx.createConvolver(); conv.buffer = reverbImpulse;
   revSend = ctx.createGain(); revSend.gain.value = 0;
@@ -5996,6 +6091,25 @@ function noiseBurst(ctx, t, dur, gain, filterType, freq, q = 0.8, attack = 0.001
   g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
   src.connect(filt); filt.connect(g); g.connect(fxDest());
   src.start(t, Math.random() * 0.4); src.stop(t + dur + 0.03);
+}
+function metalVoice(ctx, t, dur, gain, freqs, attack = 0.001, noiseHz = 0) {
+  if (noiseHz) noiseBurst(ctx, t, dur, gain * 0.45, 'highpass', noiseHz, 0.8, attack);
+  freqs.forEach((f, i) => {
+    const o = ctx.createOscillator(), g = ctx.createGain(), bp = ctx.createBiquadFilter();
+    o.type = 'square'; o.frequency.value = f;
+    bp.type = 'bandpass'; bp.frequency.value = f; bp.Q.value = 1.4;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(Math.max(0.0002, gain * 0.22 / (1 + i * 0.45)), t + attack);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(bp); bp.connect(g); g.connect(fxDest());
+    o.start(t); o.stop(t + dur + 0.03);
+  });
+}
+function clapBursts(ctx, t, dur, gain, freq, q, offsets) {
+  offsets.forEach((off, i) => {
+    const last = i === offsets.length - 1;
+    noiseBurst(ctx, t + off, last ? dur : 0.022, last ? gain : gain * 0.7, 'bandpass', freq, q, 0.002);
+  });
 }
 /* ---- richer voices: acoustic-ish piano, FM electric piano, pads & stabs ---- */
 function pianoTone(ctx, t, f, dur, gain = 1) {
@@ -6171,6 +6285,91 @@ function playVoiceById(ctx, t, id, gate, note, origin) {
       o.start(t); o.stop(t + dur + 0.03);
       break;
     }
+    /* ---- 808 / 909 inspired drum voices: original synthesised models, not samples ---- */
+    case 'kick808':
+      tone(ctx, t, 'sine', gate ? 155 : 135, gate ? 42 : 44, gate ? 0.78 : 0.52, 0.98, 0.004);
+      noiseBurst(ctx, t, 0.012, 0.10, 'highpass', 1800);
+      break;
+    case 'kick909':
+      tone(ctx, t, 'sine', gate ? 180 : 170, gate ? 50 : 48, gate ? 0.42 : 0.28, 0.95, 0.002);
+      noiseBurst(ctx, t, 0.018, 0.20, 'highpass', 2500, 0.8, 0.001);
+      tone(ctx, t, 'square', 520, 120, 0.018, 0.12, 0.001);
+      break;
+    case 'snare808':
+      noiseBurst(ctx, t, gate ? 0.28 : 0.17, 0.42, 'bandpass', 1800, 0.8);
+      tone(ctx, t, 'triangle', 190, 165, gate ? 0.16 : 0.10, 0.32, 0.001);
+      tone(ctx, t, 'sine', 335, 280, gate ? 0.11 : 0.07, 0.14, 0.001);
+      break;
+    case 'snare909':
+      noiseBurst(ctx, t, gate ? 0.22 : 0.13, 0.50, 'bandpass', 2400, 0.65);
+      noiseBurst(ctx, t, 0.022, 0.22, 'highpass', 5200, 0.8, 0.001);
+      tone(ctx, t, 'triangle', 205, 170, gate ? 0.13 : 0.08, 0.36, 0.001);
+      break;
+    case 'clap808':
+      clapBursts(ctx, t, gate ? 0.30 : 0.17, 0.42, 1050, 1.0, [0, 0.011, 0.023, 0.036]);
+      break;
+    case 'clap909':
+      clapBursts(ctx, t, gate ? 0.20 : 0.12, 0.48, 1550, 1.35, [0, 0.008, 0.016, 0.025]);
+      noiseBurst(ctx, t + 0.025, 0.09, 0.14, 'highpass', 3200);
+      break;
+    case 'rim808':
+      tone(ctx, t, 'sine', 1740, 1280, gate ? 0.045 : 0.026, 0.21, 0.001);
+      noiseBurst(ctx, t, 0.018, 0.22, 'bandpass', 3100, 3.5, 0.001);
+      break;
+    case 'rim909':
+      tone(ctx, t, 'triangle', 2150, 1180, gate ? 0.038 : 0.022, 0.22, 0.001);
+      metalVoice(ctx, t, gate ? 0.055 : 0.032, 0.24, [2250, 3380, 4700], 0.001, 0);
+      break;
+    case 'chat808':
+      metalVoice(ctx, t, gate ? 0.16 : 0.048, 0.34, [2100, 3240, 4180, 5520], 0.001, 7800);
+      break;
+    case 'ohat808':
+      metalVoice(ctx, t, gate ? 0.52 : 0.28, 0.34, [2100, 3240, 4180, 5520], 0.001, 7200);
+      break;
+    case 'chat909':
+      noiseBurst(ctx, t, gate ? 0.14 : 0.04, 0.36, 'highpass', 8400);
+      metalVoice(ctx, t, gate ? 0.12 : 0.035, 0.22, [3300, 4650, 6100], 0.001, 0);
+      break;
+    case 'ohat909':
+      noiseBurst(ctx, t, gate ? 0.48 : 0.27, 0.34, 'highpass', 7600);
+      metalVoice(ctx, t, gate ? 0.43 : 0.24, 0.20, [3300, 4650, 6100], 0.001, 0);
+      break;
+    case 'cowbell808': {
+      const dur = gate ? 0.36 : 0.20;
+      [540, 800].forEach((f, i) => {
+        const o = ctx.createOscillator(), g = ctx.createGain(), bp = ctx.createBiquadFilter();
+        o.type = 'square'; o.frequency.value = f;
+        bp.type = 'bandpass'; bp.frequency.value = 1020; bp.Q.value = 1.7;
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(i === 0 ? 0.24 : 0.17, t + 0.001);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        o.connect(bp); bp.connect(g); g.connect(fxDest());
+        o.start(t); o.stop(t + dur + 0.03);
+      });
+      break;
+    }
+    case 'tom808':
+      tone(ctx, t, 'sine', gate ? 190 : 175, gate ? 48 : 52, gate ? 0.42 : 0.26, 0.82, 0.002);
+      noiseBurst(ctx, t, 0.015, 0.09, 'lowpass', 500);
+      break;
+    case 'tomlo909':
+      tone(ctx, t, 'sine', gate ? 150 : 140, gate ? 62 : 66, gate ? 0.34 : 0.20, 0.82, 0.002);
+      noiseBurst(ctx, t, 0.012, 0.12, 'lowpass', 700, 0.8, 0.001);
+      break;
+    case 'tommid909':
+      tone(ctx, t, 'sine', gate ? 210 : 195, gate ? 90 : 96, gate ? 0.30 : 0.18, 0.78, 0.002);
+      noiseBurst(ctx, t, 0.012, 0.12, 'lowpass', 900, 0.8, 0.001);
+      break;
+    case 'tomhi909':
+      tone(ctx, t, 'sine', gate ? 285 : 265, gate ? 125 : 132, gate ? 0.26 : 0.16, 0.74, 0.002);
+      noiseBurst(ctx, t, 0.012, 0.12, 'lowpass', 1200, 0.8, 0.001);
+      break;
+    case 'ride909':
+      metalVoice(ctx, t, gate ? 0.90 : 0.45, 0.20, [3510, 5120, 6870], 0.002, 8600);
+      break;
+    case 'crash909':
+      metalVoice(ctx, t, gate ? 1.40 : 0.80, 0.26, [2860, 4230, 5660, 7420], 0.003, 6200);
+      break;
     /* ---- synth / VCO voices: Trigger = short VCA envelope, Gate = held VCA envelope ---- */
     case 'sub': {
       const f = midiToFreq(note);
@@ -7259,6 +7458,8 @@ function openInfoSheet() {
       <li><b>Lane sheet (tap a lane name):</b> change its voice, play it, set <b>Hit chance</b> (0–100% per Pattern), choose <b>∞ Forever</b> or <b>×N with Fill</b>, and edit synth pitch notes.</li>
       <li><b>Patterns:</b> each thumbnail is a full 8×8 Pattern; rows are <b>Lanes 1–8</b> and columns are Patterns <b>A–H</b>. Tap a tile to edit and audition it. Use the <b>Lane</b> button to switch lanes; non-empty lanes show automatically and <b>Tools</b> can reveal empty lanes. <b>Copy</b> duplicates pads, notes, hit chance, swing and lane loops into the next empty Pattern; <b>Tools</b> also holds copy-to-another-lane, Pattern Library, Save Pattern and Songs &amp; starters. <b>×N</b> marks Track usage. <b>Record Track</b> captures auditioned Patterns in order.</li>
       <li><b>Track:</b> parts play in order with their own repeat count. Use <b>↑ ↓</b> to reorder, <b>✕</b> to remove a part, and the trash button beside <b>Edit</b> to clear the Pattern itself. Undo restores content without rewinding the live playback position. <b>Follow</b> keeps the editor on the playing Pattern; turn it off to pin your edit while the Track keeps running.</li>
+      <li><b>Drum library &amp; kits (More → Songs &amp; starters):</b> the <b>Drum library</b> filter collects common beats — foundation, four-on-the-floor, two-step at garage/breaks/DnB tempos, half-time dubstep/trap, syncopation, 1/8 and 1/16 swing, a 2-bar variation and a 4-bar tom fill — plus 808 grooves, a 16th-note trap beat and blank 808/909 kits. Patterns credit Matt Tinkler’s drum programming video; all 808/909 voices are original synthesis models, not samples.</li>
+      <li><b>Multi-mode filters (More → Output FX):</b> <b>DRUMS</b>, <b>VCO</b> and <b>SUB</b> each have their own filter — LP 12, LP 24, HP 12, HP 24, BP 12, Notch, Peak, Comb + and Comb − — with Cutoff and Resonance; VCO/SUB add chorus, drive and reverb.</li>
       <li><b>Sets (Track → Sets):</b> tap <b>Save Track</b> to keep a finished Track, then add sections named like Intro, Groove or Breakdown. <b>Play Set</b> runs each saved Track once and advances automatically. Saved Tracks, Patterns and Sets live on the module (<code>/api/host/library</code>) and are mirrored in this browser, so they are included in snapshots. Load a Track, Pattern or section independently to reuse it.</li>
       <li><b>Live mode (More → Live mode):</b> full-screen performance view with 8 big buttons using your action slots. <b>Step 1</b> (toggle in the status bar or Live menu) queues musical actions for the first step after the current 8 steps — the module receives the change ahead of the boundary so Wi-Fi lag can't pull it off the beat; tap a queued button again to cancel. Start/Stop stays immediate; while stopped every action fires immediately. The menu edits actions or sound and exits. Reloading keeps Live mode via <code>#live</code>.</li>
       <li><b>Snapshots (More):</b> Save new snapshots without overwriting; <b>Overwrite</b> asks first. Snapshots include the saved Tracks, Patterns and Sets library. Saved module snapshots are mirrored in this browser and restore automatically after a firmware flash — use <b>Download backup</b> to move them to another browser.</li>
@@ -7338,7 +7539,7 @@ function openLaneLoopSheet(ch) {
   const vName = voiceOf(ch).name;
   const notesArr = state.notes[state.group][state.preset][ch];
   const editStep = Math.max(0, Math.min(7, state.noteEditStep || 0));
-  const voiceOptions = ['Drums', 'Synth', 'FX', 'Custom'].map(grp => `<optgroup label="${grp === 'Synth' ? 'Synth (VCO / VCA)' : (grp === 'FX' ? 'FX (one-shot)' : (grp === 'Custom' ? 'Custom samples (module storage)' : grp))}">${VOICES.filter(v => v.group === grp).map(v => `<option value="${v.id}" ${v.id === state.voices[ch] ? 'selected' : ''}>${v.name}</option>`).join('')}</optgroup>`).join('');
+  const voiceOptions = ['Drums', '808', '909', 'Synth', 'FX', 'Custom'].map(grp => `<optgroup label="${grp === 'Synth' ? 'Synth (VCO / VCA)' : (grp === 'FX' ? 'FX (one-shot)' : (grp === 'Custom' ? 'Custom samples (module storage)' : (grp === '808' ? '808 drums' : (grp === '909' ? '909 drums' : grp))))}">${VOICES.filter(v => v.group === grp).map(v => `<option value="${v.id}" ${v.id === state.voices[ch] ? 'selected' : ''}>${v.name}</option>`).join('')}</optgroup>`).join('');
   let pitchBlock = '';
   if (synth) {
     state.noteOctave = pitchOctaveRange(notesArr[editStep]);
@@ -8923,27 +9124,36 @@ function fxControlsHtml() {
   const activePreset = activeOutFxPreset();
   const presets = OUT_FX_PRESETS.map(p => `<button class="fx-preset ${activePreset === p.id ? 'active' : ''}" data-action="set-fx-preset" data-preset="${p.id}" aria-pressed="${activePreset === p.id}">${escHtml(p.name)}</button>`).join('');
   const ctl = (key, label) => `<div class="fx-ctl"><div class="fx-ctl-head"><label for="fx_${key}">${label}</label><span data-fx-val="${key}">${f[key]}%</span></div><input id="fx_${key}" class="fx-slider" type="range" min="0" max="100" step="1" value="${f[key]}" data-fx="${key}" aria-label="${label}"></div>`;
+  const filterSel = key => {
+    const val = f[key] | 0;
+    const opts = FILTER_MODES.map(m => `<option value="${m.id}" ${m.id === val ? 'selected' : ''}>${m.label}</option>`).join('');
+    return `<div class="fx-ctl"><div class="fx-ctl-head"><label for="fx_${key}">Filter</label><span data-fx-type-label="${key}">${filterModeLabel(val)}</span></div><select id="fx_${key}" class="select fx-filter-select" data-fx-type="${key}" aria-label="Filter type">${opts}</select></div>`;
+  };
   return `<div class="fx-presets" role="group" aria-label="Output FX presets">${presets}</div>
     <div class="fx-buses">
       <details class="fx-bus">
         <summary><span class="fx-bus-head"><span class="fx-dot"></span><h3>VCO</h3><span>Synth bus · advanced</span></span></summary>
-        <div class="fx-bus-body">${ctl('vcoCutoff', 'Cutoff')}${ctl('vcoReso', 'Resonance')}${ctl('vcoChorus', 'Chorus')}${ctl('vcoReverb', 'Reverb')}</div>
+        <div class="fx-bus-body">${filterSel('vcoType')}${ctl('vcoCutoff', 'Cutoff')}${ctl('vcoReso', 'Resonance')}${ctl('vcoChorus', 'Chorus')}${ctl('vcoReverb', 'Reverb')}</div>
       </details>
       <details class="fx-bus">
         <summary><span class="fx-bus-head"><span class="fx-dot sub"></span><h3>SUB</h3><span>Bass bus · advanced</span></span></summary>
-        <div class="fx-bus-body">${ctl('subCutoff', 'Cutoff')}${ctl('subReso', 'Resonance')}${ctl('subDrive', 'Drive')}${ctl('subReverb', 'Reverb')}</div>
+        <div class="fx-bus-body">${filterSel('subType')}${ctl('subCutoff', 'Cutoff')}${ctl('subReso', 'Resonance')}${ctl('subDrive', 'Drive')}${ctl('subReverb', 'Reverb')}</div>
+      </details>
+      <details class="fx-bus">
+        <summary><span class="fx-bus-head"><span class="fx-dot drum"></span><h3>DRUMS</h3><span>Drum bus · filter</span></span></summary>
+        <div class="fx-bus-body">${filterSel('drumType')}${ctl('drumCutoff', 'Cutoff')}${ctl('drumReso', 'Resonance')}</div>
       </details>
     </div>`;
 }
 function renderFx() {
   return `<section class="fx-wrap">
-    <div class="bank-head"><div><div class="view-title">Output FX</div><div class="bank-sub">Bus effects before Aura. Cutoff 100% is open. Drums stay dry.</div></div></div>
+    <div class="bank-head"><div><div class="view-title">Output FX</div><div class="bank-sub">Multi-mode filters and bus effects before Aura. Cutoff 100% is open on LP 12.</div></div></div>
     ${fxControlsHtml()}
   </section>`;
 }
 function openFxSheet() {
   openSheet(`<h3 class="sheet-title">Output FX</h3>
-    <p class="sheet-sub">VCO and Sub bus effects before the Aura color. Drums stay dry; 100% cutoff is fully open.</p>
+    <p class="sheet-sub">Drums, VCO and Sub each have their own filter and bus effects before the Aura color. Cutoff 100% is open on LP 12.</p>
     ${fxControlsHtml()}
     <div class="swing-actions" style="margin-top:12px;grid-template-columns:1fr"><button class="btn primary" data-action="close-sheet">Done</button></div>`);
 }
@@ -10279,7 +10489,7 @@ function doAction(action, el) {
     case 'set-fx-preset': {
       const preset = OUT_FX_PRESETS.find(p => p.id === el.dataset.preset);
       if (!preset) break;
-      state.outFx = { ...preset.fx };
+      state.outFx = normalizeOutFx(preset.fx);
       refreshFxUI();
       toast(`Output FX: ${preset.name}`);
       break;
@@ -10904,6 +11114,20 @@ document.addEventListener('input', (e) => {
   if (window.CavianStudio && window.CavianStudio.scheduleSync) window.CavianStudio.scheduleSync(120);
 });
 
+document.addEventListener('change', (e) => {
+  const el = e.target && e.target.closest ? e.target.closest('select[data-fx-type]') : null;
+  if (!el) return;
+  const key = el.dataset.fxType;
+  if (!Object.prototype.hasOwnProperty.call(OUT_FX_DEFAULTS, key)) return;
+  const v = Math.max(0, Math.min(FILTER_MODES.length - 1, Math.round(Number(el.value) || 0)));
+  state.outFx[key] = v;
+  document.querySelectorAll(`[data-fx-type-label="${key}"]`).forEach(s => { s.textContent = filterModeLabel(v); });
+  document.querySelectorAll(`select[data-fx-type="${key}"]`).forEach(s => { if (s !== el) s.value = String(v); });
+  document.querySelectorAll('.fx-preset').forEach(b => { b.classList.remove('active'); b.setAttribute('aria-pressed', 'false'); });
+  applyBrowserOutFx();
+  if (window.CavianStudio && window.CavianStudio.scheduleSync) window.CavianStudio.scheduleSync(120);
+});
+
 document.addEventListener('click', (e) => {
   if (e.target === sheetBackdrop) { closeSheet(); return; }
   const el = e.target.closest('[data-action]');
@@ -11187,6 +11411,7 @@ const PLAY_SRC = {
 const PLAY_SRC_VOICE = { kick: 'kick', snare: 'snare', chh: 'chat', ohh: 'ohat', hbell: 'hibell', lbell: 'lobell', rim: 'rim', ride: 'ride', clap: 'clap', lconga: 'bongolo', hconga: 'bongohi', tamb: 'tamb', crash: 'crash' };
 const PLAY_SOUND_GROUPS = [
   { cat: 'demo', title: 'Factory demo', blurb: 'Iron Bells — original techno track: six drum lanes plus acid and chord, 8 patterns, a 48-part Track and stereo output.' },
+  { cat: 'drumlib', title: 'Drum library · common beats & kits', blurb: 'Common drum patterns from Matt Tinkler’s video, rebuilt with 909 voices, plus 808 beats and blank 808/909 kits. Every voice is an original synthesis model — no samples.' },
   { cat: 'banks', title: 'Long packs · 8 & 16 bar', blurb: 'Full 8- and 16-bar packs: piano and synth breaks, builds and fills. Load the song or use Add patterns to merge into your session.' },
   { cat: 'breaks', title: 'Classic breakbeats', blurb: 'Classic breakbeats from the public drum patterns sheet, recreated beat for beat and expanded with sub, synth and percussion layers.' },
   { cat: 'piano', title: 'Piano songs & DAW kits', blurb: 'Original piano-led songs, breaks and DAW kits — piano house, rave piano, deep Rhodes, disco strings, lo-fi keys, velvet electric piano and dusty breaks.' },
@@ -11198,7 +11423,7 @@ const PLAY_SOUND_GROUPS = [
   { cat: 'fresh', title: 'Start fresh', blurb: '' }
 ];
 const PLAY_SOUND_FILTERS = [
-  { id: 'all', label: 'All' }, { id: 'demo', label: 'Demo' }, { id: 'banks', label: 'Long packs' }, { id: 'breaks', label: 'Breaks' }, { id: 'piano', label: 'Piano' }, { id: 'synth', label: 'Synth' }, { id: 'grooves', label: 'Grooves' }, { id: 'afro', label: 'Afro-Cuban' }, { id: 'techno', label: 'Techno' }, { id: 'future', label: 'Future' }, { id: 'fresh', label: 'Blank' }
+  { id: 'all', label: 'All' }, { id: 'demo', label: 'Demo' }, { id: 'drumlib', label: 'Drum library' }, { id: 'banks', label: 'Long packs' }, { id: 'breaks', label: 'Breaks' }, { id: 'piano', label: 'Piano' }, { id: 'synth', label: 'Synth' }, { id: 'grooves', label: 'Grooves' }, { id: 'afro', label: 'Afro-Cuban' }, { id: 'techno', label: 'Techno' }, { id: 'future', label: 'Future' }, { id: 'fresh', label: 'Blank' }
 ];
 
 const STATIC_FACTORY_DEMO = {"id":"play-iron-bells","cat":"demo","kicker":"Factory demo · original drum-forward techno","name":"Iron Bells","credit":"Original A-minor peak-time / hardgroove techno — 8 patterns, 48-part Track, 130 BPM, 2:11 loop. Six drum lanes + acid + chord.","desc":"Drum-forward original techno built around the kick: 4/4 lockstep with tom bounce and a 3-step rim cycle, a rolling-pickup groove with syncopated open hats, a drop with kick+clap stutter and offbeat F/G stabs, and a tom/clap-roll fill + kickless pad/arpeggio break. Swung 16th hats, three-kick patterns across the kit, stereo bus.","bpm":130,"rootPc":9,"scaleId":"minor","voices":["kick","clap","rim","chat","ohat","tom","acid","chord"],"patterns":[{"lines":[[1,0,0,0,1,0,0,0],[0,0,0,0,0,0,0,0],[0,0,0,1,0,0,1,0],[1,1,1,1,1,1,1,1],[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0],[0,0,1,0,0,0,1,0],[0,0,0,0,0,0,0,0]],"notes":{"0":["A2","A2","A2","A2","A2","A2","A2","A2"],"1":["A2","A2","A2","A2","A2","A2","A2","A2"],"2":["A2","A2","A2","A2","A2","A2","A2","A2"],"3":["A2","A2","A2","A2","A2","A2","A2","A2"],"4":["A2","A2","A2","A2","A2","A2","A2","A2"],"5":["A1","A1","A1","A1","A1","A1","C2","G1"],"6":["E3","E3","A2","E3","E3","E3","A2","A3"],"7":["A2","A2","A2","A2","A2","A2","A2","A2"]}},{"lines":[[1,0,0,0,1,0,0,0],[0,0,0,0,9,0,0,0],[1,0,0,1,0,0,1,0],[1,1,1,1,1,1,1,1],[0,0,1,0,0,0,1,0],[0,1,0,0,0,1,0,0],[0,0,1,0,0,0,1,0],[0,0,0,0,0,0,0,0]],"notes":{"0":["A2","A2","A2","A2","A2","A2","A2","A2"],"1":["A2","A2","A2","A2","A2","A2","A2","A2"],"2":["A2","A2","A2","A2","A2","A2","A2","A2"],"3":["A2","A2","A2","A2","A2","A2","A2","A2"],"4":["A2","A2","A2","A2","A2","A2","A2","A2"],"5":["A1","A1","A1","A1","A1","C2","G1","A1"],"6":["E3","E3","A2","E3","E3","E3","A2","C4"],"7":["A2","A2","A2","A2","A2","A2","A2","A2"]}},{"lines":[[1,0,0,1,1,0,0,0],[0,0,0,0,9,0,0,0],[0,1,0,0,1,0,0,1],[1,1,1,1,1,1,1,1],[0,0,1,0,0,0,1,0],[0,1,0,0,0,1,0,0],[0,0,1,0,0,0,1,0],[0,0,0,0,0,0,0,0]],"notes":{"0":["A2","A2","A2","A2","A2","A2","A2","A2"],"1":["A2","A2","A2","A2","A2","A2","A2","A2"],"2":["A2","A2","A2","A2","A2","A2","A2","A2"],"3":["A2","A2","A2","A2","A2","A2","A2","A2"],"4":["A2","A2","A2","A2","A2","A2","A2","A2"],"5":["A2","A2","A2","A2","A2","A2","A2","A2"],"6":["A2","A2","C3","A2","A2","A2","A2","A2"],"7":["A2","A2","A2","A2","A2","A2","A2","A2"]}},{"lines":[[1,0,0,1,1,0,0,1],[0,0,0,0,9,0,0,1],[1,0,0,1,0,0,1,0],[1,1,1,1,1,1,1,1],[0,0,1,0,0,1,0,0],[0,1,0,0,0,1,0,0],[0,0,1,0,0,1,1,0],[0,0,0,0,0,0,1,0]],"notes":{"0":["A2","A2","A2","A2","A2","A2","A2","A2"],"1":["A2","A2","A2","A2","A2","A2","A2","A2"],"2":["A2","A2","A2","A2","A2","A2","A2","A2"],"3":["A2","A2","A2","A2","A2","A2","A2","A2"],"4":["A2","A2","A2","A2","A2","A2","A2","A2"],"5":["A2","A2","A2","A2","A2","A2","A2","A2"],"6":["A2","A2","A2","A2","A2","C3","D3","A2"],"7":["A2","A2","A2","A2","A2","A2","F3","A2"]}},{"lines":[[1,0,0,1,1,0,0,1],[0,0,0,0,9,0,0,1],[0,1,0,0,1,0,0,1],[1,1,1,1,1,1,1,1],[0,0,1,0,0,1,0,0],[0,1,0,0,0,1,0,0],[0,0,1,0,0,1,1,0],[0,0,0,0,0,0,1,0]],"notes":{"0":["A2","A2","A2","A2","A2","A2","A2","A2"],"1":["A2","A2","A2","A2","A2","A2","A2","A2"],"2":["A2","A2","A2","A2","A2","A2","A2","A2"],"3":["A2","A2","A2","A2","A2","A2","A2","A2"],"4":["A2","A2","A2","A2","A2","A2","A2","A2"],"5":["A2","A2","A2","A2","A2","A2","A2","A2"],"6":["A2","A2","A2","A2","A2","E3","D3","A2"],"7":["A2","A2","A2","A2","A2","A2","G3","A2"]}},{"lines":[[1,0,0,0,1,0,1,1],[0,0,0,0,9,0,1,1],[0,1,0,0,1,0,0,1],[1,1,1,1,1,1,1,1],[0,0,1,0,0,1,0,0],[0,1,0,0,0,1,0,0],[0,0,1,1,0,1,9,0],[0,0,1,0,0,0,1,0]],"notes":{"0":["A2","A2","A2","A2","A2","A2","A2","A2"],"1":["A2","A2","A2","A2","A2","A2","A2","A2"],"2":["A2","A2","A2","A2","A2","A2","A2","A2"],"3":["A2","A2","A2","A2","A2","A2","A2","A2"],"4":["A2","A2","A2","A2","A2","A2","A2","A2"],"5":["A2","A2","A2","A2","A2","A2","A2","A2"],"6":["A2","A2","A2","C3","A2","A2","E3","A2"],"7":["A2","A2","F3","A2","A2","A2","G3","A2"]}},{"lines":[[1,0,0,0,1,0,0,0],[0,0,0,0,1,1,1,1],[1,0,0,1,0,0,1,0],[1,1,1,1,1,1,1,1],[0,0,1,0,0,0,1,0],[0,1,1,1,1,1,1,1],[9,0,0,0,9,0,0,1],[0,0,0,0,0,0,0,0]],"notes":{"0":["A2","A2","A2","A2","A2","A2","A2","A2"],"1":["A2","A2","A2","A2","A2","A2","A2","A2"],"2":["A2","A2","A2","A2","A2","A2","A2","A2"],"3":["A2","A2","A2","A2","A2","A2","A2","A2"],"4":["A2","A2","A2","A2","A2","A2","A2","A2"],"5":["A2","A2","A2","A2","A2","A2","A2","A2"],"6":["A2","A2","A2","A2","A2","A2","A2","E3"],"7":["A2","A2","A2","A2","A2","A2","A2","A2"]}},{"lines":[[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0],[1,0,0,1,0,0,1,0],[0,0,1,0,0,0,1,0],[0,0,0,0,0,0,0,0],[9,0,0,0,9,0,0,0],[9,1,1,1,9,1,1,1],[9,0,0,0,9,0,0,0]],"notes":{"0":["A2","A2","A2","A2","A2","A2","A2","A2"],"1":["A2","A2","A2","A2","A2","A2","A2","A2"],"2":["A2","A2","A2","A2","A2","A2","A2","A2"],"3":["A2","A2","A2","A2","A2","A2","A2","A2"],"4":["A2","A2","A2","A2","A2","A2","A2","A2"],"5":["A2","A2","A2","A2","A2","A2","A2","A2"],"6":["A2","C3","F3","A3","B2","D3","G3","B3"],"7":["F3","A2","A2","A2","G3","A2","A2","A2"]}}],"swing":[[[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0],[0,20,0,20,0,20,0,20],[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0],[0,0,10,0,0,0,10,0],[0,0,0,0,0,0,0,0]],[[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0],[0,20,0,20,0,20,0,20],[0,0,10,0,0,0,10,0],[0,10,0,0,0,10,0,0],[0,0,10,0,0,0,10,0],[0,0,0,0,0,0,0,0]],[[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0],[0,20,0,20,0,20,0,20],[0,0,10,0,0,0,10,0],[0,10,0,0,0,10,0,0],[0,0,10,0,0,0,10,0],[0,0,0,0,0,0,0,0]],[[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,10],[0,0,0,0,0,0,0,0],[0,25,0,25,0,25,0,25],[0,0,10,0,0,15,0,0],[0,10,0,0,0,10,0,0],[0,0,10,0,0,10,15,0],[0,0,0,0,0,0,10,0]],[[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,10],[0,0,0,0,0,0,0,0],[0,25,0,25,0,25,0,25],[0,0,10,0,0,15,0,0],[0,10,0,0,0,10,0,0],[0,0,10,0,0,10,15,0],[0,0,0,0,0,0,10,0]],[[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,10,15],[0,0,0,0,0,0,0,0],[0,25,0,25,0,25,0,25],[0,0,10,0,0,15,0,0],[0,10,0,0,0,10,0,0],[0,0,10,10,0,10,15,0],[0,0,10,0,0,0,15,0]],[[0,0,0,0,0,0,0,0],[0,0,0,0,0,15,0,15],[0,0,0,0,0,0,0,0],[0,25,0,25,0,25,0,25],[0,0,15,0,0,0,15,0],[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0]],[[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0],[0,0,15,0,0,0,15,0],[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0],[0,10,0,10,0,10,0,10],[0,0,0,0,0,0,0,0]]],"muted":[false,false,false,false,false,false,false,false],"actions":[{"name":"Drums Only","type":"mute-scene","when":"tap","params":{"mask":[0,0,0,0,0,0,1,1]}},{"name":"Full Mix","type":"unmute-all","when":"tap","params":{}},{"name":"Play / Stop","type":"transport","when":"tap","params":{"mode":"toggle"}},{"name":"Next Pattern","type":"pattern-next","when":"tap","params":{"skipEmpty":true}},{"name":"Load Pattern B","type":"pattern-load","when":"boundary","params":{"g":0,"p":1}},{"name":"Play Track","type":"route-mode","when":"tap","params":{"mode":"route"}},null,null],"route":[{"g":0,"p":0,"repeat":4},{"g":0,"p":1,"repeat":2},{"g":0,"p":2,"repeat":2},{"g":0,"p":1,"repeat":2},{"g":0,"p":2,"repeat":2},{"g":0,"p":1,"repeat":2},{"g":0,"p":2,"repeat":2},{"g":0,"p":1,"repeat":2},{"g":0,"p":2,"repeat":2},{"g":0,"p":1,"repeat":2},{"g":0,"p":2,"repeat":2},{"g":0,"p":1,"repeat":2},{"g":0,"p":2,"repeat":2},{"g":0,"p":3,"repeat":4},{"g":0,"p":4,"repeat":4},{"g":0,"p":3,"repeat":4},{"g":0,"p":4,"repeat":4},{"g":0,"p":3,"repeat":4},{"g":0,"p":4,"repeat":4},{"g":0,"p":3,"repeat":4},{"g":0,"p":4,"repeat":4},{"g":0,"p":7,"repeat":8},{"g":0,"p":6,"repeat":4},{"g":0,"p":5,"repeat":7},{"g":0,"p":6,"repeat":1},{"g":0,"p":5,"repeat":7},{"g":0,"p":6,"repeat":1},{"g":0,"p":5,"repeat":7},{"g":0,"p":6,"repeat":1},{"g":0,"p":5,"repeat":7},{"g":0,"p":6,"repeat":1},{"g":0,"p":7,"repeat":4},{"g":0,"p":6,"repeat":2},{"g":0,"p":5,"repeat":7},{"g":0,"p":6,"repeat":1},{"g":0,"p":5,"repeat":7},{"g":0,"p":6,"repeat":1},{"g":0,"p":5,"repeat":1},{"g":0,"p":6,"repeat":1},{"g":0,"p":5,"repeat":1},{"g":0,"p":6,"repeat":1},{"g":0,"p":5,"repeat":1},{"g":0,"p":6,"repeat":1},{"g":0,"p":5,"repeat":1},{"g":0,"p":6,"repeat":1},{"g":0,"p":1,"repeat":2},{"g":0,"p":2,"repeat":2},{"g":0,"p":0,"repeat":4}],"routeLoopAll":true,"outputs":"both","bus":"stereo","fx":{"rev":0.14,"dly":0.06,"pump":0.18},"pages":[{"g":0,"p":0,"label":"A"},{"g":0,"p":1,"label":"B"},{"g":0,"p":2,"label":"C"},{"g":0,"p":3,"label":"D"},{"g":0,"p":4,"label":"E"},{"g":0,"p":5,"label":"F"},{"g":0,"p":6,"label":"G"},{"g":0,"p":7,"label":"H"}],"meta":"2:11 track · 8 patterns · 48 parts · A minor · 6 drum lanes"};
@@ -12047,6 +12272,12 @@ const PLAY_PACKS = (() => {
     spec.bars.forEach(bar => { const h = splitBar16(bar); patterns.push(h[0], h[1]); });
     const route = spec.route || patterns.map((_, i) => patternRef(i));
     const pages = pagesFor(patterns.length, spec.pageKind || 'break');
+    const swing = spec.swingSteps ? Array.from({ length: patterns.length }, () =>
+      Array.from({ length: 8 }, () => {
+        const a = [0, 0, 0, 0, 0, 0, 0, 0];
+        spec.swingSteps.forEach(s => { if (s >= 0 && s < 8) a[s] = spec.swingAmount || 25; });
+        return a;
+      })) : spec.swing;
     packs.push({
       id: spec.id, cat: spec.cat, kicker: spec.kicker, name: spec.name,
       credit: spec.credit, desc: spec.desc, bpm: spec.bpm, rootPc: spec.rootPc,
@@ -12054,7 +12285,7 @@ const PLAY_PACKS = (() => {
       routeLoopAll: true, muted: Array(8).fill(false), outputs: 'both', bus: 'stereo',
       fx: spec.fx || { rev: 0.3, dly: 0.18, pump: 0.16 },
       pages, meta: spec.meta, pageStyle: spec.pageKind === 'break' ? 'half' : 'letters',
-      baseStyleId: null
+      baseStyleId: null, ...(swing ? { swing } : {})
     });
   };
 
@@ -12174,6 +12405,175 @@ const PLAY_PACKS = (() => {
       bars: roleBars(v16, r16, ['Am', 'F', 'C', 'G', 'Am', 'F', 'C', 'G', 'Dm', 'Am', 'F', 'G', 'Am', 'F', 'G', 'Am'], BANK_KINDS_16),
       meta: '16 bars · 32 Patterns · Lanes 1–4 · breaks + fills',
       fx: { rev: 0.32, dly: 0.22, pump: 0.22 }
+    });
+  }
+
+  // ---- Drum library: common electronic drum patterns (Matt Tinkler video) + 808/909 kits ----
+  {
+    const V909 = ['kick909', 'snare909', 'clap909', 'rim909', 'chat909', 'ohat909', 'tomlo909', 'crash909'];
+    const V909_FILL = ['kick909', 'snare909', 'chat909', 'ohat909', 'crash909', 'tomhi909', 'tommid909', 'tomlo909'];
+    const V808 = ['kick808', 'snare808', 'clap808', 'rim808', 'chat808', 'ohat808', 'cowbell808', 'tom808'];
+    const VIDEO_CREDIT = 'Patterns extracted from Matt Tinkler · “How To Write Drums for ANY Electronic Music Genre” (YouTube)';
+    const ALL16 = [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16];
+    const drumLine16 = steps => {
+      const arr = Array(16).fill('.');
+      (steps || []).forEach(s => { if (s >= 1 && s <= 16) arr[s - 1] = 'x'; });
+      return arr.join('');
+    };
+    const drumBar = hits => ({ lines: Object.fromEntries(Object.entries(hits).map(([lane, steps]) => [lane, drumLine16(steps)])) });
+    const addDrumPack = spec => addPatternBankPack({
+      ...spec, bars: spec.bars.map(drumBar), cat: 'drumlib', pageKind: 'break', rootPc: 0, scaleId: 'minor',
+      fx: spec.fx || { rev: 0.10, dly: 0.04, pump: 0.06 }
+    });
+
+    addDrumPack({
+      id: 'play-drum-foundation', name: 'Foundation · Kick + Snare', kicker: 'Drum library · foundation',
+      credit: VIDEO_CREDIT, bpm: 120, voices: V909,
+      desc: 'Kick on the downbeat, snare on beats 2 and 4 — the starting point for almost every electronic drum pattern.',
+      bars: [{ 0: [1], 1: [5, 13] }], meta: '1 bar · foundation · 909 kit'
+    });
+    addDrumPack({
+      id: 'play-drum-four', name: 'Four on the Floor · 16th Hats', kicker: 'Drum library · 4/4',
+      credit: VIDEO_CREDIT, bpm: 128, voices: V909,
+      desc: 'Kick on every beat, snare on 2 & 4, open hat on every offbeat and closed hats on every second 16th. Try 120–140 BPM for house, techno or trance.',
+      bars: [{ 0: [1,5,9,13], 1: [5,13], 4: [2,4,6,8,10,12,14,16], 5: [3,7,11,15] }],
+      meta: '1 bar · house / techno / trance · 909 kit'
+    });
+    addDrumPack({
+      id: 'play-drum-hardcore', name: 'Hardcore · Fast 4/4', kicker: 'Drum library · 4/4',
+      credit: VIDEO_CREDIT, bpm: 175, voices: V909,
+      desc: 'Four-on-the-floor with offbeat open hats only — the less frantic 4/4 variant for 170–180 BPM hardcore.',
+      bars: [{ 0: [1,5,9,13], 1: [5,13], 5: [3,7,11,15] }],
+      meta: '1 bar · hardcore 175 BPM · 909 kit'
+    });
+    addDrumPack({
+      id: 'play-drum-twostep-garage', name: 'Two-Step · Garage', kicker: 'Drum library · 2-step',
+      credit: VIDEO_CREDIT, bpm: 132, voices: V909,
+      desc: 'Kick on the downbeat and the offbeat of beat 3 with snare on 2 & 4 and closed hats filling the eighth-note gaps.',
+      bars: [{ 0: [1,11], 1: [5,13], 4: [3,7,9,15] }], meta: '1 bar · UK garage 132 BPM · 909 kit'
+    });
+    addDrumPack({
+      id: 'play-drum-twostep-breaks', name: 'Two-Step · Breaks', kicker: 'Drum library · 2-step',
+      credit: VIDEO_CREDIT, bpm: 145, voices: V909,
+      desc: 'The two-step core at breakbeat tempo — kick on 1 and the & of 3, backbeat snare and eighth-note hats.',
+      bars: [{ 0: [1,11], 1: [5,13], 4: [3,7,9,15] }], meta: '1 bar · breaks 145 BPM · 909 kit'
+    });
+    addDrumPack({
+      id: 'play-drum-twostep-dnb', name: 'Two-Step · Drum & Bass', kicker: 'Drum library · 2-step',
+      credit: VIDEO_CREDIT, bpm: 174, voices: V909,
+      desc: 'The same two-step skeleton at drum & bass tempo — sparse kick, backbeat snare and skipping eighth-note hats.',
+      bars: [{ 0: [1,11], 1: [5,13], 4: [3,7,9,15] }], meta: '1 bar · drum & bass 174 BPM · 909 kit'
+    });
+    addDrumPack({
+      id: 'play-drum-halftime-dubstep', name: 'Half-Time · Dubstep', kicker: 'Drum library · half-time',
+      credit: VIDEO_CREDIT, bpm: 140, voices: V909,
+      desc: 'The two-step pattern stretched ×2 over two bars: every eighth becomes a quarter, leaving lots of space for bass and lead.',
+      bars: [
+        { 0: [1], 1: [9], 4: [5,13] },
+        { 0: [5], 1: [9], 4: [1,13] }
+      ], meta: '2 bars · dubstep half-time · 909 kit'
+    });
+    addDrumPack({
+      id: 'play-drum-halftime-trap', name: 'Half-Time · Trap Hats', kicker: 'Drum library · half-time',
+      credit: VIDEO_CREDIT, bpm: 140, voices: V909,
+      desc: 'Half-time kick and snare with 16th-note closed hats across two bars and an open-hat lift at the end of each bar.',
+      bars: [
+        { 0: [1], 1: [9], 4: ALL16, 5: [15] },
+        { 0: [5], 1: [9], 4: ALL16, 5: [15] }
+      ], meta: '2 bars · trap half-time · 909 kit'
+    });
+    addDrumPack({
+      id: 'play-drum-four-sync', name: '4/4 Syncopation · Claps', kicker: 'Drum library · syncopation',
+      credit: VIDEO_CREDIT, bpm: 128, voices: V909,
+      desc: 'Four-on-the-floor with syncopated claps on the last 16th of beat 1 and the offbeat of beat 2, repeated through the bar; bar 2 moves the claps for variation.',
+      bars: [
+        { 0: [1,5,9,13], 1: [5,13], 2: [4,7,12,15], 4: [2,4,6,8,10,12,14,16], 5: [3,7,11,15] },
+        { 0: [1,5,9,13], 1: [5,13], 2: [4,6,10,15], 4: [2,4,6,8,10,12,14,16], 5: [3,7,11,15] }
+      ], meta: '2 bars · 4/4 syncopation · 909 kit'
+    });
+    addDrumPack({
+      id: 'play-drum-twostep-sync', name: '2-Step Syncopation · Rims', kicker: 'Drum library · syncopation',
+      credit: VIDEO_CREDIT, bpm: 128, voices: V909,
+      desc: 'Two-step core with rimshots on the last 16th of beat 2 and the second 16th of beat 3; bar 2 adds leading 16ths into the snares and extra kick movement.',
+      bars: [
+        { 0: [1,11], 1: [5,13], 3: [8,10], 4: [3,7,9,15] },
+        { 0: [1,3,7,11], 1: [5,13], 3: [4,8,10,12,16], 4: [3,7,9,15] }
+      ], meta: '2 bars · 2-step syncopation · 909 kit'
+    });
+    addDrumPack({
+      id: 'play-drum-swing8', name: '1/8 Swing · House', kicker: 'Drum library · swing',
+      credit: VIDEO_CREDIT, bpm: 126, voices: V909,
+      desc: 'Four-on-the-floor with open hats on every offbeat eighth; the second eighth of each beat is delayed for an 1/8-note swing feel.',
+      bars: [{ 0: [1,5,9,13], 1: [5,13], 5: [3,7,11,15] }],
+      swingSteps: [2, 6], swingAmount: 30, meta: '1 bar · 1/8 swing · 909 kit'
+    });
+    addDrumPack({
+      id: 'play-drum-swing16', name: '1/16 Swing · House', kicker: 'Drum library · swing',
+      credit: VIDEO_CREDIT, bpm: 126, voices: V909,
+      desc: 'Four-on-the-floor with offbeat open hats and closed hats on every second 16th; those 16ths are delayed for a shuffled 1/16-note groove.',
+      bars: [{ 0: [1,5,9,13], 1: [5,13], 4: [2,4,6,8,10,12,14,16], 5: [3,7,11,15] }],
+      swingSteps: [1, 3, 5, 7], swingAmount: 25, meta: '1 bar · 1/16 swing house · 909 kit'
+    });
+    addDrumPack({
+      id: 'play-drum-swing16-twostep', name: '1/16 Swing · Two-Step', kicker: 'Drum library · swing',
+      credit: VIDEO_CREDIT, bpm: 126, voices: V909,
+      desc: 'The 1/16 swing groove moved onto a two-step kick pattern — open hats on offbeats with shuffled closed 16ths.',
+      bars: [{ 0: [1,11], 1: [5,13], 4: [2,4,6,8,10,12,14,16], 5: [3,7,11,15] }],
+      swingSteps: [1, 3, 5, 7], swingAmount: 25, meta: '1 bar · 1/16 swing two-step · 909 kit'
+    });
+    addDrumPack({
+      id: 'play-drum-variation', name: '2-Bar Variation · Clap Answer', kicker: 'Drum library · variation',
+      credit: VIDEO_CREDIT, bpm: 128, voices: V909,
+      desc: 'A two-bar answer to the four-on-the-floor groove: bar 1 uses the syncopated clap pattern and bar 2 shifts the claps to keep the loop moving.',
+      bars: [
+        { 0: [1,5,9,13], 1: [5,13], 2: [4,7,12,15], 4: [2,4,6,8,10,12,14,16], 5: [3,7,11,15] },
+        { 0: [1,5,9,13], 1: [5,13], 2: [4,6,10,15], 4: [2,4,6,8,10,12,14,16], 5: [3,7,11,15] }
+      ], meta: '2 bars · variation · 909 kit'
+    });
+    addDrumPack({
+      id: 'play-drum-fill', name: '4-Bar Fill · Toms + Crash', kicker: 'Drum library · fill',
+      credit: VIDEO_CREDIT, bpm: 128, voices: V909_FILL,
+      desc: 'Four bars of four-on-the-floor with a crash on the downbeat and a descending hi–mid–low tom fill in the last bar to lead back into the loop.',
+      bars: [
+        { 0: [1,5,9,13], 1: [5,13], 2: [2,4,6,8,10,12,14,16], 3: [3,7,11,15], 4: [1] },
+        { 0: [1,5,9,13], 1: [5,13], 2: [2,4,6,8,10,12,14,16], 3: [3,7,11,15] },
+        { 0: [1,5,9,13], 1: [5,13], 2: [2,4,6,8,10,12,14,16], 3: [3,7,11,15] },
+        { 0: [1,5,9,13], 1: [5,13], 2: [2,4,6,8,10,12,14,16], 3: [3,7,11,15], 5: [11], 6: [13], 7: [15,16] }
+      ], meta: '4 bars · tom fill + crash · 909 kit'
+    });
+    addDrumPack({
+      id: 'play-drum-808-groove', name: '808 Groove · Foundation → Four', kicker: '808 kit · drum library',
+      credit: '808-inspired voices synthesised in Studio; video patterns from Matt Tinkler',
+      bpm: 120, voices: V808,
+      desc: 'The 808 kit in action: bar 1 is the foundation kick/snare, bar 2 opens into four-on-the-floor with 16th hats, offbeat open hats and cowbell.',
+      bars: [
+        { 0: [1], 1: [5,13] },
+        { 0: [1,5,9,13], 1: [5,13], 4: [2,4,6,8,10,12,14,16], 5: [3,7,11,15], 6: [4,12] }
+      ], meta: '2 bars · 808 groove · 808 kit'
+    });
+    addDrumPack({
+      id: 'play-drum-808-halftime', name: '808 Half-Time · Trap Hats', kicker: '808 kit · drum library',
+      credit: '808-inspired voices synthesised in Studio; video patterns from Matt Tinkler',
+      bpm: 140, voices: V808,
+      desc: 'Half-time 808 kick and snare with rolling 16th hats and an open-hat lift — a classic trap starting point.',
+      bars: [
+        { 0: [1], 1: [9], 4: ALL16, 5: [15] },
+        { 0: [5], 1: [9], 4: ALL16, 5: [15] }
+      ], meta: '2 bars · 808 half-time trap · 808 kit'
+    });
+    packs.push({
+      id: 'play-kit-808', cat: 'drumlib', kicker: '808 kit · blank', name: '808 Kit · Blank',
+      credit: '808-inspired drum voices synthesised in Studio',
+      desc: '808 Kick, Snare, Clap, Rim, Closed/Open Hat, Cowbell and Tom loaded on the eight lanes — build a Pattern from scratch.',
+      bpm: 124, rootPc: 0, scaleId: 'minor', voices: [...V808], patterns: [], route: [], pages: [],
+      meta: '8 voices · blank', fx: { rev: 0.10, dly: 0.04, pump: 0.06 }, pageStyle: 'letters', baseStyleId: null
+    });
+    packs.push({
+      id: 'play-kit-909', cat: 'drumlib', kicker: '909 kit · blank', name: '909 Kit · Blank',
+      credit: '909-inspired drum voices synthesised in Studio',
+      desc: '909 Kick, Snare, Clap, Rim, Closed/Open Hat, Low Tom and Crash loaded on the eight lanes — build a Pattern from scratch.',
+      bpm: 124, rootPc: 0, scaleId: 'minor', voices: [...V909], patterns: [], route: [], pages: [],
+      meta: '8 voices · blank', fx: { rev: 0.10, dly: 0.04, pump: 0.06 }, pageStyle: 'letters', baseStyleId: null
     });
   }
 
