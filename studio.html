@@ -1606,6 +1606,49 @@ body.live-editing .live-btn .live-type { color: var(--accent); }
   .more-tile { min-height: 54px; padding: 7px; gap: 6px; }
 }
 
+
+/* ---------- alpha.40 pitch editor: physical keyboard + octave + step strip ---------- */
+.pitch-block { display: flex; flex-direction: column; gap: 4px; }
+.pitch-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.pitch-head .view-title { margin: 0; }
+.pitch-current { margin-top: 3px; font-family: 'IBM Plex Mono', monospace; font-size: 10px; color: var(--muted); letter-spacing: .01em; }
+.pitch-current b { color: var(--accent); font-weight: 700; }
+.pitch-audition { flex: none; height: 34px; min-height: 34px; padding: 0 10px; font-size: 10px; letter-spacing: .04em; text-transform: uppercase; border-color: var(--accent-border); color: var(--accent); }
+.pitch-audition.playing { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
+.pitch-step-strip { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 3px; margin: 4px 0 2px; }
+.pitch-step-strip .note-cell { height: 46px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 0; border-radius: 7px; }
+.pitch-step-strip .note-cell small { font-family: 'IBM Plex Mono', monospace; font-size: 7.5px; font-weight: 500; line-height: 1; color: var(--dim); }
+.pitch-step-strip .note-cell b { font-family: 'IBM Plex Mono', monospace; font-size: 10px; font-weight: 600; line-height: 1.05; white-space: nowrap; }
+.pitch-step-strip .note-cell.off b { color: var(--dim); }
+.pitch-step-strip .note-cell.active { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent-border); }
+.pitch-step-strip .note-cell.active small { color: var(--accent); opacity: .8; }
+.pitch-step-strip .note-cell.active.off b { color: var(--accent); opacity: .62; }
+.pitch-octave-bar { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin: 4px 0 2px; }
+.pitch-octave-bar .btn { flex: none; height: 36px; min-height: 36px; padding: 0 10px; font-size: 10px; white-space: nowrap; }
+.pitch-octave-label { flex: 1; min-width: 0; text-align: center; font-family: 'IBM Plex Mono', monospace; font-size: 10px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pitch-octave-label b { color: var(--text); font-weight: 600; }
+.piano { position: relative; display: flex; height: 116px; margin: 2px 0 4px; padding: 2px; background: #0c0d0f; border: 1px solid var(--line-strong); border-radius: 8px; overflow: hidden; touch-action: manipulation; }
+.piano-key { border: 1px solid #2a2b2e; cursor: pointer; padding: 0; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+.piano-key span { pointer-events: none; }
+.piano-key.white { flex: 1; min-width: 0; height: 100%; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 6px; border-radius: 0 0 5px 5px; background: linear-gradient(#f6f1e4, #ddd6c7); color: #25231f; font-family: 'IBM Plex Mono', monospace; font-size: 9px; font-weight: 600; z-index: 1; }
+.piano-key.white + .piano-key.white { border-left: 0; }
+.piano-key.black { position: absolute; top: 2px; width: 9.4%; height: 64px; transform: translateX(-50%); display: flex; align-items: flex-end; justify-content: center; padding-bottom: 5px; border-radius: 0 0 4px 4px; background: linear-gradient(#30343a, #0a0b0d); color: #d8d2c4; font-family: 'IBM Plex Mono', monospace; font-size: 7px; font-weight: 600; line-height: 1; z-index: 2; box-shadow: 0 2px 4px rgba(0, 0, 0, .55); }
+.piano-key.out-scale, .piano-key:disabled { opacity: .26; cursor: default; }
+.piano-key.active { background: var(--accent) !important; color: var(--accent-ink) !important; border-color: var(--accent) !important; opacity: 1 !important; }
+.piano-key.black.active { box-shadow: 0 0 10px var(--accent-border); }
+.piano-key:not(:disabled):active { filter: brightness(1.08); }
+.pitch-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 2px; }
+.pitch-auto-btn { flex: none; height: 32px; min-height: 32px; padding: 0 10px; border-radius: 7px; border: 1px solid var(--line); background: var(--well); color: var(--muted); font-family: 'Barlow', sans-serif; font-size: 10px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; cursor: pointer; touch-action: manipulation; }
+.pitch-auto-btn.on { border-color: var(--accent-border); background: var(--accent-soft); color: var(--accent); }
+.pitch-foot .hint { margin: 0; font-size: 10px; text-align: right; line-height: 1.3; }
+@media (max-width: 350px) {
+  .pitch-step-strip .note-cell b { font-size: 9px; }
+  .pitch-audition { padding: 0 7px; font-size: 9px; }
+  .piano { height: 104px; }
+  .piano-key.black { height: 58px; }
+  .pitch-octave-bar .btn { padding: 0 7px; }
+}
+
 </style>
 </head>
 <body>
@@ -2106,6 +2149,8 @@ const state = {
   _deviceFlags: null,
   notes: [],
   noteEditStep: 0,
+  noteOctave: null,
+  noteAutoNext: true,
   fillPage: 'main',
   playGroup: 0,
   playPreset: 0,
@@ -6848,6 +6893,7 @@ function refreshLaneSheetLive() {
   const ch = state.laneSheetCh;
   const voiceName = playLaneName(voiceOf(ch));
   if (!title || title.textContent !== `${voiceName} · CH${ch + 1}`) return;
+  refreshPitchAuditionButton();
   const status = document.getElementById('laneSheetStatus');
   const pips = document.getElementById('laneSheetPips');
   if (!status || !pips) return;
@@ -6904,24 +6950,8 @@ function openLaneLoopSheet(ch) {
   const voiceOptions = ['Drums', 'Synth', 'FX', 'Custom'].map(grp => `<optgroup label="${grp === 'Synth' ? 'Synth (VCO / VCA)' : (grp === 'FX' ? 'FX (one-shot)' : (grp === 'Custom' ? 'Custom samples (module storage)' : grp))}">${VOICES.filter(v => v.group === grp).map(v => `<option value="${v.id}" ${v.id === state.voices[ch] ? 'selected' : ''}>${v.name}</option>`).join('')}</optgroup>`).join('');
   let pitchBlock = '';
   if (synth) {
-    const line = activeSteps(state.group, state.preset, ch);
-    let cells = '';
-    for (let s = 0; s < 8; s++) {
-      cells += `<button class="note-cell ${s === editStep ? 'active' : ''} ${line[s] === 0 ? 'off' : ''}" data-action="note-select" data-ch="${ch}" data-step="${s}" aria-label="Step ${s + 1}: ${noteName(notesArr[s])}">${noteName(notesArr[s])}</button>`;
-    }
-    pitchBlock = `<div class="sheet-block">
-      <div class="sheet-row"><div class="view-title">Pitch · ${scaleLabel()}</div><span class="hint" style="margin:0">tap a step, then − +</span></div>
-      <div class="note-grid">${cells}</div>
-      <div class="sheet-row" style="justify-content:flex-start;gap:8px;margin-top:2px">
-        <div class="repeat-ctrl">
-          <button data-action="note-dec" data-ch="${ch}" aria-label="Lower pitch one scale step">−</button>
-          <span class="repeat-val" id="noteEditVal">${noteName(notesArr[editStep])}</span>
-          <button data-action="note-inc" data-ch="${ch}" aria-label="Raise pitch one scale step">+</button>
-        </div>
-        <span class="hint" style="margin:0">Step ${editStep + 1} · ${vName}</span>
-      </div>
-      <p class="hint" style="margin-top:2px">Notes snap to <b>${scaleLabel()}</b>. <b>Trigger</b> = short VCA envelope · <b>Gate</b> = held VCA envelope. Off steps keep their note.</p>
-    </div>`;
+    state.noteOctave = pitchOctaveRange(notesArr[editStep]);
+    pitchBlock = `<div class="sheet-block">${pitchEditorHtml(ch)}</div>`;
   }
   let laneChips = '';
   for (let i = 0; i < 8; i++) {
@@ -6986,8 +7016,108 @@ function openLaneLoopSheet(ch) {
   refreshLaneSheetLive();
 }
 
+function clampPitchMidi(m) { return Math.max(12, Math.min(108, Math.round(Number(m) || 48))); }
+function pitchOctaveRange(midi) { return Math.max(0, Math.min(8, Math.floor(clampPitchMidi(midi) / 12) - 1)); }
+function currentPitchOctave(ch) {
+  const notesArr = state.notes[state.group][state.preset][ch];
+  const editStep = Math.max(0, Math.min(7, state.noteEditStep || 0));
+  const oct = state.noteOctave == null ? pitchOctaveRange(notesArr[editStep]) : state.noteOctave;
+  return Math.max(0, Math.min(8, Math.round(Number(oct) || 0)));
+}
+function pitchCurrentText(ch) {
+  const notesArr = state.notes[state.group][state.preset][ch];
+  const line = state.cave[state.group][state.preset][ch];
+  const editStep = Math.max(0, Math.min(7, state.noteEditStep || 0));
+  const v = line[editStep];
+  return `Step ${editStep + 1} · <b>${noteName(notesArr[editStep])}</b> · ${v === 0 ? 'Off' : (v === 9 ? 'Hold' : 'Hit')}`;
+}
+function pitchStepStripHtml(ch) {
+  const notesArr = state.notes[state.group][state.preset][ch];
+  const line = state.cave[state.group][state.preset][ch];
+  const editStep = Math.max(0, Math.min(7, state.noteEditStep || 0));
+  let out = '';
+  for (let s = 0; s < 8; s++) {
+    const on = line[s] !== 0;
+    out += `<button type="button" class="note-cell pitch-step ${s === editStep ? 'active' : ''} ${on ? '' : 'off'}" data-action="note-select" data-ch="${ch}" data-step="${s}" aria-label="Step ${s + 1}: ${noteName(notesArr[s])}${on ? '' : ' (off)'}" aria-pressed="${s === editStep}"><small>${s + 1}</small><b>${noteName(notesArr[s])}</b></button>`;
+  }
+  return out;
+}
+function pitchOctaveBarHtml(ch) {
+  const oct = currentPitchOctave(ch);
+  const range = oct >= 8 ? `C8` : `C${oct}–B${oct}`;
+  return `<button type="button" class="btn ghost" data-action="note-octave-dec" data-ch="${ch}" aria-label="Octave down" ${oct <= 0 ? 'disabled' : ''}>− Oct</button>
+    <span class="pitch-octave-label" id="pitchOctaveLabel"><b>Oct ${oct}</b> · ${range}</span>
+    <button type="button" class="btn ghost" data-action="note-octave-inc" data-ch="${ch}" aria-label="Octave up" ${oct >= 8 ? 'disabled' : ''}>Oct +</button>`;
+}
+function pianoKeyboardHtml(ch) {
+  const notesArr = state.notes[state.group][state.preset][ch];
+  const editStep = Math.max(0, Math.min(7, state.noteEditStep || 0));
+  const oct = currentPitchOctave(ch);
+  const note = notesArr[editStep];
+  const whites = [[0, 'C'], [2, 'D'], [4, 'E'], [5, 'F'], [7, 'G'], [9, 'A'], [11, 'B']];
+  let white = '';
+  whites.forEach(([pc, label]) => {
+    const midi = (oct + 1) * 12 + pc;
+    const ok = midi >= 12 && midi <= 108 && isNoteInScale(midi);
+    white += `<button type="button" class="piano-key white ${ok ? 'in-scale' : 'out-scale'} ${midi === note ? 'active' : ''}" data-action="note-key" data-ch="${ch}" data-midi="${midi}" aria-label="${noteName(midi)}${ok ? '' : ' — not in scale'}" ${ok ? '' : 'disabled'}><span>${label}</span></button>`;
+  });
+  const blacks = [[1, 1], [3, 2], [6, 4], [8, 5], [10, 6]];
+  let black = '';
+  blacks.forEach(([pc, after]) => {
+    const midi = (oct + 1) * 12 + pc;
+    const ok = midi >= 12 && midi <= 108 && isNoteInScale(midi);
+    black += `<button type="button" class="piano-key black ${ok ? 'in-scale' : 'out-scale'} ${midi === note ? 'active' : ''}" style="left:${(after * 100 / 7).toFixed(3)}%" data-action="note-key" data-ch="${ch}" data-midi="${midi}" aria-label="${noteName(midi)}${ok ? '' : ' — not in scale'}" ${ok ? '' : 'disabled'}><span>${NOTE_NAMES[pc]}</span></button>`;
+  });
+  return white + black;
+}
+function pitchEditorHtml(ch) {
+  return `<div class="pitch-block" data-ch="${ch}">
+    <div class="pitch-head">
+      <div><div class="view-title">Pitch · ${escHtml(scaleLabel())}</div><div class="pitch-current" id="pitchCurrent">${pitchCurrentText(ch)}</div></div>
+      <button type="button" class="btn ghost pitch-audition ${state.playing ? 'playing' : ''}" data-action="pitch-audition-toggle" aria-pressed="${!!state.playing}">${state.playing ? '■ Stop' : '▶ Audition'}</button>
+    </div>
+    <div class="pitch-step-strip" id="pitchStepStrip">${pitchStepStripHtml(ch)}</div>
+    <div class="pitch-octave-bar" id="pitchOctaveBar">${pitchOctaveBarHtml(ch)}</div>
+    <div class="piano" id="pitchKeyboard" role="group" aria-label="Pitch keyboard, ${escHtml(scaleLabel())}">${pianoKeyboardHtml(ch)}</div>
+    <div class="pitch-foot">
+      <button type="button" class="pitch-auto-btn ${state.noteAutoNext ? 'on' : ''}" data-action="note-auto-next" aria-pressed="${!!state.noteAutoNext}">Auto-next</button>
+      <span class="hint">${state.noteAutoNext ? 'Tap a key to set the step · moves to next' : 'Tap a key to set the selected step'}</span>
+    </div>
+  </div>`;
+}
+function refreshPitchAuditionButton() {
+  const aud = sheet.querySelector('#sheet [data-action="pitch-audition-toggle"], [data-action="pitch-audition-toggle"]');
+  if (!aud) return;
+  aud.classList.toggle('playing', !!state.playing);
+  aud.setAttribute('aria-pressed', String(!!state.playing));
+  aud.textContent = state.playing ? '■ Stop' : '▶ Audition';
+}
+function refreshPitchEditor(ch) {
+  if (!voiceIsSynth(ch)) return;
+  const strip = document.getElementById('pitchStepStrip');
+  if (!strip) return;
+  strip.innerHTML = pitchStepStripHtml(ch);
+  const bar = document.getElementById('pitchOctaveBar');
+  if (bar) bar.innerHTML = pitchOctaveBarHtml(ch);
+  const kb = document.getElementById('pitchKeyboard');
+  if (kb) {
+    kb.innerHTML = pianoKeyboardHtml(ch);
+    kb.setAttribute('aria-label', `Pitch keyboard, ${scaleLabel()}`);
+  }
+  const cur = document.getElementById('pitchCurrent');
+  if (cur) cur.innerHTML = pitchCurrentText(ch);
+  const auto = sheet.querySelector('.pitch-auto-btn');
+  if (auto) {
+    auto.classList.toggle('on', !!state.noteAutoNext);
+    auto.setAttribute('aria-pressed', String(!!state.noteAutoNext));
+  }
+  const hint = sheet.querySelector('.pitch-foot .hint');
+  if (hint) hint.textContent = state.noteAutoNext ? 'Tap a key to set the step · moves to next' : 'Tap a key to set the selected step';
+  refreshPitchAuditionButton();
+}
 function refreshNoteEditor(ch) {
   if (!voiceIsSynth(ch)) return;
+  if (document.getElementById('pitchKeyboard')) { refreshPitchEditor(ch); return; }
   const notesArr = state.notes[state.group][state.preset][ch];
   const line = activeSteps(state.group, state.preset, ch);
   const editStep = Math.max(0, Math.min(7, state.noteEditStep || 0));
@@ -9350,8 +9480,49 @@ function doAction(action, el) {
       break;
     }
     case 'note-select': {
-      state.noteEditStep = +el.dataset.step;
-      refreshNoteEditor(+el.dataset.ch);
+      const ch = +el.dataset.ch;
+      const step = Math.max(0, Math.min(7, +el.dataset.step || 0));
+      state.noteEditStep = step;
+      if (document.getElementById('pitchKeyboard')) {
+        const notesArr = state.notes[state.group][state.preset][ch];
+        state.noteOctave = pitchOctaveRange(notesArr[step]);
+        refreshPitchEditor(ch);
+      } else {
+        refreshNoteEditor(ch);
+      }
+      break;
+    }
+    case 'note-key': {
+      const ch = +el.dataset.ch, midi = +el.dataset.midi;
+      if (!Number.isFinite(midi) || midi < 12 || midi > 108 || !isNoteInScale(midi)) break;
+      const g = state.group, p = state.preset;
+      const notesArr = state.notes[g][p][ch];
+      const line = state.cave[g][p][ch];
+      const step = Math.max(0, Math.min(7, state.noteEditStep || 0));
+      notesArr[step] = midi;
+      if (line[step] === 0) line[step] = 1; // tap a key on an off step to turn it on
+      state.noteOctave = pitchOctaveRange(midi);
+      playVoice(ch, false, midi);
+      if (state.noteAutoNext && step < 7) state.noteEditStep = step + 1;
+      renderTab();
+      refreshPitchEditor(ch);
+      break;
+    }
+    case 'note-octave-dec':
+    case 'note-octave-inc': {
+      const ch = +el.dataset.ch;
+      state.noteOctave = Math.max(0, Math.min(8, currentPitchOctave(ch) + (action === 'note-octave-inc' ? 1 : -1)));
+      refreshPitchEditor(ch);
+      break;
+    }
+    case 'note-auto-next': {
+      state.noteAutoNext = !state.noteAutoNext;
+      if (state.laneSheetCh !== null && state.laneSheetCh !== undefined) refreshPitchEditor(state.laneSheetCh);
+      break;
+    }
+    case 'pitch-audition-toggle': {
+      togglePlayback();
+      if (state.laneSheetCh !== null && state.laneSheetCh !== undefined) refreshPitchEditor(state.laneSheetCh);
       break;
     }
     case 'note-dec':
