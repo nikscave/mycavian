@@ -1747,6 +1747,10 @@ body.live-editing .live-btn .live-type { color: var(--accent); }
 .pattern-page-grid .bank-cell { min-height: 46px; }
 .pattern-tiles-grid { grid-template-columns: 36px repeat(8, minmax(0, 1fr)); gap: 3px; margin-top: 2px; }
 .pattern-tiles-grid .bank-cell { min-height: 46px; }
+.pattern-tiles-grid .bank-g.page-g { min-height: 46px; padding: 0 1px; flex-direction: column; gap: 1px; font-size: 7px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; line-height: 1; }
+.pattern-tiles-grid .bank-g.page-g b { font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 600; letter-spacing: 0; }
+.pattern-tiles-grid.slot-grid .bank-g.page-g { min-height: 38px; font-size: 6px; }
+.pattern-tiles-grid.slot-grid .bank-g.page-g b { font-size: 9.5px; }
 .pattern-tiles-grid .bank-p.active { color: var(--accent); }
 .pattern-tiles-grid .bank-p.playing { color: var(--accent); }
 .pattern-tiles-grid .bank-cell.is-empty { opacity: .28; }
@@ -3013,6 +3017,7 @@ function patternTilesHtml(g, opts = {}) {
     const playing = state.playing && state.playGroup === g && state.playPreset === p;
     h += `<div class="bank-p ${active ? 'active' : ''} ${playing ? 'playing' : ''}">${letters[p]}</div>`;
   }
+  h += `<div class="bank-g page-g picked-bank"><span>Bank</span><b>${g + 1}</b></div>`;
   for (let p = 0; p < 8; p++) {
     const active = activeG === g && activeP === p;
     const playing = state.playing && state.playGroup === g && state.playPreset === p;
