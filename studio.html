@@ -1665,6 +1665,70 @@ body.live-editing .live-btn .live-type { color: var(--accent); }
   .pitch-octave-bar .btn { padding: 0 7px; }
 }
 
+
+/* ---------- lane-first Patterns matrix (rows = lanes, columns = Patterns A–H) ---------- */
+.bank-head .page-pill { flex: none; display: inline-flex; align-items: center; gap: 5px; min-height: 34px; height: 34px; padding: 0 9px; border-radius: 8px; font-family: 'IBM Plex Mono', monospace; font-size: 9px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--text); }
+.bank-head .page-pill span:last-child { color: var(--muted); font-size: 10px; }
+.page-tabs { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 4px; margin: 8px 0 10px; }
+.page-tab { position: relative; min-height: 36px; border-radius: 7px; border: 1px solid var(--line-soft); background: var(--surface); color: var(--muted); font-family: 'IBM Plex Mono', monospace; font-size: 10px; font-weight: 600; cursor: pointer; touch-action: manipulation; }
+.page-tab.has-content::after { content: ''; position: absolute; left: 50%; bottom: 4px; width: 3px; height: 3px; margin-left: -1.5px; border-radius: 50%; background: var(--accent); opacity: .85; }
+.page-tab.active { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+.page-tab:disabled { opacity: .35; cursor: default; }
+.page-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 10px; }
+.page-card { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-height: 52px; padding: 8px 10px; border-radius: 9px; border: 1px solid var(--line-soft); background: var(--surface); color: var(--text); text-align: left; cursor: pointer; touch-action: manipulation; }
+.page-card b { font-family: 'IBM Plex Mono', monospace; font-size: 10px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; }
+.page-card small { color: var(--muted); font-size: 9.5px; }
+.page-card.active { border-color: var(--accent); background: var(--accent-soft); }
+.page-card.active b { color: var(--accent); }
+.lane-pattern-grid { grid-template-columns: 40px repeat(8, minmax(0, 1fr)); gap: 3px; margin-top: 2px; }
+.lane-pattern-grid .bank-corner { min-width: 0; }
+.lane-pattern-grid .bank-p { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; min-height: 24px; padding-bottom: 0; line-height: 1; }
+.lane-pattern-grid .bank-p .bp-letter { font-size: 10px; font-weight: 600; letter-spacing: .04em; }
+.lane-pattern-grid .bank-p .bp-meta { display: flex; align-items: center; justify-content: center; gap: 2px; min-height: 8px; font-size: 7.5px; line-height: 1; color: var(--muted); }
+.lane-pattern-grid .bank-p .bp-count { color: var(--accent); font-weight: 600; }
+.lane-pattern-grid .bank-p .bp-play { color: var(--accent); font-size: 8px; }
+.lane-pattern-grid .bank-p .bp-rig { color: var(--accent); font-size: 6px; font-weight: 600; letter-spacing: .02em; }
+.lane-pattern-grid .bank-p .bp-rig.stale { color: var(--gate); }
+.lane-pattern-grid .bank-p.active .bp-letter { color: var(--accent); text-shadow: 0 0 8px var(--accent-border); }
+.lane-pattern-grid .bank-p.playing .bp-letter { color: var(--accent); }
+.lane-pattern-grid .bank-g.lane-g { min-height: 38px; padding: 0 2px; font-family: 'Barlow Condensed', sans-serif; font-size: 8.5px; font-weight: 700; letter-spacing: .02em; text-transform: uppercase; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; line-height: 1; text-align: center; }
+.lane-pattern-grid .bank-g.lane-g.selected-g { border-color: var(--accent-border); color: var(--text); }
+.lane-pattern-grid .bank-cell { min-height: 38px; display: flex; align-items: center; justify-content: center; padding: 0 3px; }
+.lane-stripe { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 1.5px; width: 100%; align-items: center; pointer-events: none; }
+.lane-stripe i { height: 11px; border-radius: 1.5px; background: var(--line-soft); opacity: .4; }
+.lane-stripe i.mt { background: var(--trig); opacity: .95; }
+.lane-stripe i.mg { background: var(--gate); opacity: 1; }
+.bank-cell:not(.has-lane) .lane-stripe i { height: 3px; opacity: .45; }
+.bank-cell.active .lane-stripe i:not(.mt):not(.mg) { opacity: .7; }
+.lane-pattern-grid .bank-cell.active { background: var(--accent-soft); }
+.lane-pattern-grid .bank-cell .play-badge { top: 2px; left: 3px; }
+.lane-pattern-grid .bank-cell.is-empty { opacity: .28; }
+.sheet .lane-pattern-grid .bank-cell, .sheet .lane-pattern-grid .bank-g { min-height: 42px; }
+@media (max-width: 350px) {
+  .lane-pattern-grid { grid-template-columns: 34px repeat(8, minmax(0, 1fr)); gap: 2px; }
+  .lane-pattern-grid .bank-g.lane-g { font-size: 7.5px; }
+  .lane-pattern-grid .bank-cell { padding: 0 2px; }
+  .lane-stripe { gap: 1px; }
+}
+
+/* keep the existing 8×8 pattern-thumbnail language in Patterns & pickers */
+.lane-pattern-grid .bank-p { position: relative; min-height: 46px; justify-content: flex-start; padding-top: 3px; overflow: hidden; }
+.lane-pattern-grid .bank-p.active { border: 1px solid var(--accent-border); border-radius: 6px; background: var(--accent-soft); }
+.lane-pattern-grid .bank-p .bp-thumb { position: absolute; left: 4px; right: 4px; top: 21px; bottom: 4px; pointer-events: none; }
+.lane-pattern-grid .bank-p .bp-thumb .mini { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(8, 1fr); gap: .5px; }
+.lane-pattern-grid .bank-p .bp-thumb .mini i { border-radius: 1px; background: transparent; }
+.lane-pattern-grid .bank-p .bp-thumb .mini i.mt { background: var(--trig); opacity: .92; }
+.lane-pattern-grid .bank-p .bp-thumb .mini i.mg { background: var(--gate); }
+.lane-pattern-grid .bank-p .bp-letter { position: relative; z-index: 1; }
+.lane-pattern-grid .bank-p .bp-meta { position: relative; z-index: 1; min-height: 9px; }
+.pattern-tiles-grid { grid-template-columns: 36px repeat(8, minmax(0, 1fr)); gap: 3px; margin-top: 2px; }
+.pattern-tiles-grid .bank-cell { min-height: 46px; }
+.pattern-tiles-grid .bank-p.active { color: var(--accent); }
+.pattern-tiles-grid .bank-p.playing { color: var(--accent); }
+.pattern-tiles-grid .bank-cell.is-empty { opacity: .28; }
+.pattern-tiles-grid .bank-cell:not(.has-pattern)::after { content: '·'; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--dim); font-size: 13px; }
+.pattern-tiles-grid.slot-grid { grid-template-columns: 30px repeat(8, minmax(0, 1fr)); }
+.pattern-tiles-grid.slot-grid .bank-cell { min-height: 44px; }
 </style>
 </head>
 <body>
@@ -1686,14 +1750,14 @@ body.live-editing .live-btn .live-type { color: var(--accent); }
   </header>
 
   <div class="context-row">
-    <div class="slot-stepper" role="group" aria-label="Bank slot navigation">
-      <button class="context-pill" data-action="open-slot-picker" aria-label="Choose one of 64 Patterns">
+    <div class="slot-stepper" role="group" aria-label="Pattern navigation">
+      <button class="context-pill" data-action="open-slot-picker" aria-label="Choose a Pattern">
         <span class="ctx-left">
           <span class="ctx-dot"></span>
-          <span class="ctx-main" id="ctxMain">B1 · P1</span>
-          <span class="ctx-sub" id="ctxSub">Bank 1 / Pattern 1</span>
+          <span class="ctx-main" id="ctxMain">Pattern A</span>
+          <span class="ctx-sub" id="ctxSub">Loop Pattern</span>
         </span>
-        <span class="ctx-right"><span id="ctxRightLabel">Slots</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span>
+        <span class="ctx-right"><span id="ctxRightLabel">Patterns</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span>
       </button>
     </div>
   </div>
@@ -1775,9 +1839,9 @@ const ACTION_TYPES = {
   'mute-toggle': { label: 'Channel mute', desc: 'Latch-mute the chosen channels: tap once to mute, tap again to unmute. Other channels stay unchanged.' },
   'unmute-all': { label: 'Unmute all', desc: 'Bring every channel back in with one press.' },
   'transport': { label: 'Transport', desc: 'Play, stop, or toggle the transport.' },
-  'pattern-load': { label: 'Load Pattern', desc: 'Send playback to a chosen Bank · Pattern and loop it. Follow Lanes decides whether the editor comes along.' },
-  'pattern-next': { label: 'Next Pattern', desc: 'Step playback to the next Pattern in the current Bank (wraps at P8).' },
-  'pattern-prev': { label: 'Prev Pattern', desc: 'Step playback to the previous Pattern in the current Bank (wraps at P1).' },
+  'pattern-load': { label: 'Load Pattern', desc: 'Send playback to a chosen Pattern on a page and loop it. Follow Lanes decides whether the editor comes along.' },
+  'pattern-next': { label: 'Next Pattern', desc: 'Step playback to the next Pattern on the current page (wraps A–H).' },
+  'pattern-prev': { label: 'Prev Pattern', desc: 'Step playback to the previous Pattern on the current page (wraps A–H).' },
   'route-mode': { label: 'Loop mode', desc: 'Switch between looping the edited Pattern and playing the Track from part 1.' }
 };
 const ACTION_TYPE_ORDER = ['mute-scene', 'mute-toggle', 'unmute-all', 'transport', 'pattern-load', 'pattern-next', 'pattern-prev', 'route-mode'];
@@ -1825,7 +1889,7 @@ function defaultActionName(type, params) {
     }
     case 'unmute-all': return 'Full Mix';
     case 'transport': return p.mode === 'start' ? 'Start' : (p.mode === 'stop' ? 'Stop' : 'Start / Stop');
-    case 'pattern-load': return `Load B${(p.g ?? 0) + 1}·P${(p.p ?? 0) + 1}`;
+    case 'pattern-load': return `Load ${sectionShort(p.g ?? 0, p.p ?? 0)}`;
     case 'pattern-next': return 'Next Pattern';
     case 'pattern-prev': return 'Prev Pattern';
     case 'route-mode': return p.mode === 'loop' ? 'Loop Pattern' : (p.mode === 'toggle' ? 'Loop / Track' : 'Play Track');
@@ -2433,7 +2497,7 @@ function rigSyncInfo(g, p) {
   const key = `${g}_${p}`;
   const has = Object.prototype.hasOwnProperty.call(state.rig, key);
   const synced = has && state.rig[key] === rigSignature(g, p);
-  return { key, name: `B${g + 1}·P${p + 1}`, has, synced, stale: has && !synced };
+  return { key, name: sectionShort(g, p), has, synced, stale: has && !synced };
 }
 function rigHintText(g, p) {
   if (state.rigLinked) return `<b>Rig linked</b> — edits apply live.`;
@@ -2730,6 +2794,114 @@ function finishAuditionRecording(opts = {}) {
   return true;
 }
 
+function patternLetter(p) { return 'ABCDEFGH'[p] || `P${p + 1}`; }
+function patternPageCount(g) {
+  let n = 0;
+  for (let p = 0; p < 8; p++) if (densityOf(g, p) > 0) n++;
+  return n;
+}
+function pageTabsHtml(activeG, action, opts = {}) {
+  let h = `<div class="page-tabs" role="tablist" aria-label="Pattern pages">`;
+  for (let g = 0; g < 8; g++) {
+    const count = patternPageCount(g);
+    const on = g === activeG;
+    const dis = opts.disableEmpty && count === 0 && !on;
+    h += `<button class="page-tab ${on ? 'active' : ''} ${count ? 'has-content' : ''}" data-action="${action}" data-g="${g}" role="tab" aria-selected="${on}" aria-label="Page ${g + 1}${count ? `, ${count} Pattern${count === 1 ? '' : 's'}` : ', empty'}" ${dis ? 'disabled' : ''}>${g + 1}</button>`;
+  }
+  h += `</div>`;
+  return h;
+}
+
+function patternTilesHtml(g, opts = {}) {
+  const action = opts.action || 'slot-pick';
+  const letters = 'ABCDEFGH';
+  const routeCounts = opts.routeCounts || {};
+  const activeG = opts.activeG, activeP = opts.activeP;
+  const showRig = opts.showRig !== false && !state.rigLinked;
+  let h = `<div class="bank-grid pattern-tiles-grid ${opts.className || ''}" role="group" aria-label="Patterns A to H">`;
+  h += `<div></div>`;
+  for (let p = 0; p < 8; p++) {
+    const active = activeG === g && activeP === p;
+    const playing = state.playing && state.playGroup === g && state.playPreset === p;
+    h += `<div class="bank-p ${active ? 'active' : ''} ${playing ? 'playing' : ''}">${letters[p]}</div>`;
+  }
+  for (let p = 0; p < 8; p++) {
+    const active = activeG === g && activeP === p;
+    const playing = state.playing && state.playGroup === g && state.playPreset === p;
+    const dens = densityOf(g, p);
+    const has = dens > 0;
+    const rc = routeCounts[g + '_' + p] || 0;
+    const rig = showRig ? rigSyncInfo(g, p) : null;
+    const disabled = !!opts.disabledEmpty && !has;
+    const label = `${sectionName(g, p)}, ${has ? dens + '% busy' : 'empty'}${rc ? `, in Track ${rc} times` : ''}${playing ? ', playing now' : ''}${active ? ', selected' : ''}`;
+    const ccls = ['bank-cell', active ? 'active' : '', rc ? 'in-route' : '', has ? 'has-pattern' : '', playing ? 'playing-cell' : '', disabled ? 'is-empty' : ''].filter(Boolean).join(' ');
+    h += `<button class="${ccls}" data-action="${action}" data-g="${g}" data-p="${p}" aria-label="${escHtml(label)}" aria-pressed="${active}" ${disabled ? 'disabled aria-disabled="true"' : ''}>
+      ${playing ? '<span class="play-badge">▶</span>' : ''}
+      ${rc ? `<span class="picker-count">${rc}×</span>` : ''}
+      ${rig && rig.synced ? '<span class="rig-badge" aria-hidden="true">RIG</span>' : (rig && rig.stale ? '<span class="rig-badge stale" aria-hidden="true">RIG!</span>' : '')}
+      ${has ? miniPatternHtml(g, p) : ''}
+    </button>`;
+  }
+  h += `</div>`;
+  return h;
+}
+
+function lanePatternMatrixHtml(g, opts = {}) {
+  const action = opts.action || 'bank-cell';
+  const letters = 'ABCDEFGH';
+  const routeCounts = opts.routeCounts || {};
+  const activeG = opts.activeG;
+  const activeP = opts.activeP;
+  const dens = [];
+  for (let p = 0; p < 8; p++) dens[p] = densityOf(g, p);
+  const rigs = [];
+  for (let p = 0; p < 8; p++) rigs[p] = (!state.rigLinked && opts.showRig !== false) ? rigSyncInfo(g, p) : null;
+  const cls = ['bank-grid', 'lane-pattern-grid'];
+  if (opts.compact) cls.push('compact');
+  if (opts.className) cls.push(opts.className);
+  let h = `<div class="${cls.join(' ')}" role="group" aria-label="Lanes by Patterns A to H">`;
+  h += `<div class="bank-corner" aria-hidden="true"></div>`;
+  for (let p = 0; p < 8; p++) {
+    const active = activeG === g && activeP === p;
+    const playing = state.playing && state.playGroup === g && state.playPreset === p;
+    const rc = routeCounts[g + '_' + p] || 0;
+    const rig = rigs[p];
+    let meta = '';
+    if (playing) meta += '<span class="bp-play" aria-hidden="true">▶</span>';
+    if (rc) meta += `<span class="bp-count">${rc}×</span>`;
+    if (rig && rig.synced) meta += '<span class="bp-rig">RIG</span>';
+    else if (rig && rig.stale) meta += '<span class="bp-rig stale">RIG!</span>';
+    h += `<div class="bank-p ${active ? 'active' : ''} ${playing ? 'playing' : ''}" data-col="${p}" title="${escHtml(sectionName(g, p))}${rc ? ` · in Track ${rc}×` : ''}"><span class="bp-letter">${letters[p]}</span><span class="bp-meta">${meta}</span><span class="bp-thumb" aria-hidden="true">${miniPatternHtml(g, p)}</span></div>`;
+  }
+  for (let c = 0; c < 8; c++) {
+    const vInfo = voiceOf(c);
+    const laneName = playLaneName(vInfo);
+    const laneLabel = laneShortLabel(vInfo);
+    const rowSel = opts.selectedChannel === c ? ' selected-g' : '';
+    h += `<div class="bank-g lane-g${rowSel}" title="${escHtml(laneName)} · CH${c + 1}" aria-hidden="true">${escHtml(laneLabel)}</div>`;
+    for (let p = 0; p < 8; p++) {
+      const active = activeG === g && activeP === p;
+      const playing = state.playing && state.playGroup === g && state.playPreset === p;
+      const has = dens[p] > 0;
+      const rc = routeCounts[g + '_' + p] || 0;
+      const line = state.cave[g][p][c];
+      let hits = 0;
+      let stripe = '';
+      for (let s = 0; s < 8; s++) {
+        const val = line[s];
+        if (val !== 0) hits++;
+        stripe += `<i class="${val === 1 ? 'mt' : (val === 9 ? 'mg' : '')}"></i>`;
+      }
+      const disabled = !!opts.disabledEmpty && !has;
+      const label = `${sectionName(g, p)}, ${laneName} lane${hits ? ', ' + hits + ' hit' + (hits === 1 ? '' : 's') : ', empty'}${rc ? `, in Track ${rc} times` : ''}${playing ? ', playing now' : ''}${active ? ', selected' : ''}`;
+      const ccls = ['bank-cell', 'lane-cell', active ? 'active' : '', rc ? 'in-route' : '', has ? 'has-pattern' : '', hits ? 'has-lane' : '', playing ? 'playing-cell' : '', disabled ? 'is-empty' : ''].filter(Boolean).join(' ');
+      h += `<button class="${ccls}" data-action="${action}" data-g="${g}" data-p="${p}" data-ch="${c}" aria-label="${escHtml(label)}" aria-pressed="${active}" ${disabled ? 'disabled aria-disabled="true"' : ''}>${(playing && c === 0) ? '<span class="play-badge">▶</span>' : ''}<span class="lane-stripe" aria-hidden="true">${stripe}</span></button>`;
+    }
+  }
+  h += `</div>`;
+  return h;
+}
+
 function renderBanks() {
   const routeCounts = {};
   state.route.forEach(r => { const k = r.g + '_' + r.p; routeCounts[k] = (routeCounts[k] || 0) + 1; });
@@ -2737,18 +2909,20 @@ function renderBanks() {
   const copyTarget = hasSrc ? nextEmptyPatternSlot(state.group, state.preset) : null;
   const copyLabel = copyTarget
     ? `Copy ${sectionShort(state.group, state.preset)} → ${sectionShort(copyTarget.g, copyTarget.p)}`
-    : (hasSrc ? 'All 64 Patterns full' : 'Tap pads to build a Pattern first');
+    : (hasSrc ? 'All Patterns full' : 'Tap pads to build a Pattern first');
   const rec = state.recordSession;
   const anyPatterns = Array.from({ length: 8 }, (_, g) => bankHasContent(g)).some(Boolean);
   const recStatus = rec ? recordStatusText()
     : (!anyPatterns ? 'Build a Pattern first'
       : (state.route.length ? 'Replaces current Track · Undo available' : 'Audition Patterns, then stop to build a Track'));
+  const pageCount = patternPageCount(state.group);
   let h = `<section class="bank-wrap">
     <div class="bank-head">
       <div>
         <div class="view-title">Patterns</div>
-        <div class="bank-sub">Tap a Pattern to audition it — Copy to vary · Tools for more</div>
+        <div class="bank-sub">Rows are lanes · columns are Patterns A–H · ${pageCount ? `${pageCount} on this page` : 'empty page'}</div>
       </div>
+      <button class="btn ghost page-pill" data-action="open-pattern-pages" aria-label="Choose Pattern page — currently Page ${state.group + 1}"><span>Page ${state.group + 1}</span><span aria-hidden="true">▾</span></button>
     </div>
     <div class="pattern-primary-row">
       <button class="record-btn ${rec ? 'recording' : ''}" data-action="record-audition-toggle" aria-pressed="${rec ? 'true' : 'false'}" ${!rec && !anyPatterns ? 'disabled' : ''} aria-label="${rec ? 'Stop recording and build Track' : 'Record Track from auditioned Patterns'}"><span class="record-dot" aria-hidden="true"></span>${rec ? 'Stop &amp; build Track' : 'Record Track'}</button>
@@ -2760,31 +2934,7 @@ function renderBanks() {
       <button class="btn ghost bank-tools-btn" data-action="open-pattern-tools" aria-label="More Pattern tools">Tools ⋯</button>
       ${state.undo && (state.undo.where === 'style' || state.undo.where === 'pattern') ? `<button class="undo-chip" data-action="undo">↶ Undo ${state.undo.label}</button>` : ''}
     </div>
-    <div class="bank-grid"><div></div>`;
-  const emptyBanks = [];
-  for (let g = 0; g < 8; g++) if (!bankHasContent(g)) emptyBanks.push(g);
-  const visibleBanks = [];
-  for (let g = 0; g < 8; g++) if (state.showEmptyBanks || !emptyBanks.includes(g) || g === state.group) visibleBanks.push(g);
-  for (let p = 0; p < 8; p++) h += `<div class="bank-p">P${p + 1}</div>`;
-  for (const g of visibleBanks) {
-    h += `<div class="bank-g">B${g + 1}</div>`;
-    for (let p = 0; p < 8; p++) {
-      const active = g === state.group && p === state.preset;
-      const playing = state.playing && g === state.playGroup && p === state.playPreset;
-      const dens = densityOf(g, p);
-      const rc = routeCounts[g + '_' + p] || 0;
-      const has = dens > 0;
-      const rig = state.rigLinked ? null : rigSyncInfo(g, p);
-      h += `<button class="bank-cell ${active ? 'active' : ''} ${rc ? 'in-route' : ''} ${has ? 'has-pattern' : ''}" data-action="bank-cell" data-g="${g}" data-p="${p}"
-        aria-label="Bank ${g + 1} pattern ${p + 1}, ${has ? dens + '% busy' : 'empty'}${rc ? `, in Track ${rc} times` : ''}${playing ? ', playing now' : ''}${rig && rig.synced ? ', on rig' : (rig && rig.stale ? ', changed since sent to rig' : '')}" aria-pressed="${active}">
-        ${playing ? '<span class="play-badge">▶</span>' : ''}
-        ${rc ? `<span class="picker-count">${rc}×</span>` : ''}
-        ${rig && rig.synced ? '<span class="rig-badge" aria-hidden="true">RIG</span>' : (rig && rig.stale ? '<span class="rig-badge stale" aria-hidden="true">RIG!</span>' : '')}
-        ${has ? miniPatternHtml(g, p) : ''}
-      </button>`;
-    }
-  }
-  h += `</div>`;
+    ${lanePatternMatrixHtml(state.group, { action: 'bank-cell', activeG: state.group, activeP: state.preset, routeCounts, selectedChannel: state.channel })}`;
   const auditioning = state.playing && !state.routeEnabled && state.group === state.playGroup && state.preset === state.playPreset;
   const trackOn = state.playing && state.routeEnabled && state.route.length;
   const patStatus = rec
@@ -2796,27 +2946,38 @@ function renderBanks() {
         : `Selected ${sectionShort(state.group, state.preset)}`));
   h += `<div class="pattern-footer-row">
       <span class="pattern-now ${rec ? 'recording' : (auditioning ? 'live' : '')}"><span class="pn-dot" aria-hidden="true"></span><span>${escHtml(patStatus)}</span></span>
-      ${emptyBanks.length ? `<button class="btn ghost pattern-empty-toggle" data-action="toggle-empty-banks" aria-label="${state.showEmptyBanks ? 'Hide empty Banks' : `Show ${8 - visibleBanks.length} empty Banks`}">${state.showEmptyBanks ? 'Hide empty' : `${8 - visibleBanks.length} empty`}</button>` : ''}
     </div>
   </section>`;
   return h;
 }
 
+function openPatternPagesSheet() {
+  let h = `<h3 class="sheet-title">Pattern pages</h3>
+    <p class="sheet-sub">Each page holds Patterns A–H. Patterns shows only the current page — choose a page to switch.</p>
+    <div class="page-grid" role="group" aria-label="Pattern pages">`;
+  for (let g = 0; g < 8; g++) {
+    const count = patternPageCount(g);
+    h += `<button class="page-card ${g === state.group ? 'active' : ''}" data-action="pick-pattern-page" data-g="${g}" aria-pressed="${g === state.group}">
+      <b>Page ${g + 1}</b><small>${count ? `${count} Pattern${count === 1 ? '' : 's'} · A–H` : 'Empty · A–H'}</small>
+    </button>`;
+  }
+  h += `</div><p class="hint" style="margin-top:10px">Copy to another page from Tools when A–H is full.</p>
+    <div class="swing-actions" style="margin-top:12px;grid-template-columns:1fr"><button class="btn primary" data-action="close-sheet">Done</button></div>`;
+  openSheet(h);
+}
+
 function openPatternToolsSheet() {
   const hasSrc = densityOf(state.group, state.preset) > 0;
   const nextRow = nextEmptyBankSlot(state.group);
-  const emptyBanks = [];
-  for (let g = 0; g < 8; g++) if (!bankHasContent(g)) emptyBanks.push(g);
-  const newRowLabel = nextRow ? `Copy ${sectionShort(state.group, state.preset)} → new Bank row ${sectionShort(nextRow.g, nextRow.p)}` : 'All other Banks are full';
+  const newRowLabel = nextRow ? `Copy ${sectionShort(state.group, state.preset)} → Page ${nextRow.g + 1} · ${patternLetter(nextRow.p)}` : 'All other pages are full';
   const row = (action, title, sub, extra = '') => `<button class="more-row" data-action="${action}" ${extra}><span class="mr-main"><span><b>${title}</b><small>${sub}</small></span></span><span class="mr-arrow" aria-hidden="true">›</span></button>`;
   openSheet(`<h3 class="sheet-title">Pattern tools</h3>
-    <p class="sheet-sub">Copy, library, songs and bank visibility for the selected Pattern.</p>
+    <p class="sheet-sub">Copy, library and songs for the selected Pattern.</p>
     <div class="more-list">
-      ${row('pattern-copy-new-bank', 'Copy to new Bank row', `${hasSrc ? newRowLabel : 'Current Pattern is empty'}`, `${!hasSrc || !nextRow ? 'disabled' : ''}`)}
+      ${row('pattern-copy-new-bank', 'Copy to another page', `${hasSrc ? newRowLabel : 'Current Pattern is empty'}`, `${!hasSrc || !nextRow ? 'disabled' : ''}`)}
       ${row('open-save-pattern', 'Save Pattern', 'Keep a reusable named Pattern', `${!hasSrc ? 'disabled' : ''}`)}
       ${row('open-pattern-library', `Pattern Library · ${(state.savedPatterns || []).length}`, 'Load or add a saved Pattern')}
-      ${row('open-play-sounds', 'Songs & starters', 'Songs, styles, breaks and pattern banks')}
-      ${emptyBanks.length ? row('toggle-empty-banks', state.showEmptyBanks ? 'Hide empty Banks' : `Show ${emptyBanks.length} empty Bank${emptyBanks.length === 1 ? '' : 's'}`, 'Toggle empty rows below the grid') : ''}
+      ${row('open-play-sounds', 'Songs & starters', 'Songs, styles, breaks and long packs')}
     </div>
     <div class="swing-actions" style="margin-top:12px;grid-template-columns:1fr"><button class="btn primary" data-action="close-sheet">Done</button></div>`);
 }
@@ -2999,7 +3160,7 @@ function openPatternLibrarySheet() {
     h += `<div class="snap-saved-list">`;
     patterns.forEach(pat => {
       const when = pat.updatedAt ? new Date(pat.updatedAt).toLocaleDateString() : '';
-      const src = `B${(pat.sourceG || 0) + 1}·P${(pat.sourceP || 0) + 1}`;
+      const src = sectionShort(pat.sourceG || 0, pat.sourceP || 0);
       h += `<div class="pattern-lib-row">
         <div class="pattern-lib-head"><b>${escHtml(pat.name)}</b><small>${pat.density}% busy · ${pat.bpm} BPM · from ${src}${when ? ' · ' + escHtml(when) : ''}</small></div>
         <div class="pattern-lib-actions">
@@ -3390,7 +3551,7 @@ function deleteSectionPattern(g, p) {
   const uses = state.route.filter(r => r.g === g && r.p === p).length;
   const detail = uses
     ? `Clears its pads and removes ${uses === 1 ? '1 part' : uses + ' parts'} from the Track.`
-    : 'Clears its pads and frees its bank slot.';
+    : 'Clears its pads and frees its pattern slot.';
   if (!window.confirm(`Delete ${name}?\n\n${detail} Undo is available.`)) return null;
 
   const oldIdx = state.routeIndex;
@@ -3473,77 +3634,62 @@ function addRoutePart(g, p) {
   return first ? 'first' : 'added';
 }
 
-function openSlotPicker() {
+let slotPickerGroup = 0;
+let routePickerGroup = 0;
+
+function slotPickerHtml(g) {
   const routeCounts = {};
   state.route.forEach(r => { const k = r.g + '_' + r.p; routeCounts[k] = (routeCounts[k] || 0) + 1; });
-  const letters = 'ABCDEFGH';
-  let h = `<h3 class="sheet-title">64 Patterns</h3>
-    <p class="sheet-sub">Tap any Pattern to select it and loop it. Empty Patterns can be used for new variations.</p>
-    <div class="bank-grid slot-grid"><div></div>`;
-  for (let p = 0; p < 8; p++) h += `<div class="bank-p">${letters[p]}</div>`;
-  for (let g = 0; g < 8; g++) {
-    h += `<div class="bank-g">B${g + 1}</div>`;
-    for (let p = 0; p < 8; p++) {
-      const active = g === state.group && p === state.preset;
-      const playing = state.playing && state.routeEnabled && g === state.playGroup && p === state.playPreset;
-      const dens = densityOf(g, p);
-      const has = dens > 0;
-      const rc = routeCounts[g + '_' + p] || 0;
-      const label = `${sectionName(g, p)}${has ? ', ' + dens + '% busy' : ', empty'}${rc ? `, in Track ${rc} times` : ''}${playing ? ', playing now' : ''}`;
-      h += `<button class="bank-cell ${active ? 'active' : ''} ${rc ? 'in-route' : ''} ${has ? 'has-pattern' : ''}" data-action="slot-pick" data-g="${g}" data-p="${p}" aria-label="${escHtml(label)}" aria-pressed="${active}">
-        ${playing ? '<span class="play-badge">▶</span>' : ''}
-        ${rc ? `<span class="picker-count">${rc}×</span>` : ''}
-        ${has ? miniPatternHtml(g, p) : ''}
-      </button>`;
-    }
-  }
   const copyT = densityOf(state.group, state.preset) > 0 ? nextEmptyPatternSlot(state.group, state.preset) : null;
-  h += `</div>
+  return `<h3 class="sheet-title">Choose Pattern</h3>
+    <p class="sheet-sub">Page ${g + 1} · tap a Pattern thumbnail to select and loop it. Use the page tabs for more patterns.</p>
+    ${pageTabsHtml(g, 'slot-page')}
+    ${patternTilesHtml(g, { action: 'slot-pick', activeG: state.group, activeP: state.preset, routeCounts, className: 'slot-grid', showRig: false })}
     <div class="swing-actions" style="margin-top:12px;grid-template-columns:${copyT ? '1fr 1fr' : '1fr'}">
       ${copyT ? `<button class="btn ghost" data-action="slot-copy-next">Copy to ${sectionShort(copyT.g, copyT.p)}</button>` : ''}
       <button class="btn primary" data-action="close-sheet">Done</button>
     </div>`;
-  openSheet(h);
+}
+function openSlotPicker() {
+  slotPickerGroup = state.group;
+  openSheet(slotPickerHtml(slotPickerGroup));
 }
 
-function openRoutePicker() {
+function routePickerHtml(g) {
+  const routeCounts = {};
+  state.route.forEach(r => { const k = r.g + '_' + r.p; routeCounts[k] = (routeCounts[k] || 0) + 1; });
+  const populated = bankHasContent(g);
   let h = `<h3 class="sheet-title">Pick Patterns</h3>
-    <p class="sheet-sub">Tap Patterns in the order you want them to play. Tap a Pattern again to add another part.</p>
-    <div class="bank-grid"><div></div>`;
-  const populated = [];
-  for (let g = 0; g < 8; g++) if (bankHasContent(g)) populated.push(g);
-  if (!populated.length) {
-    h += `<p class="hint" style="margin-top:14px">No Patterns are populated yet — load a Style or build one in Lanes first.</p>`;
+    <p class="sheet-sub">Tap a populated Pattern to add it to Track. Tap again to add another part.</p>
+    ${pageTabsHtml(g, 'route-page')}`;
+  if (!populated) {
+    h += `<p class="hint" style="margin-top:10px">No Patterns on Page ${g + 1} yet — switch pages or build one in Grid first.</p>`;
   } else {
-    for (let p = 0; p < 8; p++) h += `<div class="bank-p">P${p + 1}</div>`;
-    for (const g of populated) {
-      h += `<div class="bank-g">B${g + 1}</div>`;
-      for (let p = 0; p < 8; p++) {
-        const dens = densityOf(g, p);
-        const has = dens > 0;
-        h += `<button class="bank-cell ${has ? 'has-pattern' : ''}" data-action="route-add-pick" data-g="${g}" data-p="${p}" ${has ? '' : 'disabled aria-disabled="true"'} aria-label="${has ? `Add Bank ${g + 1} pattern ${p + 1}` : `Bank ${g + 1} pattern ${p + 1} is empty`}">${has ? miniPatternHtml(g, p) : ''}</button>`;
-      }
-    }
+    h += patternTilesHtml(g, { action: 'route-add-pick', activeG: state.group, activeP: state.preset, routeCounts, className: 'route-tiles-grid', disabledEmpty: true, showRig: false });
   }
-  h += `</div><p class="hint" id="routePickerSummary"></p>
+  h += `<p class="hint" id="routePickerSummary"></p>
     <div class="swing-actions" style="margin-top:12px;grid-template-columns:1fr">
       <button class="btn primary" data-action="close-sheet">Done</button>
     </div>`;
-  openSheet(h);
+  return h;
+}
+function openRoutePicker() {
+  let firstPop = -1;
+  for (let g = 0; g < 8; g++) if (bankHasContent(g)) { firstPop = g; break; }
+  routePickerGroup = bankHasContent(state.group) ? state.group : (firstPop >= 0 ? firstPop : 0);
+  openSheet(routePickerHtml(routePickerGroup));
   refreshRoutePicker();
 }
-
+function rerenderRoutePicker(keepScroll = false) {
+  if (!sheetBackdrop.classList.contains('open')) return;
+  const body = sheet.querySelector('.sheet-body');
+  const top = keepScroll && body ? body.scrollTop : 0;
+  openSheet(routePickerHtml(routePickerGroup));
+  const nb = sheet.querySelector('.sheet-body');
+  if (nb && top) nb.scrollTop = top;
+  refreshRoutePicker();
+}
 function refreshRoutePicker() {
-  const counts = {};
-  state.route.forEach(r => { const k = r.g + '_' + r.p; counts[k] = (counts[k] || 0) + 1; });
-  document.querySelectorAll('#sheet .bank-cell[data-action="route-add-pick"]').forEach(cell => {
-    const k = cell.dataset.g + '_' + cell.dataset.p;
-    const n = counts[k] || 0;
-    cell.classList.toggle('in-route', n > 0);
-    let badge = cell.querySelector('.picker-count');
-    if (!badge) { badge = document.createElement('span'); badge.className = 'picker-count'; cell.appendChild(badge); }
-    badge.textContent = n > 0 ? n + '×' : '';
-  });
   const summary = document.getElementById('routePickerSummary');
   if (summary) summary.innerHTML = state.route.length
     ? `<b>Track now:</b> ${state.route.map(r => `${routePartMain(r.g, r.p)} <span style="color:var(--accent)">×${r.repeat}</span>`).join(' → ')}` + (state.routeLoopAll ? ' ↺' : '')
@@ -3582,7 +3728,7 @@ function renderSwing() {
       <summary>Copy &amp; clear</summary>
       <div class="swing-actions">
         <button class="btn ghost" data-action="swing-copy-channels">Copy → all channels</button>
-        <button class="btn ghost" data-action="swing-copy-presets">Copy → Bank ${state.group + 1}</button>
+        <button class="btn ghost" data-action="swing-copy-presets">Copy → Page ${state.group + 1}</button>
         <button class="btn ghost danger-soft wide" data-action="swing-clear">Clear channel</button>
       </div>
     </details>
@@ -3636,7 +3782,7 @@ function actionSummary(a) {
       const role = patternPartRole(g, pa);
       const active = !state.routeEnabled && state.playGroup === g && state.playPreset === pa;
       return {
-        meta: `Load Pattern · B${g + 1}·P${pa + 1}${role ? ` (${role})` : ''}, then loop it`,
+        meta: `Load Pattern · ${sectionShort(g, pa)}${role ? ` (${role})` : ''}, then loop it`,
         live: active ? 'Playing now' : '',
         liveOn: active
       };
@@ -3647,7 +3793,7 @@ function actionSummary(a) {
       const tgt = nextPatternTarget(a.type === 'pattern-next' ? 1 : -1, skip);
       return {
         meta: `${a.type === 'pattern-next' ? 'Next Pattern' : 'Prev Pattern'} · ${skip ? 'skips empty Patterns' : 'includes empty Patterns'}`,
-        live: tgt ? `From B${state.playGroup + 1}·P${state.playPreset + 1} → P${tgt.p + 1}` : 'No other populated Pattern in this Bank',
+        live: tgt ? `From ${sectionShort(state.playGroup, state.playPreset)} → ${patternLetter(tgt.p)}` : 'No other populated Pattern on this page',
         liveOn: false
       };
     }
@@ -3739,9 +3885,7 @@ function liveActionIcon(type) {
 function liveActionsKey() {
   try { return JSON.stringify(state.actions || []); } catch (e) { return ''; }
 }
-function livePatternText(g, p) {
-  return `B${Math.max(0, Math.min(7, g | 0)) + 1}·${'ABCDEFGH'[Math.max(0, Math.min(7, p | 0))] || ('P' + ((p | 0) + 1))}`;
-}
+function livePatternText(g, p) { return sectionShort(g, p); }
 function liveLinkState() {
   if (!state.hostOnline) return { text: 'Offline', cls: 'offline' };
   const mode = state.audioMode || 'esp32';
@@ -3829,7 +3973,7 @@ function renderLiveMode() {
     </header>
     <div class="live-status" id="liveStatus">
       <span class="live-pill" id="liveTransportPill"><span class="live-dot" aria-hidden="true"></span><span id="liveTransportText">Stopped</span></span>
-      <span class="live-stat" id="livePatternText">B1·A</span>
+      <span class="live-stat" id="livePatternText">Pattern A</span>
       <span class="live-stat sub" id="liveTrackText"></span>
       <span class="live-stat sub" id="liveBpmText">${state.bpm} BPM</span>
       <span class="live-pill live-link-chip" id="liveLinkChip"><span class="live-dot" aria-hidden="true"></span><span id="liveLinkText">Offline</span></span>
@@ -4063,18 +4207,18 @@ function actionEditorHtml() {
       <p class="hint">Play Track starts from part 1 and needs parts in Track. Loop Pattern repeats the Pattern being edited.</p></div>`;
   } else if (type === 'pattern-load') {
     const g = Math.max(0, Math.min(7, a.params.g ?? 0)), pa = Math.max(0, Math.min(7, a.params.p ?? 0));
-    const banks = Array.from({ length: 8 }, (_, i) => `<option value="${i}" ${i === g ? 'selected' : ''}>Bank ${i + 1}</option>`).join('');
-    const pats = Array.from({ length: 8 }, (_, i) => `<option value="${i}" ${i === pa ? 'selected' : ''}>Pattern ${i + 1}</option>`).join('');
+    const pages = Array.from({ length: 8 }, (_, i) => `<option value="${i}" ${i === g ? 'selected' : ''}>Page ${i + 1}</option>`).join('');
+    const pats = Array.from({ length: 8 }, (_, i) => `<option value="${i}" ${i === pa ? 'selected' : ''}>Pattern ${patternLetter(i)}</option>`).join('');
     const role = patternPartRole(g, pa);
     fields = `<div class="sheet-block"><div class="view-title">Target Pattern</div>
       <div class="action-editor-grid">
-        <select id="actionBank" class="select" aria-label="Target Bank">${banks}</select>
+        <select id="actionBank" class="select" aria-label="Target page">${pages}</select>
         <select id="actionPattern" class="select" aria-label="Target Pattern">${pats}</select>
       </div>
       <div class="sheet-row" style="justify-content:flex-start;gap:10px;margin-top:8px">
         <div class="route-mini" style="width:54px;height:40px" aria-hidden="true">${miniPatternHtml(g, pa)}</div>
         <div style="min-width:0">
-          <div class="action-meta" style="margin-top:0"><b>Bank ${g + 1} · Pattern ${pa + 1}</b>${role ? ` · ${role}` : ''}</div>
+          <div class="action-meta" style="margin-top:0"><b>${escHtml(sectionName(g, pa))}</b>${role ? ` · ${role}` : ''}</div>
           <div class="hint" style="margin:2px 0 0">${densityOf(g, pa) ? 'Loads and loops this Pattern.' : 'This Pattern is empty — loading it plays silence.'}</div>
         </div>
       </div>
@@ -4086,7 +4230,7 @@ function actionEditorHtml() {
         <button class="${skip ? 'active' : ''}" data-action="action-set-skip" data-value="1" aria-pressed="${skip}">Skip empty</button>
         <button class="${!skip ? 'active' : ''}" data-action="action-set-skip" data-value="0" aria-pressed="${!skip}">Include empty</button>
       </div>
-      <p class="hint">Moves within the playing Pattern's Bank and wraps at the ends. Empty Patterns can be skipped so playback never lands on silence.</p></div>`;
+      <p class="hint">Moves within the playing Pattern's page and wraps A–H. Empty Patterns can be skipped so playback never lands on silence.</p></div>`;
   } else {
     fields = `<p class="hint" style="margin:8px 2px 0">No settings — this action brings every channel live.</p>`;
   }
@@ -4139,9 +4283,9 @@ function updateContext() {
   document.getElementById('ctxMain').textContent = sectionShort(state.group, state.preset);
   let sub = state.playing ? 'Looping this Pattern' : 'Loop Pattern';
   const ctxRightLabel = document.getElementById('ctxRightLabel');
-  if (ctxRightLabel) ctxRightLabel.textContent = 'Slots';
+  if (ctxRightLabel) ctxRightLabel.textContent = 'Patterns';
   const pill = document.querySelector('.context-pill');
-  if (pill) pill.setAttribute('aria-label', `Choose one of 64 Patterns — Bank ${state.group + 1}, ${curName}`);
+  if (pill) pill.setAttribute('aria-label', `Choose a Pattern — ${curName}, Page ${state.group + 1}`);
   const filled = [];
   for (let g = 0; g < 8; g++) for (let p = 0; p < 8; p++) {
     if (densityOf(g, p) > 0) filled.push(g * 8 + p);
@@ -4262,10 +4406,10 @@ function updateSoundChip() {
       : (mode === 'phone' ? 'Sound settings — sound plays on this device; module outputs muted' : 'Sound settings — sound plays on the module DAC')));
 }
 function sectionName(g, p) {
-  const letter = 'ABCDEFGH'[p] || `P${p + 1}`;
-  return g === 0 ? `Pattern ${letter}` : `Bank ${g + 1} · Pattern ${letter}`;
+  const letter = patternLetter(p);
+  return g === 0 ? `Pattern ${letter}` : `Page ${g + 1} · ${letter}`;
 }
-function sectionShort(g, p) { return g === 0 ? sectionName(g, p) : `B${g + 1}·${'ABCDEFGH'[p] || `P${p + 1}`}`; }
+function sectionShort(g, p) { return sectionName(g, p); }
 function stepRulerLabel(s) { return String(s + 1); }
 function playPageLabel(g, p) {
   const found = (state.playPages || []).find(pg => pg.g === g && pg.p === p);
@@ -4273,7 +4417,7 @@ function playPageLabel(g, p) {
   const st = findStarter(state.currentStyle);
   if (st && st.kind === 'break' && g === 0) return `${Math.floor(p / 2) + 1}${p % 2 ? 'b' : 'a'}`;
   if (g === state.group) return 'ABCDEFGH'[p] || `P${p + 1}`;
-  return `B${g + 1}·P${p + 1}`;
+  return `Page ${g + 1} · ${patternLetter(p)}`;
 }
 function buildPlayPagesFromCurrent() {
   const st = findStarter(state.currentStyle);
@@ -4287,7 +4431,7 @@ function buildPlayPagesFromCurrent() {
     let label;
     if (isBreak && g === 0) label = `${Math.floor(p / 2) + 1}${p % 2 ? 'b' : 'a'}`;
     else if (g === state.group) label = 'ABCDEFGH'[p] || `P${p + 1}`;
-    else label = `B${g + 1}·P${p + 1}`;
+    else label = sectionShort(g, p);
     pages.push({ g, p, label });
   };
   if (state.routeEnabled && state.route.length) {
@@ -6671,16 +6815,16 @@ function executeActionNow(a, slot, fromBoundary) {
       const g = Math.max(0, Math.min(7, p.g ?? 0)), pa = Math.max(0, Math.min(7, p.p ?? 0));
       state.queuedAction = null;
       switchPlayPattern(g, pa);
-      return { msg: `${a.name} — looping B${g + 1}·P${pa + 1}${playAlias(g, pa)}`, boundaryHandled: handled };
+      return { msg: `${a.name} — looping ${sectionName(g, pa)}${playAlias(g, pa)}`, boundaryHandled: handled };
     }
     case 'pattern-next':
     case 'pattern-prev': {
       const dir = a.type === 'pattern-next' ? 1 : -1;
       const tgt = nextPatternTarget(dir, p.skipEmpty !== false);
-      if (!tgt) return { msg: `${a.name} — no other populated Pattern in Bank ${state.playGroup + 1}`, boundaryHandled: false };
+      if (!tgt) return { msg: `${a.name} — no other populated Pattern on this page`, boundaryHandled: false };
       state.queuedAction = null;
       switchPlayPattern(tgt.g, tgt.p);
-      return { msg: `${a.name} — looping B${tgt.g + 1}·P${tgt.p + 1}${playAlias(tgt.g, tgt.p)}`, boundaryHandled: handled };
+      return { msg: `${a.name} — looping ${sectionName(tgt.g, tgt.p)}${playAlias(tgt.g, tgt.p)}`, boundaryHandled: handled };
     }
     case 'route-mode': {
       const mode = p.mode || 'route';
@@ -6703,7 +6847,7 @@ function executeActionNow(a, slot, fromBoundary) {
       state.playGroup = state.group;
       state.playPreset = state.preset;
       state.cycleIndex = 0;
-      return { msg: `${a.name} — looping B${state.group + 1}·P${state.preset + 1}${playAlias(state.group, state.preset)}`, boundaryHandled: handled };
+      return { msg: `${a.name} — looping ${sectionName(state.group, state.preset)}${playAlias(state.group, state.preset)}`, boundaryHandled: handled };
     }
   }
   return { msg: `${a.name} fired`, boundaryHandled: false };
@@ -6799,7 +6943,7 @@ function onPatternCycleComplete() {
       updateTransportUI();
       renderTab();
       if (setWasActive) { scheduleSetAdvance(160); return; }
-      toast(firedMsg || `Track finished — stopped on B${state.group + 1}·P${state.preset + 1}`);
+      toast(firedMsg || `Track finished — stopped on ${sectionName(state.group, state.preset)}`);
       return;
     }
   }
@@ -6946,7 +7090,7 @@ function openInfoSheet() {
     <p class="sheet-sub">One screen: build pads, copy to a new Pattern, then arrange them in Track. Changes save automatically.</p>
     <div class="sheet-block" style="border:1px solid var(--accent-border);background:var(--accent-soft);border-radius:10px;padding:10px 12px">
       <div class="view-title" style="font-family:'IBM Plex Mono',monospace;font-size:9.5px;font-weight:600;letter-spacing:.12em;color:var(--accent);text-transform:uppercase">Make a song in 4 steps</div>
-      <p class="hint" style="margin:5px 0 0;line-height:1.65">1. On <b>Grid</b>, tap pads to build a Pattern.<br>2. Open <b>Patterns</b> and tap <b>Copy</b> to duplicate it into the next empty slot.<br>3. Edit the copy, then open <b>Track</b> and add both parts.<br>4. Press <b>Play Track</b> — or load a ready-made song from <b>Songs &amp; starters</b>.</p>
+      <p class="hint" style="margin:5px 0 0;line-height:1.65">1. On <b>Grid</b>, tap pads to build a Pattern.<br>2. Open <b>Patterns</b> — rows are lanes, columns are Patterns A–H — and tap <b>Copy</b> to duplicate it into the next empty slot.<br>3. Edit the copy, then open <b>Track</b> and add both parts.<br>4. Press <b>Play Track</b> — or load a ready-made song from <b>Songs &amp; starters</b>.</p>
     </div>
     <div class="info-row"><span class="info-swatch trigger"></span><div><b>Hit</b><p>Tap a pad once — a short trigger fires on that step.</p></div></div>
     <div class="info-row"><span class="info-swatch gate"></span><div><b>Hold</b><p>Tap the same pad again — the gate stays open across the step. Tap once more to turn it off.</p></div></div>
@@ -6954,7 +7098,7 @@ function openInfoSheet() {
     <ul class="info-list">
       <li><b>Sound chip (top right):</b> shows <b>Module</b>, <b>Phone</b>, <b>Both</b> or <b>Offline</b>. Tap it for Gates / Sound / Both, <b>Audio routing</b> and Aura color. Choose <b>Both</b> to hear sound in this browser/phone while the module still sends its gate triggers and DAC audio.</li>
       <li><b>Lane sheet (tap a lane name):</b> change its voice, play it, set <b>Hit chance</b> (0–100% per Pattern), choose <b>∞ Forever</b> or <b>×N with Fill</b>, and edit synth pitch notes.</li>
-      <li><b>Patterns:</b> 8 Banks × 8 Patterns. <b>Copy</b> duplicates pads, notes, hit chance, swing and lane loops into the next empty slot; <b>Tools</b> holds new-Bank copy, empty banks, Pattern Library and Save Pattern. <b>×N</b> marks Track usage. <b>Record Track</b> captures auditioned Patterns in order.</li>
+      <li><b>Patterns:</b> rows are your 8 lanes, columns are Patterns <b>A–H</b>. Tap any lane in a column to audition that Pattern; the current page holds one set of A–H — use the <b>Page</b> button for the other 7 pages. <b>Copy</b> duplicates pads, notes, hit chance, swing and lane loops into the next empty slot; <b>Tools</b> holds copy-to-another-page, Pattern Library and Save Pattern. <b>×N</b> marks Track usage. <b>Record Track</b> captures auditioned Patterns in order.</li>
       <li><b>Track:</b> parts play in order with their own repeat count. <b>Follow</b> keeps the editor on the playing Pattern; turn it off to pin your edit while the Track keeps running. <b>✕</b> removes a part; the trash button clears the Pattern itself (Undo restores both).</li>
       <li><b>Sets (Track → Sets):</b> tap <b>Save Track</b> to keep a finished Track, then add sections named like Intro, Groove or Breakdown. <b>Play Set</b> runs each saved Track once and advances automatically. Saved Tracks, Patterns and Sets live in this browser and are included when you save a snapshot. Load a Track, Pattern or section independently to reuse it.</li>
       <li><b>Live mode (More → Live mode):</b> full-screen performance view with 8 big buttons using your action slots. Tap to fire; queued end-of-pattern actions pulse until the next downbeat (tap again to cancel). The menu edits actions or sound and exits. Reloading keeps Live mode via <code>#live</code>.</li>
@@ -6989,7 +7133,7 @@ function refreshLaneSheetLive() {
   if (info.repeat <= 1) return;
   const playingThis = isEditTargetPlaying();
   if (!playingThis) {
-    status.textContent = `not playing · phrase ×${info.repeat} in B${state.group + 1}·P${state.preset + 1}`;
+    status.textContent = `not playing · phrase ×${info.repeat} in ${sectionName(state.group, state.preset)}`;
   } else if (state.playing) {
     status.textContent = `now · pass ${info.pass}/${info.repeat} · ${info.isFill ? 'playing FILL' : 'playing main'}`;
   } else {
@@ -7028,7 +7172,7 @@ function openLaneLoopSheet(ch) {
     } else if (curStop.g === state.group && curStop.p === state.preset && curStop.repeat < info.repeat) {
       routeNote = `<p class="hint" style="margin-top:2px;color:var(--danger)">Heads-up: Track moves on after ×${curStop.repeat} passes, so this ×${info.repeat} phrase won't reach its Fill before the next stop. Raise the Track repeat (or lower the phrase) to hear the Fill.</p>`;
     } else if (curStop.g !== state.group || curStop.p !== state.preset) {
-      routeNote = `<p class="hint" style="margin-top:2px">Track is currently on B${curStop.g + 1}·P${curStop.p + 1}; this lane's phrase starts fresh when Track reaches B${state.group + 1}·P${state.preset + 1}.</p>`;
+      routeNote = `<p class="hint" style="margin-top:2px">Track is currently on ${sectionName(curStop.g, curStop.p)}; this lane's phrase starts fresh when Track reaches ${sectionName(state.group, state.preset)}.</p>`;
     }
   }
   const synth = voiceIsSynth(ch);
@@ -7047,7 +7191,7 @@ function openLaneLoopSheet(ch) {
     laneChips += `<button class="chip ${i === ch ? 'active' : ''}" data-action="sheet-switch-lane" data-ch="${i}" aria-pressed="${i === ch}" aria-label="Edit channel ${i + 1}, ${escHtml(lv.name)}"><span class="chip-num">${i + 1}</span><span class="chip-voice">${escHtml(playLaneName(lv))}</span></button>`;
   }
   let h = `<h3 class="sheet-title">${escHtml(playLaneName(voiceOf(ch)))} · CH${ch + 1}</h3>
-    <p class="sheet-sub">${synth ? 'Synth / VCO lane' : (voiceOf(ch).group === 'FX' ? 'FX lane (one-shot)' : 'Drum lane')} · ${ch < 4 ? 'Out 1 (L)' : 'Out 2 (R)'} · B${state.group + 1} · P${state.preset + 1}</p>
+    <p class="sheet-sub">${synth ? 'Synth / VCO lane' : (voiceOf(ch).group === 'FX' ? 'FX lane (one-shot)' : 'Drum lane')} · ${ch < 4 ? 'Out 1 (L)' : 'Out 2 (R)'} · ${sectionName(state.group, state.preset)}</p>
     <div class="sheet-block" style="margin-top:8px">
       <div class="view-title">Lane · switch while editing</div>
       <div class="chips lane-chips" role="group" aria-label="Switch lane" style="margin-bottom:0">${laneChips}</div>
@@ -7080,7 +7224,7 @@ function openLaneLoopSheet(ch) {
           <span class="repeat-val">×${info.repeat}</span>
           <button data-action="lane-rep-inc" data-ch="${ch}" aria-label="More passes">+</button>
         </div>
-        <span id="laneSheetStatus" class="stop-progress ${info.isFill ? 'fillnow' : ''}" style="margin-left:0">${!playingThis ? `not playing · phrase ×${info.repeat} in B${state.group + 1}·P${state.preset + 1}` : (state.playing ? `now · pass ${info.pass}/${info.repeat} · ${info.isFill ? 'playing FILL' : 'playing main'}` : `paused on ${info.isFill ? 'FILL' : 'main'} · pass ${info.pass}/${info.repeat}`)}</span>
+        <span id="laneSheetStatus" class="stop-progress ${info.isFill ? 'fillnow' : ''}" style="margin-left:0">${!playingThis ? `not playing · phrase ×${info.repeat} in ${sectionName(state.group, state.preset)}` : (state.playing ? `now · pass ${info.pass}/${info.repeat} · ${info.isFill ? 'playing FILL' : 'playing main'}` : `paused on ${info.isFill ? 'FILL' : 'main'} · pass ${info.pass}/${info.repeat}`)}</span>
       </div>
       <div class="pips" id="laneSheetPips">${pips}</div>
       <p class="hint" style="margin-top:2px">Plays the <b>main line</b> on ${info.repeat === 2 ? 'pass 1' : `passes 1–${info.repeat - 1}`}, then the <b>Fill</b> on pass ${info.repeat}, then starts over. Other lanes with <b>∞</b> simply keep playing their own line.</p>
@@ -8807,7 +8951,7 @@ function doAction(action, el) {
       const btn = document.querySelector('.rig-send');
       if (btn) { try { btn.focus({ preventScroll: true }); } catch (e) {} }
       const what = state.outputs === 'both' ? 'gates + sound' : (state.outputs === 'gates' ? '8 gate outputs' : 'sound buses');
-      toast(was ? `B${g + 1}·P${p + 1} re-sent to rig` : `B${g + 1}·P${p + 1} sent to rig — ${what}`);
+      toast(was ? `${sectionShort(g, p)} re-sent to rig` : `${sectionShort(g, p)} sent to rig — ${what}`);
       break;
     }
     case 'enter-play':
@@ -9449,12 +9593,12 @@ function doAction(action, el) {
       addRoutePart(g, p);
       state.tab = 'route';
       renderTab();
-      refreshRoutePicker();
+      rerenderRoutePicker(true);
       break;
     }
     case 'pattern-copy-new-bank': {
       const target = nextEmptyBankSlot(state.group);
-      if (!target) { toast('All other Banks are full'); break; }
+      if (!target) { toast('All other pages are full'); break; }
       const res = createPatternFromCurrent(false, target);
       if (!res.ok) {
         toast(res.reason === 'empty-source' ? 'Current Pattern is empty — tap pads first' : 'Could not copy Pattern');
@@ -9554,6 +9698,24 @@ function doAction(action, el) {
     case 'slot-pick':
       chooseSlot(+el.dataset.g, +el.dataset.p);
       break;
+    case 'slot-page':
+      slotPickerGroup = +el.dataset.g || 0;
+      openSheet(slotPickerHtml(slotPickerGroup));
+      break;
+    case 'route-page':
+      routePickerGroup = +el.dataset.g || 0;
+      rerenderRoutePicker();
+      break;
+    case 'open-pattern-pages':
+      openPatternPagesSheet();
+      break;
+    case 'pick-pattern-page': {
+      const g = Math.max(0, Math.min(7, +el.dataset.g || 0));
+      state.group = g;
+      closeSheet();
+      renderTab();
+      break;
+    }
     case 'set-tab':
       closeSheet();
       if (state.recordSession && el.dataset.tab !== 'banks') finishAuditionRecording();
@@ -9745,11 +9907,11 @@ function doAction(action, el) {
       if (state.editLoops) {
         state.groupLoops[g] = !state.groupLoops[g];
         renderTab();
-        toast(`Bank ${g + 1} loop ${state.groupLoops[g] ? 'ON' : 'OFF'}`);
+        toast(`Page ${g + 1} loop ${state.groupLoops[g] ? 'ON' : 'OFF'}`);
       } else {
         state.group = g;
         renderTab();
-        toast(`Bank ${g + 1}${state.presetLoops[g][state.preset] ? ' · loop' : ''}`);
+        toast(`Page ${g + 1}${state.presetLoops[g][state.preset] ? ' · loop' : ''}`);
       }
       break;
     }
@@ -9763,7 +9925,7 @@ function doAction(action, el) {
       if (state.editLoops) {
         state.presetLoops[g][p] = !state.presetLoops[g][p];
         renderTab();
-        toast(`B${g + 1} · P${p + 1} loop ${state.presetLoops[g][p] ? 'ON' : 'OFF'}`);
+        toast(`${sectionName(g, p)} loop ${state.presetLoops[g][p] ? 'ON' : 'OFF'}`);
       } else {
         chooseSlot(g, p, { audition: true });
       }
@@ -10002,12 +10164,12 @@ function doAction(action, el) {
       break;
     }
     case 'swing-copy-presets': {
-      pushUndo(`copy to Bank ${state.group + 1}`, 'swing');
+      pushUndo(`copy to Page ${state.group + 1}`, 'swing');
       const src = [...state.swing[state.group][state.preset][state.channel]];
       for (let p = 0; p < 8; p++) state.swing[state.group][p][state.channel] = [...src];
       renderTab();
       if (window.CavianStudio && typeof window.CavianStudio.scheduleSync === 'function') window.CavianStudio.scheduleSync(120);
-      toast(`Copied CH${state.channel + 1} groove to all Patterns in Bank ${state.group + 1}`);
+      toast(`Copied CH${state.channel + 1} groove to all Patterns on Page ${state.group + 1}`);
       break;
     }
     case 'swing-clear': {
@@ -10802,10 +10964,10 @@ function patternPartRole(g, p) {
 }
 function playAlias(g, p) { const r = patternPartRole(g, p); return r ? ` · ${r}` : ''; }
 function routePartMain(g, p) { return patternPartRole(g, p) || sectionName(g, p); }
-function routePartSub(g, p) { const r = patternPartRole(g, p); return r ? `B${g + 1}·P${p + 1}` : ''; }
+function routePartSub(g, p) { const r = patternPartRole(g, p); return r ? sectionName(g, p) : ''; }
 function routePartFull(g, p) {
   const r = patternPartRole(g, p);
-  return r ? `${r} (Bank ${g + 1} · Pattern ${p + 1})` : sectionName(g, p);
+  return r ? `${r} (${sectionName(g, p)})` : sectionName(g, p);
 }
 
 /* ---------- curated Play packs (same 8-lane / 8-step data model) ---------- */
@@ -10840,7 +11002,7 @@ const PLAY_SRC = {
 const PLAY_SRC_VOICE = { kick: 'kick', snare: 'snare', chh: 'chat', ohh: 'ohat', hbell: 'hibell', lbell: 'lobell', rim: 'rim', ride: 'ride', clap: 'clap', lconga: 'bongolo', hconga: 'bongohi', tamb: 'tamb', crash: 'crash' };
 const PLAY_SOUND_GROUPS = [
   { cat: 'demo', title: 'Factory demo', blurb: 'Iron Bells — original techno track: six drum lanes plus acid and chord, 8 patterns, a 48-part Track and stereo output.' },
-  { cat: 'banks', title: 'Pattern banks · 8 & 16 bar', blurb: 'Full banks of 8 patterns each: 8-bar and 16-bar piano and synth breaks, builds and fills. Load the song or use Add patterns to merge into your session.' },
+  { cat: 'banks', title: 'Long packs · 8 & 16 bar', blurb: 'Full 8- and 16-bar packs: piano and synth breaks, builds and fills. Load the song or use Add patterns to merge into your session.' },
   { cat: 'breaks', title: 'Classic breakbeats', blurb: 'Classic breakbeats from the public drum patterns sheet, recreated beat for beat and expanded with sub, synth and percussion layers.' },
   { cat: 'piano', title: 'Piano songs & DAW kits', blurb: 'Original piano-led songs, breaks and DAW kits — piano house, rave piano, deep Rhodes, disco strings, lo-fi keys, velvet electric piano and dusty breaks.' },
   { cat: 'synth', title: 'Synth songs & arps', blurb: 'Original synth-driven starters — synthwave, glass bells, pads, arps and lead lines.' },
@@ -10851,10 +11013,10 @@ const PLAY_SOUND_GROUPS = [
   { cat: 'fresh', title: 'Start fresh', blurb: '' }
 ];
 const PLAY_SOUND_FILTERS = [
-  { id: 'all', label: 'All' }, { id: 'demo', label: 'Demo' }, { id: 'banks', label: 'Banks' }, { id: 'breaks', label: 'Breaks' }, { id: 'piano', label: 'Piano' }, { id: 'synth', label: 'Synth' }, { id: 'grooves', label: 'Grooves' }, { id: 'afro', label: 'Afro-Cuban' }, { id: 'techno', label: 'Techno' }, { id: 'future', label: 'Future' }, { id: 'fresh', label: 'Blank' }
+  { id: 'all', label: 'All' }, { id: 'demo', label: 'Demo' }, { id: 'banks', label: 'Long packs' }, { id: 'breaks', label: 'Breaks' }, { id: 'piano', label: 'Piano' }, { id: 'synth', label: 'Synth' }, { id: 'grooves', label: 'Grooves' }, { id: 'afro', label: 'Afro-Cuban' }, { id: 'techno', label: 'Techno' }, { id: 'future', label: 'Future' }, { id: 'fresh', label: 'Blank' }
 ];
 
-const STATIC_FACTORY_DEMO = {"id":"play-iron-bells","cat":"demo","kicker":"Factory demo · original drum-forward techno","name":"Iron Bells","credit":"Original A-minor peak-time / hardgroove techno — 8 patterns, 48-part Track, 130 BPM, 2:11 loop. Six drum lanes + acid + chord.","desc":"Drum-forward original techno built around the kick: 4/4 lockstep with tom bounce and a 3-step rim cycle, a rolling-pickup groove with syncopated open hats, a drop with kick+clap stutter and offbeat F/G stabs, and a tom/clap-roll fill + kickless pad/arpeggio break. Swung 16th hats, three-kick patterns across the kit, stereo bus.","bpm":130,"rootPc":9,"scaleId":"minor","voices":["kick","clap","rim","chat","ohat","tom","acid","chord"],"patterns":[{"lines":[[1,0,0,0,1,0,0,0],[0,0,0,0,0,0,0,0],[0,0,0,1,0,0,1,0],[1,1,1,1,1,1,1,1],[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0],[0,0,1,0,0,0,1,0],[0,0,0,0,0,0,0,0]],"notes":{"0":["A2","A2","A2","A2","A2","A2","A2","A2"],"1":["A2","A2","A2","A2","A2","A2","A2","A2"],"2":["A2","A2","A2","A2","A2","A2","A2","A2"],"3":["A2","A2","A2","A2","A2","A2","A2","A2"],"4":["A2","A2","A2","A2","A2","A2","A2","A2"],"5":["A1","A1","A1","A1","A1","A1","C2","G1"],"6":["E3","E3","A2","E3","E3","E3","A2","A3"],"7":["A2","A2","A2","A2","A2","A2","A2","A2"]}},{"lines":[[1,0,0,0,1,0,0,0],[0,0,0,0,9,0,0,0],[1,0,0,1,0,0,1,0],[1,1,1,1,1,1,1,1],[0,0,1,0,0,0,1,0],[0,1,0,0,0,1,0,0],[0,0,1,0,0,0,1,0],[0,0,0,0,0,0,0,0]],"notes":{"0":["A2","A2","A2","A2","A2","A2","A2","A2"],"1":["A2","A2","A2","A2","A2","A2","A2","A2"],"2":["A2","A2","A2","A2","A2","A2","A2","A2"],"3":["A2","A2","A2","A2","A2","A2","A2","A2"],"4":["A2","A2","A2","A2","A2","A2","A2","A2"],"5":["A1","A1","A1","A1","A1","C2","G1","A1"],"6":["E3","E3","A2","E3","E3","E3","A2","C4"],"7":["A2","A2","A2","A2","A2","A2","A2","A2"]}},{"lines":[[1,0,0,1,1,0,0,0],[0,0,0,0,9,0,0,0],[0,1,0,0,1,0,0,1],[1,1,1,1,1,1,1,1],[0,0,1,0,0,0,1,0],[0,1,0,0,0,1,0,0],[0,0,1,0,0,0,1,0],[0,0,0,0,0,0,0,0]],"notes":{"0":["A2","A2","A2","A2","A2","A2","A2","A2"],"1":["A2","A2","A2","A2","A2","A2","A2","A2"],"2":["A2","A2","A2","A2","A2","A2","A2","A2"],"3":["A2","A2","A2","A2","A2","A2","A2","A2"],"4":["A2","A2","A2","A2","A2","A2","A2","A2"],"5":["A2","A2","A2","A2","A2","A2","A2","A2"],"6":["A2","A2","C3","A2","A2","A2","A2","A2"],"7":["A2","A2","A2","A2","A2","A2","A2","A2"]}},{"lines":[[1,0,0,1,1,0,0,1],[0,0,0,0,9,0,0,1],[1,0,0,1,0,0,1,0],[1,1,1,1,1,1,1,1],[0,0,1,0,0,1,0,0],[0,1,0,0,0,1,0,0],[0,0,1,0,0,1,1,0],[0,0,0,0,0,0,1,0]],"notes":{"0":["A2","A2","A2","A2","A2","A2","A2","A2"],"1":["A2","A2","A2","A2","A2","A2","A2","A2"],"2":["A2","A2","A2","A2","A2","A2","A2","A2"],"3":["A2","A2","A2","A2","A2","A2","A2","A2"],"4":["A2","A2","A2","A2","A2","A2","A2","A2"],"5":["A2","A2","A2","A2","A2","A2","A2","A2"],"6":["A2","A2","A2","A2","A2","C3","D3","A2"],"7":["A2","A2","A2","A2","A2","A2","F3","A2"]}},{"lines":[[1,0,0,1,1,0,0,1],[0,0,0,0,9,0,0,1],[0,1,0,0,1,0,0,1],[1,1,1,1,1,1,1,1],[0,0,1,0,0,1,0,0],[0,1,0,0,0,1,0,0],[0,0,1,0,0,1,1,0],[0,0,0,0,0,0,1,0]],"notes":{"0":["A2","A2","A2","A2","A2","A2","A2","A2"],"1":["A2","A2","A2","A2","A2","A2","A2","A2"],"2":["A2","A2","A2","A2","A2","A2","A2","A2"],"3":["A2","A2","A2","A2","A2","A2","A2","A2"],"4":["A2","A2","A2","A2","A2","A2","A2","A2"],"5":["A2","A2","A2","A2","A2","A2","A2","A2"],"6":["A2","A2","A2","A2","A2","E3","D3","A2"],"7":["A2","A2","A2","A2","A2","A2","G3","A2"]}},{"lines":[[1,0,0,0,1,0,1,1],[0,0,0,0,9,0,1,1],[0,1,0,0,1,0,0,1],[1,1,1,1,1,1,1,1],[0,0,1,0,0,1,0,0],[0,1,0,0,0,1,0,0],[0,0,1,1,0,1,9,0],[0,0,1,0,0,0,1,0]],"notes":{"0":["A2","A2","A2","A2","A2","A2","A2","A2"],"1":["A2","A2","A2","A2","A2","A2","A2","A2"],"2":["A2","A2","A2","A2","A2","A2","A2","A2"],"3":["A2","A2","A2","A2","A2","A2","A2","A2"],"4":["A2","A2","A2","A2","A2","A2","A2","A2"],"5":["A2","A2","A2","A2","A2","A2","A2","A2"],"6":["A2","A2","A2","C3","A2","A2","E3","A2"],"7":["A2","A2","F3","A2","A2","A2","G3","A2"]}},{"lines":[[1,0,0,0,1,0,0,0],[0,0,0,0,1,1,1,1],[1,0,0,1,0,0,1,0],[1,1,1,1,1,1,1,1],[0,0,1,0,0,0,1,0],[0,1,1,1,1,1,1,1],[9,0,0,0,9,0,0,1],[0,0,0,0,0,0,0,0]],"notes":{"0":["A2","A2","A2","A2","A2","A2","A2","A2"],"1":["A2","A2","A2","A2","A2","A2","A2","A2"],"2":["A2","A2","A2","A2","A2","A2","A2","A2"],"3":["A2","A2","A2","A2","A2","A2","A2","A2"],"4":["A2","A2","A2","A2","A2","A2","A2","A2"],"5":["A2","A2","A2","A2","A2","A2","A2","A2"],"6":["A2","A2","A2","A2","A2","A2","A2","E3"],"7":["A2","A2","A2","A2","A2","A2","A2","A2"]}},{"lines":[[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0],[1,0,0,1,0,0,1,0],[0,0,1,0,0,0,1,0],[0,0,0,0,0,0,0,0],[9,0,0,0,9,0,0,0],[9,1,1,1,9,1,1,1],[9,0,0,0,9,0,0,0]],"notes":{"0":["A2","A2","A2","A2","A2","A2","A2","A2"],"1":["A2","A2","A2","A2","A2","A2","A2","A2"],"2":["A2","A2","A2","A2","A2","A2","A2","A2"],"3":["A2","A2","A2","A2","A2","A2","A2","A2"],"4":["A2","A2","A2","A2","A2","A2","A2","A2"],"5":["A2","A2","A2","A2","A2","A2","A2","A2"],"6":["A2","C3","F3","A3","B2","D3","G3","B3"],"7":["F3","A2","A2","A2","G3","A2","A2","A2"]}}],"swing":[[[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0],[0,20,0,20,0,20,0,20],[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0],[0,0,10,0,0,0,10,0],[0,0,0,0,0,0,0,0]],[[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0],[0,20,0,20,0,20,0,20],[0,0,10,0,0,0,10,0],[0,10,0,0,0,10,0,0],[0,0,10,0,0,0,10,0],[0,0,0,0,0,0,0,0]],[[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0],[0,20,0,20,0,20,0,20],[0,0,10,0,0,0,10,0],[0,10,0,0,0,10,0,0],[0,0,10,0,0,0,10,0],[0,0,0,0,0,0,0,0]],[[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,10],[0,0,0,0,0,0,0,0],[0,25,0,25,0,25,0,25],[0,0,10,0,0,15,0,0],[0,10,0,0,0,10,0,0],[0,0,10,0,0,10,15,0],[0,0,0,0,0,0,10,0]],[[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,10],[0,0,0,0,0,0,0,0],[0,25,0,25,0,25,0,25],[0,0,10,0,0,15,0,0],[0,10,0,0,0,10,0,0],[0,0,10,0,0,10,15,0],[0,0,0,0,0,0,10,0]],[[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,10,15],[0,0,0,0,0,0,0,0],[0,25,0,25,0,25,0,25],[0,0,10,0,0,15,0,0],[0,10,0,0,0,10,0,0],[0,0,10,10,0,10,15,0],[0,0,10,0,0,0,15,0]],[[0,0,0,0,0,0,0,0],[0,0,0,0,0,15,0,15],[0,0,0,0,0,0,0,0],[0,25,0,25,0,25,0,25],[0,0,15,0,0,0,15,0],[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0]],[[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0],[0,0,15,0,0,0,15,0],[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0],[0,10,0,10,0,10,0,10],[0,0,0,0,0,0,0,0]]],"muted":[false,false,false,false,false,false,false,false],"actions":[{"name":"Drums Only","type":"mute-scene","when":"tap","params":{"mask":[0,0,0,0,0,0,1,1]}},{"name":"Full Mix","type":"unmute-all","when":"tap","params":{}},{"name":"Play / Stop","type":"transport","when":"tap","params":{"mode":"toggle"}},{"name":"Next Pattern","type":"pattern-next","when":"tap","params":{"skipEmpty":true}},{"name":"Load B1·P2","type":"pattern-load","when":"boundary","params":{"g":0,"p":1}},{"name":"Play Track","type":"route-mode","when":"tap","params":{"mode":"route"}},null,null],"route":[{"g":0,"p":0,"repeat":4},{"g":0,"p":1,"repeat":2},{"g":0,"p":2,"repeat":2},{"g":0,"p":1,"repeat":2},{"g":0,"p":2,"repeat":2},{"g":0,"p":1,"repeat":2},{"g":0,"p":2,"repeat":2},{"g":0,"p":1,"repeat":2},{"g":0,"p":2,"repeat":2},{"g":0,"p":1,"repeat":2},{"g":0,"p":2,"repeat":2},{"g":0,"p":1,"repeat":2},{"g":0,"p":2,"repeat":2},{"g":0,"p":3,"repeat":4},{"g":0,"p":4,"repeat":4},{"g":0,"p":3,"repeat":4},{"g":0,"p":4,"repeat":4},{"g":0,"p":3,"repeat":4},{"g":0,"p":4,"repeat":4},{"g":0,"p":3,"repeat":4},{"g":0,"p":4,"repeat":4},{"g":0,"p":7,"repeat":8},{"g":0,"p":6,"repeat":4},{"g":0,"p":5,"repeat":7},{"g":0,"p":6,"repeat":1},{"g":0,"p":5,"repeat":7},{"g":0,"p":6,"repeat":1},{"g":0,"p":5,"repeat":7},{"g":0,"p":6,"repeat":1},{"g":0,"p":5,"repeat":7},{"g":0,"p":6,"repeat":1},{"g":0,"p":7,"repeat":4},{"g":0,"p":6,"repeat":2},{"g":0,"p":5,"repeat":7},{"g":0,"p":6,"repeat":1},{"g":0,"p":5,"repeat":7},{"g":0,"p":6,"repeat":1},{"g":0,"p":5,"repeat":1},{"g":0,"p":6,"repeat":1},{"g":0,"p":5,"repeat":1},{"g":0,"p":6,"repeat":1},{"g":0,"p":5,"repeat":1},{"g":0,"p":6,"repeat":1},{"g":0,"p":5,"repeat":1},{"g":0,"p":6,"repeat":1},{"g":0,"p":1,"repeat":2},{"g":0,"p":2,"repeat":2},{"g":0,"p":0,"repeat":4}],"routeLoopAll":true,"outputs":"both","bus":"stereo","fx":{"rev":0.14,"dly":0.06,"pump":0.18},"pages":[{"g":0,"p":0,"label":"P1"},{"g":0,"p":1,"label":"P2"},{"g":0,"p":2,"label":"P3"},{"g":0,"p":3,"label":"P4"},{"g":0,"p":4,"label":"P5"},{"g":0,"p":5,"label":"P6"},{"g":0,"p":6,"label":"P7"},{"g":0,"p":7,"label":"P8"}],"meta":"2:11 track · 8 patterns · 48 parts · A minor · 6 drum lanes"};
+const STATIC_FACTORY_DEMO = {"id":"play-iron-bells","cat":"demo","kicker":"Factory demo · original drum-forward techno","name":"Iron Bells","credit":"Original A-minor peak-time / hardgroove techno — 8 patterns, 48-part Track, 130 BPM, 2:11 loop. Six drum lanes + acid + chord.","desc":"Drum-forward original techno built around the kick: 4/4 lockstep with tom bounce and a 3-step rim cycle, a rolling-pickup groove with syncopated open hats, a drop with kick+clap stutter and offbeat F/G stabs, and a tom/clap-roll fill + kickless pad/arpeggio break. Swung 16th hats, three-kick patterns across the kit, stereo bus.","bpm":130,"rootPc":9,"scaleId":"minor","voices":["kick","clap","rim","chat","ohat","tom","acid","chord"],"patterns":[{"lines":[[1,0,0,0,1,0,0,0],[0,0,0,0,0,0,0,0],[0,0,0,1,0,0,1,0],[1,1,1,1,1,1,1,1],[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0],[0,0,1,0,0,0,1,0],[0,0,0,0,0,0,0,0]],"notes":{"0":["A2","A2","A2","A2","A2","A2","A2","A2"],"1":["A2","A2","A2","A2","A2","A2","A2","A2"],"2":["A2","A2","A2","A2","A2","A2","A2","A2"],"3":["A2","A2","A2","A2","A2","A2","A2","A2"],"4":["A2","A2","A2","A2","A2","A2","A2","A2"],"5":["A1","A1","A1","A1","A1","A1","C2","G1"],"6":["E3","E3","A2","E3","E3","E3","A2","A3"],"7":["A2","A2","A2","A2","A2","A2","A2","A2"]}},{"lines":[[1,0,0,0,1,0,0,0],[0,0,0,0,9,0,0,0],[1,0,0,1,0,0,1,0],[1,1,1,1,1,1,1,1],[0,0,1,0,0,0,1,0],[0,1,0,0,0,1,0,0],[0,0,1,0,0,0,1,0],[0,0,0,0,0,0,0,0]],"notes":{"0":["A2","A2","A2","A2","A2","A2","A2","A2"],"1":["A2","A2","A2","A2","A2","A2","A2","A2"],"2":["A2","A2","A2","A2","A2","A2","A2","A2"],"3":["A2","A2","A2","A2","A2","A2","A2","A2"],"4":["A2","A2","A2","A2","A2","A2","A2","A2"],"5":["A1","A1","A1","A1","A1","C2","G1","A1"],"6":["E3","E3","A2","E3","E3","E3","A2","C4"],"7":["A2","A2","A2","A2","A2","A2","A2","A2"]}},{"lines":[[1,0,0,1,1,0,0,0],[0,0,0,0,9,0,0,0],[0,1,0,0,1,0,0,1],[1,1,1,1,1,1,1,1],[0,0,1,0,0,0,1,0],[0,1,0,0,0,1,0,0],[0,0,1,0,0,0,1,0],[0,0,0,0,0,0,0,0]],"notes":{"0":["A2","A2","A2","A2","A2","A2","A2","A2"],"1":["A2","A2","A2","A2","A2","A2","A2","A2"],"2":["A2","A2","A2","A2","A2","A2","A2","A2"],"3":["A2","A2","A2","A2","A2","A2","A2","A2"],"4":["A2","A2","A2","A2","A2","A2","A2","A2"],"5":["A2","A2","A2","A2","A2","A2","A2","A2"],"6":["A2","A2","C3","A2","A2","A2","A2","A2"],"7":["A2","A2","A2","A2","A2","A2","A2","A2"]}},{"lines":[[1,0,0,1,1,0,0,1],[0,0,0,0,9,0,0,1],[1,0,0,1,0,0,1,0],[1,1,1,1,1,1,1,1],[0,0,1,0,0,1,0,0],[0,1,0,0,0,1,0,0],[0,0,1,0,0,1,1,0],[0,0,0,0,0,0,1,0]],"notes":{"0":["A2","A2","A2","A2","A2","A2","A2","A2"],"1":["A2","A2","A2","A2","A2","A2","A2","A2"],"2":["A2","A2","A2","A2","A2","A2","A2","A2"],"3":["A2","A2","A2","A2","A2","A2","A2","A2"],"4":["A2","A2","A2","A2","A2","A2","A2","A2"],"5":["A2","A2","A2","A2","A2","A2","A2","A2"],"6":["A2","A2","A2","A2","A2","C3","D3","A2"],"7":["A2","A2","A2","A2","A2","A2","F3","A2"]}},{"lines":[[1,0,0,1,1,0,0,1],[0,0,0,0,9,0,0,1],[0,1,0,0,1,0,0,1],[1,1,1,1,1,1,1,1],[0,0,1,0,0,1,0,0],[0,1,0,0,0,1,0,0],[0,0,1,0,0,1,1,0],[0,0,0,0,0,0,1,0]],"notes":{"0":["A2","A2","A2","A2","A2","A2","A2","A2"],"1":["A2","A2","A2","A2","A2","A2","A2","A2"],"2":["A2","A2","A2","A2","A2","A2","A2","A2"],"3":["A2","A2","A2","A2","A2","A2","A2","A2"],"4":["A2","A2","A2","A2","A2","A2","A2","A2"],"5":["A2","A2","A2","A2","A2","A2","A2","A2"],"6":["A2","A2","A2","A2","A2","E3","D3","A2"],"7":["A2","A2","A2","A2","A2","A2","G3","A2"]}},{"lines":[[1,0,0,0,1,0,1,1],[0,0,0,0,9,0,1,1],[0,1,0,0,1,0,0,1],[1,1,1,1,1,1,1,1],[0,0,1,0,0,1,0,0],[0,1,0,0,0,1,0,0],[0,0,1,1,0,1,9,0],[0,0,1,0,0,0,1,0]],"notes":{"0":["A2","A2","A2","A2","A2","A2","A2","A2"],"1":["A2","A2","A2","A2","A2","A2","A2","A2"],"2":["A2","A2","A2","A2","A2","A2","A2","A2"],"3":["A2","A2","A2","A2","A2","A2","A2","A2"],"4":["A2","A2","A2","A2","A2","A2","A2","A2"],"5":["A2","A2","A2","A2","A2","A2","A2","A2"],"6":["A2","A2","A2","C3","A2","A2","E3","A2"],"7":["A2","A2","F3","A2","A2","A2","G3","A2"]}},{"lines":[[1,0,0,0,1,0,0,0],[0,0,0,0,1,1,1,1],[1,0,0,1,0,0,1,0],[1,1,1,1,1,1,1,1],[0,0,1,0,0,0,1,0],[0,1,1,1,1,1,1,1],[9,0,0,0,9,0,0,1],[0,0,0,0,0,0,0,0]],"notes":{"0":["A2","A2","A2","A2","A2","A2","A2","A2"],"1":["A2","A2","A2","A2","A2","A2","A2","A2"],"2":["A2","A2","A2","A2","A2","A2","A2","A2"],"3":["A2","A2","A2","A2","A2","A2","A2","A2"],"4":["A2","A2","A2","A2","A2","A2","A2","A2"],"5":["A2","A2","A2","A2","A2","A2","A2","A2"],"6":["A2","A2","A2","A2","A2","A2","A2","E3"],"7":["A2","A2","A2","A2","A2","A2","A2","A2"]}},{"lines":[[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0],[1,0,0,1,0,0,1,0],[0,0,1,0,0,0,1,0],[0,0,0,0,0,0,0,0],[9,0,0,0,9,0,0,0],[9,1,1,1,9,1,1,1],[9,0,0,0,9,0,0,0]],"notes":{"0":["A2","A2","A2","A2","A2","A2","A2","A2"],"1":["A2","A2","A2","A2","A2","A2","A2","A2"],"2":["A2","A2","A2","A2","A2","A2","A2","A2"],"3":["A2","A2","A2","A2","A2","A2","A2","A2"],"4":["A2","A2","A2","A2","A2","A2","A2","A2"],"5":["A2","A2","A2","A2","A2","A2","A2","A2"],"6":["A2","C3","F3","A3","B2","D3","G3","B3"],"7":["F3","A2","A2","A2","G3","A2","A2","A2"]}}],"swing":[[[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0],[0,20,0,20,0,20,0,20],[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0],[0,0,10,0,0,0,10,0],[0,0,0,0,0,0,0,0]],[[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0],[0,20,0,20,0,20,0,20],[0,0,10,0,0,0,10,0],[0,10,0,0,0,10,0,0],[0,0,10,0,0,0,10,0],[0,0,0,0,0,0,0,0]],[[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0],[0,20,0,20,0,20,0,20],[0,0,10,0,0,0,10,0],[0,10,0,0,0,10,0,0],[0,0,10,0,0,0,10,0],[0,0,0,0,0,0,0,0]],[[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,10],[0,0,0,0,0,0,0,0],[0,25,0,25,0,25,0,25],[0,0,10,0,0,15,0,0],[0,10,0,0,0,10,0,0],[0,0,10,0,0,10,15,0],[0,0,0,0,0,0,10,0]],[[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,10],[0,0,0,0,0,0,0,0],[0,25,0,25,0,25,0,25],[0,0,10,0,0,15,0,0],[0,10,0,0,0,10,0,0],[0,0,10,0,0,10,15,0],[0,0,0,0,0,0,10,0]],[[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,10,15],[0,0,0,0,0,0,0,0],[0,25,0,25,0,25,0,25],[0,0,10,0,0,15,0,0],[0,10,0,0,0,10,0,0],[0,0,10,10,0,10,15,0],[0,0,10,0,0,0,15,0]],[[0,0,0,0,0,0,0,0],[0,0,0,0,0,15,0,15],[0,0,0,0,0,0,0,0],[0,25,0,25,0,25,0,25],[0,0,15,0,0,0,15,0],[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0]],[[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0],[0,0,15,0,0,0,15,0],[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0],[0,10,0,10,0,10,0,10],[0,0,0,0,0,0,0,0]]],"muted":[false,false,false,false,false,false,false,false],"actions":[{"name":"Drums Only","type":"mute-scene","when":"tap","params":{"mask":[0,0,0,0,0,0,1,1]}},{"name":"Full Mix","type":"unmute-all","when":"tap","params":{}},{"name":"Play / Stop","type":"transport","when":"tap","params":{"mode":"toggle"}},{"name":"Next Pattern","type":"pattern-next","when":"tap","params":{"skipEmpty":true}},{"name":"Load Pattern B","type":"pattern-load","when":"boundary","params":{"g":0,"p":1}},{"name":"Play Track","type":"route-mode","when":"tap","params":{"mode":"route"}},null,null],"route":[{"g":0,"p":0,"repeat":4},{"g":0,"p":1,"repeat":2},{"g":0,"p":2,"repeat":2},{"g":0,"p":1,"repeat":2},{"g":0,"p":2,"repeat":2},{"g":0,"p":1,"repeat":2},{"g":0,"p":2,"repeat":2},{"g":0,"p":1,"repeat":2},{"g":0,"p":2,"repeat":2},{"g":0,"p":1,"repeat":2},{"g":0,"p":2,"repeat":2},{"g":0,"p":1,"repeat":2},{"g":0,"p":2,"repeat":2},{"g":0,"p":3,"repeat":4},{"g":0,"p":4,"repeat":4},{"g":0,"p":3,"repeat":4},{"g":0,"p":4,"repeat":4},{"g":0,"p":3,"repeat":4},{"g":0,"p":4,"repeat":4},{"g":0,"p":3,"repeat":4},{"g":0,"p":4,"repeat":4},{"g":0,"p":7,"repeat":8},{"g":0,"p":6,"repeat":4},{"g":0,"p":5,"repeat":7},{"g":0,"p":6,"repeat":1},{"g":0,"p":5,"repeat":7},{"g":0,"p":6,"repeat":1},{"g":0,"p":5,"repeat":7},{"g":0,"p":6,"repeat":1},{"g":0,"p":5,"repeat":7},{"g":0,"p":6,"repeat":1},{"g":0,"p":7,"repeat":4},{"g":0,"p":6,"repeat":2},{"g":0,"p":5,"repeat":7},{"g":0,"p":6,"repeat":1},{"g":0,"p":5,"repeat":7},{"g":0,"p":6,"repeat":1},{"g":0,"p":5,"repeat":1},{"g":0,"p":6,"repeat":1},{"g":0,"p":5,"repeat":1},{"g":0,"p":6,"repeat":1},{"g":0,"p":5,"repeat":1},{"g":0,"p":6,"repeat":1},{"g":0,"p":5,"repeat":1},{"g":0,"p":6,"repeat":1},{"g":0,"p":1,"repeat":2},{"g":0,"p":2,"repeat":2},{"g":0,"p":0,"repeat":4}],"routeLoopAll":true,"outputs":"both","bus":"stereo","fx":{"rev":0.14,"dly":0.06,"pump":0.18},"pages":[{"g":0,"p":0,"label":"A"},{"g":0,"p":1,"label":"B"},{"g":0,"p":2,"label":"C"},{"g":0,"p":3,"label":"D"},{"g":0,"p":4,"label":"E"},{"g":0,"p":5,"label":"F"},{"g":0,"p":6,"label":"G"},{"g":0,"p":7,"label":"H"}],"meta":"2:11 track · 8 patterns · 48 parts · A minor · 6 drum lanes"};
 const PLAY_PACKS = (() => {
   const track = (line, notes) => ({ line, notes });
   const build = (base, tracks) => {
@@ -10874,7 +11036,7 @@ const PLAY_PACKS = (() => {
   const pagesFor = (n, kind) => Array.from({ length: n }, (_, i) => {
     const g = Math.floor(i / 8), p = i % 8;
     const label = kind === 'break' ? `${Math.floor(i / 2) + 1}${i % 2 ? 'b' : 'a'}` :
-      (g === 0 ? ('ABCDEFGH'[p] || String(i + 1)) : `B${g + 1}·${'ABCDEFGH'[p] || (p + 1)}`);
+      (g === 0 ? ('ABCDEFGH'[p] || String(i + 1)) : `${g + 1}${'ABCDEFGH'[p] || (p + 1)}`);
     return { g, p, label };
   });
   const mel = (root, changes = {}) => Array.from({ length: 16 }, (_, i) => changes[i + 1] || root);
@@ -11781,7 +11943,7 @@ const PLAY_PACKS = (() => {
     addPatternBankPack({
       id: 'play-bank-piano-8', cat: 'banks', pageKind: 'break',
       kicker: 'Pattern bank · 8 bars · 16 Patterns · 2 full banks',
-      name: 'Piano House · 8-Bar Break Bank',
+      name: 'Piano House · 8-Bar Pack',
       credit: 'Eight-bar A-minor piano house: four bars of groove, a two-bar breakdown and a build into a fill.',
       desc: '16 Patterns filling two complete banks. Groove, breakdown, build and fill across piano, piano chords, strings and sub — load the song or Add patterns to merge.',
       bpm: 124, rootPc: 9, scaleId: 'minor', voices,
@@ -11792,7 +11954,7 @@ const PLAY_PACKS = (() => {
     addPatternBankPack({
       id: 'play-bank-piano-16', cat: 'banks', pageKind: 'break',
       kicker: 'Pattern bank · 16 bars · 32 Patterns · 4 full banks',
-      name: 'Piano Breakbeat · 16-Bar Break Bank',
+      name: 'Piano Breakbeat · 16-Bar Pack',
       credit: 'Sixteen-bar A-minor piano breakbeat with two breaks, builds, rolling piano hooks and big fills.',
       desc: '32 Patterns filling four complete banks. A full 16-bar arrangement of groove and variation sections, two breakdowns, builds and fills — load the song or Add patterns to merge.',
       bpm: 126, rootPc: 9, scaleId: 'minor', voices,
@@ -11807,7 +11969,7 @@ const PLAY_PACKS = (() => {
     addPatternBankPack({
       id: 'play-bank-synth-8', cat: 'banks', pageKind: 'break',
       kicker: 'Pattern bank · 8 bars · 16 Patterns · 2 full banks',
-      name: 'Synth Drive · 8-Bar Break Bank',
+      name: 'Synth Drive · 8-Bar Pack',
       credit: 'Eight-bar E-minor synth drive: Reese bass, lead, neon pluck arps and string pad with a break and fill.',
       desc: '16 Patterns filling two complete banks. Synthwave-themed 8-bar arrangement with groove, breakdown, build and fill — load the song or Add patterns to merge.',
       bpm: 120, rootPc: 4, scaleId: 'minor', voices: v8,
@@ -11820,7 +11982,7 @@ const PLAY_PACKS = (() => {
     addPatternBankPack({
       id: 'play-bank-synth-16', cat: 'banks', pageKind: 'break',
       kicker: 'Pattern bank · 16 bars · 32 Patterns · 4 full banks',
-      name: 'Neon Synth · 16-Bar Break Bank',
+      name: 'Neon Synth · 16-Bar Pack',
       credit: 'Sixteen-bar A-minor synth arrangement: Reactor Bass, Neon Pluck, Hyper Saw, Glass Bell and Prism Pad.',
       desc: '32 Patterns filling four complete banks. A full 16-bar synth arrangement with rolling arps, pad breakdowns, builds and fills — load the song or Add patterns to merge.',
       bpm: 128, rootPc: 9, scaleId: 'minor', voices: v16,
@@ -11847,7 +12009,7 @@ function currentStyleInfo() {
     const drums = st.drummer ? ` · drums ${st.drummer}` : '';
     return `<b>${escHtml(st.credit)}</b>${escHtml(drums)} · ${st.bpm} BPM · ${st.bars} bar${st.bars === 1 ? '' : 's'} on a 16-step grid = ${pats} half-bar Patterns chained ×1 in Track. ${escHtml(st.tagline)} Recreated for study — no recordings.`;
   }
-  const route = st.route.map(r => `B${r.g + 1}·P${r.p + 1} ×${r.repeat}`).join(' → ');
+  const route = st.route.map(r => `${sectionShort(r.g, r.p)} ×${r.repeat}`).join(' → ');
   return `${escHtml(st.tagline)} · ${st.bpm} BPM · ${NOTE_NAMES[st.rootPc]} ${SCALES[st.scaleId].name} · Track: ${route}`;
 }
 
