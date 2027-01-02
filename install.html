@@ -54,7 +54,8 @@ h1 span{color:var(--accent)}
 .portal-url{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--dim);word-break:break-all}
 .files{margin-top:12px;font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--dim);display:flex;flex-direction:column;gap:5px}
 .files a{color:var(--muted);text-decoration:underline;text-underline-offset:2px}.files a:hover{color:var(--accent)}
-footer{border-top:1px solid var(--line-soft);margin-top:34px;padding:22px 0 40px;color:var(--dim);font-size:12px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+footer{border-top:1px solid var(--line-soft);margin-top:34px;padding:22px 0 40px;color:var(--dim);font-size:12px}
+.footer-main{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
 
 .flash-callout{display:flex;gap:10px;align-items:flex-start;margin:0 0 16px;padding:11px 13px;border-radius:12px;border:1px solid var(--accent-line);background:var(--accent-soft);font-size:13px;color:#dfe9b5}
 .flash-callout b{color:var(--accent)}
@@ -80,6 +81,7 @@ footer{border-top:1px solid var(--line-soft);margin-top:34px;padding:22px 0 40px
 @media(max-width:760px){.grid{grid-template-columns:1fr}.nav-links{gap:12px}.nav-links a{font-size:12px}.hero{padding-top:36px}.fg-actions .btn{flex-basis:100%}}
 
 </style>
+<link rel="stylesheet" href="assets/visitors.css">
 </head>
 <body>
 <nav class="nav"><div class="wrap nav-inner">
@@ -181,10 +183,16 @@ footer{border-top:1px solid var(--line-soft);margin-top:34px;padding:22px 0 40px
   </div>
 </div>
 
-<footer class="wrap">
-  <span>YourModulesMayVary · Cavian LaneShift</span>
-  <span class="visitor-counter" data-visitor-counter data-page-id="nikscave.mycavian" title="Unique visitors to the public LaneShift site"></span>
-  <span><a href="index.html">Home</a> · <a href="studio.html">Studio demo</a> · <a href="#top" onclick="window.scrollTo({top:0,behavior:'smooth'});return false;">Back to top ↑</a></span>
+<footer>
+  <div class="wrap">
+    <div class="footer-main">
+      <span>YourModulesMayVary · Cavian LaneShift</span>
+      <span><a href="index.html">Home</a> · <a href="studio.html">Studio demo</a> · <a href="#top" onclick="window.scrollTo({top:0,behavior:'smooth'});return false;">Back to top ↑</a></span>
+    </div>
+    <div class="footer-foot">
+      <span class="visitor-counter" data-visitor-counter title="Unique visitors to the public LaneShift site"></span>
+    </div>
+  </div>
 </footer>
 <script src="assets/visitors.js" defer></script>
 

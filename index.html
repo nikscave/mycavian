@@ -385,13 +385,8 @@ footer { border-top: 1px solid var(--line-soft); padding: 34px 0 40px; color: va
   .kit { padding: 24px 20px 20px; }
   .kit-foot { align-items: flex-start; flex-direction: column; }
 }
-.visitor-counter { display: inline-flex; align-items: center; justify-content: center; min-height: 26px; padding: 2px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); vertical-align: middle; }
-.visitor-counter img { display: block; height: 22px; width: auto; border-radius: 999px; }
-.visitor-counter:not(.loaded):not(.failed)::before { content: 'visitors'; font-family: 'IBM Plex Mono', monospace; font-size: 8px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); padding: 0 9px; }
-.visitor-fallback { font-family: 'IBM Plex Mono', monospace; font-size: 8px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); padding: 0 9px; }
-.hero-meta .visitor-counter::before, .hero-meta .visitor-counter::after { display: none !important; content: none !important; }
-.footer-visitor { margin-top: 12px; }
 </style>
+<link rel="stylesheet" href="assets/visitors.css">
 </head>
 <body>
 
@@ -434,7 +429,6 @@ footer { border-top: 1px solid var(--line-soft); padding: 34px 0 40px; color: va
         <span>64 voices</span>
         <span>Open web UI</span>
         <span>VCV Rack · 24 HP preview</span>
-        <span class="visitor-slot"><span class="visitor-counter" data-visitor-counter data-page-id="nikscave.mycavian" title="Unique visitors to the public LaneShift site"></span></span>
       </div>
     </div>
     <div class="hero-visual">
@@ -742,6 +736,9 @@ footer { border-top: 1px solid var(--line-soft); padding: 34px 0 40px; color: va
       <a href="https://github.com/nikscave/mycavian" target="_blank" rel="noopener">GitHub ↗</a>
       <a href="https://instagram.com/yourmodulesmayvary" target="_blank" rel="noopener">Instagram @yourmodulesmayvary ↗</a>
     </div>
+  </div>
+  <div class="wrap footer-foot">
+    <span class="visitor-counter" data-visitor-counter title="Unique visitors to the public LaneShift site"></span>
   </div>
 </footer>
 
