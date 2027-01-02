@@ -2143,7 +2143,7 @@ const state = {
   laneLoops: [],
   rootPc: 0,
   scaleId: 'minor',
-  voices: ['kick', 'snare', 'clap', 'chat', 'ohat', 'tom', 'cowbell', 'zap'],
+  voices: ['kick', 'snare', 'clap', 'chat', 'ohat', 'tom', 'sub', 'pluck'],
   hostHydrated: false,
   hostOfflineLocal: false,
   hostActiveHold: null,
@@ -10560,7 +10560,7 @@ const STYLES = [
   },
   {
     id: 'blank', name: 'Blank', bpm: 124, rootPc: 0, scaleId: 'minor', tagline: 'Empty canvas — build from silence',
-    voices: ['kick', 'snare', 'clap', 'chat', 'ohat', 'tom', 'cowbell', 'zap'], patterns: [], route: []
+    voices: ['kick', 'snare', 'clap', 'chat', 'ohat', 'tom', 'sub', 'pluck'], patterns: [], route: []
   }
 ];
 
@@ -11769,9 +11769,11 @@ function loadStyle(id, fromUser = true) {
   state.actions = starterActions(st.voices);
   renderTab();
   restartTimer(state.playing);
-  if (st.id === 'blank') toast('Blank canvas loaded');
-  else if (st.kind === 'break') toast(`Break: ${st.name} · ${st.bpm} BPM · ${st.route.length} Patterns`);
-  else toast(`Style: ${st.name} · ${st.bpm} BPM`);
+  if (fromUser) {
+    if (st.id === 'blank') toast('Blank canvas loaded');
+    else if (st.kind === 'break') toast(`Break: ${st.name} · ${st.bpm} BPM · ${st.route.length} Patterns`);
+    else toast(`Style: ${st.name} · ${st.bpm} BPM`);
+  }
 }
 
 /* ---------- authoritative device state codec + hydration ---------- */
@@ -11952,7 +11954,7 @@ function resetDeviceUiExtras() {
   state.cycleIndex = 0;
   state.rootPc = 0;
   state.scaleId = 'minor';
-  state.voices = ['kick', 'snare', 'clap', 'chat', 'ohat', 'tom', 'cowbell', 'zap'];
+  state.voices = ['kick', 'snare', 'clap', 'chat', 'ohat', 'tom', 'sub', 'pluck'];
   state.prob = defaultProbGrid();
   state.actions = defaultLiveActions();
   state.queuedAction = null;
@@ -12326,16 +12328,11 @@ async function bootStudio() {
       state.snapshots = {};
       const restoredLocal = restoreLocalState();
       if (!restoredLocal) {
-        if (BLANK_START) {
-          state.currentStyle = 'blank'; state.currentPack = null; state.tab = 'sequence';
-        } else if (PUBLIC_DEMO) {
-          // Public website demo opens on the ready-made Laser Cathedral track.
-          // Device-hosted Studio hydrates from the module or keeps the house
-          // starter fallback when the module is unreachable.
-          loadPlayPack('play-laser-cathedral', { fromUser: false, autoplay: false });
-        } else {
-          loadStyle('house', false);
-        }
+        // Fresh install / first visit: start calm on a blank Pattern with the
+        // default kit (6 drums + Sub Bass + Pluck). Ready-made songs stay one
+        // tap away in Songs & starters.
+        loadStyle('blank', false);
+        state.currentStyle = 'blank'; state.currentPack = null; state.tab = 'sequence';
       }
       loadLocalSnapshots();
     }
