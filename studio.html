@@ -1666,7 +1666,7 @@ body.live-editing .live-btn .live-type { color: var(--accent); }
 }
 
 
-/* ---------- lane-first Patterns matrix (rows = lanes, columns = Patterns A–H) ---------- */
+/* ---------- Patterns grid: each cell is a full 8×8 Pattern, columns A–H, pages as rows ---------- */
 .bank-head .page-pill { flex: none; display: inline-flex; align-items: center; gap: 5px; min-height: 34px; height: 34px; padding: 0 9px; border-radius: 8px; font-family: 'IBM Plex Mono', monospace; font-size: 9px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--text); }
 .bank-head .page-pill span:last-child { color: var(--muted); font-size: 10px; }
 .page-tabs { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 4px; margin: 8px 0 10px; }
@@ -1680,47 +1680,13 @@ body.live-editing .live-btn .live-type { color: var(--accent); }
 .page-card small { color: var(--muted); font-size: 9.5px; }
 .page-card.active { border-color: var(--accent); background: var(--accent-soft); }
 .page-card.active b { color: var(--accent); }
-.lane-pattern-grid { grid-template-columns: 40px repeat(8, minmax(0, 1fr)); gap: 3px; margin-top: 2px; }
-.lane-pattern-grid .bank-corner { min-width: 0; }
-.lane-pattern-grid .bank-p { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; min-height: 24px; padding-bottom: 0; line-height: 1; }
-.lane-pattern-grid .bank-p .bp-letter { font-size: 10px; font-weight: 600; letter-spacing: .04em; }
-.lane-pattern-grid .bank-p .bp-meta { display: flex; align-items: center; justify-content: center; gap: 2px; min-height: 8px; font-size: 7.5px; line-height: 1; color: var(--muted); }
-.lane-pattern-grid .bank-p .bp-count { color: var(--accent); font-weight: 600; }
-.lane-pattern-grid .bank-p .bp-play { color: var(--accent); font-size: 8px; }
-.lane-pattern-grid .bank-p .bp-rig { color: var(--accent); font-size: 6px; font-weight: 600; letter-spacing: .02em; }
-.lane-pattern-grid .bank-p .bp-rig.stale { color: var(--gate); }
-.lane-pattern-grid .bank-p.active .bp-letter { color: var(--accent); text-shadow: 0 0 8px var(--accent-border); }
-.lane-pattern-grid .bank-p.playing .bp-letter { color: var(--accent); }
-.lane-pattern-grid .bank-g.lane-g { min-height: 38px; padding: 0 2px; font-family: 'Barlow Condensed', sans-serif; font-size: 8.5px; font-weight: 700; letter-spacing: .02em; text-transform: uppercase; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; line-height: 1; text-align: center; }
-.lane-pattern-grid .bank-g.lane-g.selected-g { border-color: var(--accent-border); color: var(--text); }
-.lane-pattern-grid .bank-cell { min-height: 38px; display: flex; align-items: center; justify-content: center; padding: 0 3px; }
-.lane-stripe { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 1.5px; width: 100%; align-items: center; pointer-events: none; }
-.lane-stripe i { height: 11px; border-radius: 1.5px; background: var(--line-soft); opacity: .4; }
-.lane-stripe i.mt { background: var(--trig); opacity: .95; }
-.lane-stripe i.mg { background: var(--gate); opacity: 1; }
-.bank-cell:not(.has-lane) .lane-stripe i { height: 3px; opacity: .45; }
-.bank-cell.active .lane-stripe i:not(.mt):not(.mg) { opacity: .7; }
-.lane-pattern-grid .bank-cell.active { background: var(--accent-soft); }
-.lane-pattern-grid .bank-cell .play-badge { top: 2px; left: 3px; }
-.lane-pattern-grid .bank-cell.is-empty { opacity: .28; }
-.sheet .lane-pattern-grid .bank-cell, .sheet .lane-pattern-grid .bank-g { min-height: 42px; }
-@media (max-width: 350px) {
-  .lane-pattern-grid { grid-template-columns: 34px repeat(8, minmax(0, 1fr)); gap: 2px; }
-  .lane-pattern-grid .bank-g.lane-g { font-size: 7.5px; }
-  .lane-pattern-grid .bank-cell { padding: 0 2px; }
-  .lane-stripe { gap: 1px; }
-}
-
-/* keep the existing 8×8 pattern-thumbnail language in Patterns & pickers */
-.lane-pattern-grid .bank-p { position: relative; min-height: 46px; justify-content: flex-start; padding-top: 3px; overflow: hidden; }
-.lane-pattern-grid .bank-p.active { border: 1px solid var(--accent-border); border-radius: 6px; background: var(--accent-soft); }
-.lane-pattern-grid .bank-p .bp-thumb { position: absolute; left: 4px; right: 4px; top: 21px; bottom: 4px; pointer-events: none; }
-.lane-pattern-grid .bank-p .bp-thumb .mini { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(8, 1fr); gap: .5px; }
-.lane-pattern-grid .bank-p .bp-thumb .mini i { border-radius: 1px; background: transparent; }
-.lane-pattern-grid .bank-p .bp-thumb .mini i.mt { background: var(--trig); opacity: .92; }
-.lane-pattern-grid .bank-p .bp-thumb .mini i.mg { background: var(--gate); }
-.lane-pattern-grid .bank-p .bp-letter { position: relative; z-index: 1; }
-.lane-pattern-grid .bank-p .bp-meta { position: relative; z-index: 1; min-height: 9px; }
+.pattern-page-grid { grid-template-columns: 40px repeat(8, minmax(0, 1fr)); gap: 3px; margin-top: 2px; }
+.pattern-page-grid .bank-p.active { color: var(--accent); }
+.pattern-page-grid .bank-p.playing { color: var(--accent); }
+.pattern-page-grid .bank-g.page-g { min-height: 46px; padding: 0 1px; flex-direction: column; gap: 1px; font-size: 7px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; line-height: 1; }
+.pattern-page-grid .bank-g.page-g b { font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 600; letter-spacing: 0; }
+.pattern-page-grid .bank-g.page-g.selected-g { border-color: var(--accent-border); background: var(--accent-soft); color: var(--text); }
+.pattern-page-grid .bank-cell { min-height: 46px; }
 .pattern-tiles-grid { grid-template-columns: 36px repeat(8, minmax(0, 1fr)); gap: 3px; margin-top: 2px; }
 .pattern-tiles-grid .bank-cell { min-height: 46px; }
 .pattern-tiles-grid .bank-p.active { color: var(--accent); }
@@ -1729,6 +1695,11 @@ body.live-editing .live-btn .live-type { color: var(--accent); }
 .pattern-tiles-grid .bank-cell:not(.has-pattern)::after { content: '·'; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--dim); font-size: 13px; }
 .pattern-tiles-grid.slot-grid { grid-template-columns: 30px repeat(8, minmax(0, 1fr)); }
 .pattern-tiles-grid.slot-grid .bank-cell { min-height: 44px; }
+@media (max-width: 350px) {
+  .pattern-page-grid { grid-template-columns: 34px repeat(8, minmax(0, 1fr)); gap: 2px; }
+  .pattern-page-grid .bank-g.page-g { font-size: 6px; }
+  .pattern-page-grid .bank-g.page-g b { font-size: 10px; }
+}
 </style>
 </head>
 <body>
@@ -2846,56 +2817,37 @@ function patternTilesHtml(g, opts = {}) {
   return h;
 }
 
-function lanePatternMatrixHtml(g, opts = {}) {
+function patternPageGridHtml(pages, opts = {}) {
   const action = opts.action || 'bank-cell';
-  const letters = 'ABCDEFGH';
   const routeCounts = opts.routeCounts || {};
-  const activeG = opts.activeG;
-  const activeP = opts.activeP;
-  const dens = [];
-  for (let p = 0; p < 8; p++) dens[p] = densityOf(g, p);
-  const rigs = [];
-  for (let p = 0; p < 8; p++) rigs[p] = (!state.rigLinked && opts.showRig !== false) ? rigSyncInfo(g, p) : null;
-  const cls = ['bank-grid', 'lane-pattern-grid'];
-  if (opts.compact) cls.push('compact');
-  if (opts.className) cls.push(opts.className);
-  let h = `<div class="${cls.join(' ')}" role="group" aria-label="Lanes by Patterns A to H">`;
-  h += `<div class="bank-corner" aria-hidden="true"></div>`;
+  const letters = 'ABCDEFGH';
+  const showRig = opts.showRig !== false && !state.rigLinked;
+  let h = `<div class="bank-grid pattern-page-grid" role="group" aria-label="Patterns A to H">`;
+  h += `<div></div>`;
   for (let p = 0; p < 8; p++) {
-    const active = activeG === g && activeP === p;
-    const playing = state.playing && state.playGroup === g && state.playPreset === p;
-    const rc = routeCounts[g + '_' + p] || 0;
-    const rig = rigs[p];
-    let meta = '';
-    if (playing) meta += '<span class="bp-play" aria-hidden="true">▶</span>';
-    if (rc) meta += `<span class="bp-count">${rc}×</span>`;
-    if (rig && rig.synced) meta += '<span class="bp-rig">RIG</span>';
-    else if (rig && rig.stale) meta += '<span class="bp-rig stale">RIG!</span>';
-    h += `<div class="bank-p ${active ? 'active' : ''} ${playing ? 'playing' : ''}" data-col="${p}" title="${escHtml(sectionName(g, p))}${rc ? ` · in Track ${rc}×` : ''}"><span class="bp-letter">${letters[p]}</span><span class="bp-meta">${meta}</span><span class="bp-thumb" aria-hidden="true">${miniPatternHtml(g, p)}</span></div>`;
+    const activeCol = pages.includes(state.group) && state.group === opts.activeG && opts.activeP === p;
+    const playingCol = state.playing && pages.includes(state.playGroup) && state.playGroup === opts.activeG && state.playPreset === p;
+    h += `<div class="bank-p ${activeCol ? 'active' : ''} ${playingCol ? 'playing' : ''}">${letters[p]}</div>`;
   }
-  for (let c = 0; c < 8; c++) {
-    const vInfo = voiceOf(c);
-    const laneName = playLaneName(vInfo);
-    const laneLabel = laneShortLabel(vInfo);
-    const rowSel = opts.selectedChannel === c ? ' selected-g' : '';
-    h += `<div class="bank-g lane-g${rowSel}" title="${escHtml(laneName)} · CH${c + 1}" aria-hidden="true">${escHtml(laneLabel)}</div>`;
+  for (const g of pages) {
+    const pageCurrent = g === state.group;
+    h += `<div class="bank-g page-g ${pageCurrent ? 'selected-g' : ''}" title="Page ${g + 1}"><span>Page</span><b>${g + 1}</b></div>`;
     for (let p = 0; p < 8; p++) {
-      const active = activeG === g && activeP === p;
-      const playing = state.playing && state.playGroup === g && state.playPreset === p;
-      const has = dens[p] > 0;
+      const active = g === opts.activeG && p === opts.activeP;
+      const playing = state.playing && g === state.playGroup && p === state.playPreset;
+      const dens = densityOf(g, p);
+      const has = dens > 0;
       const rc = routeCounts[g + '_' + p] || 0;
-      const line = state.cave[g][p][c];
-      let hits = 0;
-      let stripe = '';
-      for (let s = 0; s < 8; s++) {
-        const val = line[s];
-        if (val !== 0) hits++;
-        stripe += `<i class="${val === 1 ? 'mt' : (val === 9 ? 'mg' : '')}"></i>`;
-      }
+      const rig = showRig ? rigSyncInfo(g, p) : null;
       const disabled = !!opts.disabledEmpty && !has;
-      const label = `${sectionName(g, p)}, ${laneName} lane${hits ? ', ' + hits + ' hit' + (hits === 1 ? '' : 's') : ', empty'}${rc ? `, in Track ${rc} times` : ''}${playing ? ', playing now' : ''}${active ? ', selected' : ''}`;
-      const ccls = ['bank-cell', 'lane-cell', active ? 'active' : '', rc ? 'in-route' : '', has ? 'has-pattern' : '', hits ? 'has-lane' : '', playing ? 'playing-cell' : '', disabled ? 'is-empty' : ''].filter(Boolean).join(' ');
-      h += `<button class="${ccls}" data-action="${action}" data-g="${g}" data-p="${p}" data-ch="${c}" aria-label="${escHtml(label)}" aria-pressed="${active}" ${disabled ? 'disabled aria-disabled="true"' : ''}>${(playing && c === 0) ? '<span class="play-badge">▶</span>' : ''}<span class="lane-stripe" aria-hidden="true">${stripe}</span></button>`;
+      const label = `${sectionName(g, p)}, ${has ? dens + '% busy' : 'empty'}${rc ? `, in Track ${rc} times` : ''}${playing ? ', playing now' : ''}${active ? ', selected' : ''}`;
+      const ccls = ['bank-cell', active ? 'active' : '', rc ? 'in-route' : '', has ? 'has-pattern' : '', playing ? 'playing-cell' : '', disabled ? 'is-empty' : ''].filter(Boolean).join(' ');
+      h += `<button class="${ccls}" data-action="${action}" data-g="${g}" data-p="${p}" aria-label="${escHtml(label)}" aria-pressed="${active}" ${disabled ? 'disabled aria-disabled="true"' : ''}>
+        ${playing ? '<span class="play-badge">▶</span>' : ''}
+        ${rc ? `<span class="picker-count">${rc}×</span>` : ''}
+        ${rig && rig.synced ? '<span class="rig-badge" aria-hidden="true">RIG</span>' : (rig && rig.stale ? '<span class="rig-badge stale" aria-hidden="true">RIG!</span>' : '')}
+        ${has ? miniPatternHtml(g, p) : ''}
+      </button>`;
     }
   }
   h += `</div>`;
@@ -2916,11 +2868,15 @@ function renderBanks() {
     : (!anyPatterns ? 'Build a Pattern first'
       : (state.route.length ? 'Replaces current Track · Undo available' : 'Audition Patterns, then stop to build a Track'));
   const pageCount = patternPageCount(state.group);
+  const emptyPages = [];
+  for (let g = 0; g < 8; g++) if (!bankHasContent(g)) emptyPages.push(g);
+  const visiblePages = [];
+  for (let g = 0; g < 8; g++) if (state.showEmptyBanks || !emptyPages.includes(g) || g === state.group) visiblePages.push(g);
   let h = `<section class="bank-wrap">
     <div class="bank-head">
       <div>
         <div class="view-title">Patterns</div>
-        <div class="bank-sub">Rows are lanes · columns are Patterns A–H · ${pageCount ? `${pageCount} on this page` : 'empty page'}</div>
+        <div class="bank-sub">Each Pattern is a full 8×8 grid · columns A–H · ${pageCount ? `${pageCount} on this page` : 'empty page'}</div>
       </div>
       <button class="btn ghost page-pill" data-action="open-pattern-pages" aria-label="Choose Pattern page — currently Page ${state.group + 1}"><span>Page ${state.group + 1}</span><span aria-hidden="true">▾</span></button>
     </div>
@@ -2934,7 +2890,7 @@ function renderBanks() {
       <button class="btn ghost bank-tools-btn" data-action="open-pattern-tools" aria-label="More Pattern tools">Tools ⋯</button>
       ${state.undo && (state.undo.where === 'style' || state.undo.where === 'pattern') ? `<button class="undo-chip" data-action="undo">↶ Undo ${state.undo.label}</button>` : ''}
     </div>
-    ${lanePatternMatrixHtml(state.group, { action: 'bank-cell', activeG: state.group, activeP: state.preset, routeCounts, selectedChannel: state.channel })}`;
+    ${patternPageGridHtml(visiblePages, { action: 'bank-cell', activeG: state.group, activeP: state.preset, routeCounts })}`;
   const auditioning = state.playing && !state.routeEnabled && state.group === state.playGroup && state.preset === state.playPreset;
   const trackOn = state.playing && state.routeEnabled && state.route.length;
   const patStatus = rec
@@ -2978,6 +2934,7 @@ function openPatternToolsSheet() {
       ${row('open-save-pattern', 'Save Pattern', 'Keep a reusable named Pattern', `${!hasSrc ? 'disabled' : ''}`)}
       ${row('open-pattern-library', `Pattern Library · ${(state.savedPatterns || []).length}`, 'Load or add a saved Pattern')}
       ${row('open-play-sounds', 'Songs & starters', 'Songs, styles, breaks and long packs')}
+      ${(() => { let n = 0; for (let g = 0; g < 8; g++) if (!bankHasContent(g)) n++; return n ? row('toggle-empty-banks', state.showEmptyBanks ? 'Hide empty pages' : `Show ${n} empty page${n === 1 ? '' : 's'}`, 'Show all eight A–H pages in the grid') : ''; })()}
     </div>
     <div class="swing-actions" style="margin-top:12px;grid-template-columns:1fr"><button class="btn primary" data-action="close-sheet">Done</button></div>`);
 }
