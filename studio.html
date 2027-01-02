@@ -2064,8 +2064,21 @@ function captureState() {
   STATE_KEYS.forEach(k => { out[k] = deepCopy(state[k]); });
   return out;
 }
-function applyState(snap) {
+function applyState(snap, opts = {}) {
   if (!snap) return;
+  // Undo while transport is running is a content edit, not a transport rewind:
+  // keep the live playhead/clock and Track position instead of restoring the
+  // snapshot's older step/pass (which made Pattern/Track replay extra beats).
+  const keepPlayback = !!opts.keepPlayback && !!state.playing;
+  const live = keepPlayback ? {
+    currentStep: state.currentStep,
+    cycleIndex: state.cycleIndex,
+    routeIndex: state.routeIndex,
+    routePlayed: state.routePlayed,
+    playGroup: state.playGroup,
+    playPreset: state.playPreset,
+    routeEnabled: state.routeEnabled
+  } : null;
   STATE_KEYS.forEach(k => { if (snap[k] !== undefined) state[k] = deepCopy(snap[k]); });
   if (!snap.prob) state.prob = defaultProbGrid();
   if (snap.outputs) state.outputs = snap.outputs;
@@ -2077,13 +2090,56 @@ function applyState(snap) {
     restoreLibraryFromSnapshot(snap.library);
     schedulePersistLibrary(400);
   }
+  if (keepPlayback) {
+    state.currentStep = live.currentStep;
+    state.cycleIndex = live.cycleIndex;
+    if (state.routeEnabled && Array.isArray(state.route) && state.route.length) {
+      // Continue whichever part is currently sounding in the restored Track.
+      const prefer = Math.max(0, Math.min(state.route.length - 1, live.routeIndex || 0));
+      const order = [];
+      for (let i = prefer; i < state.route.length; i++) order.push(i);
+      for (let i = 0; i < prefer; i++) order.push(i);
+      let idx = order.find(i => state.route[i].g === live.playGroup && state.route[i].p === live.playPreset);
+      let pass = live.routePlayed || 0;
+      if (idx === undefined) {
+        // Live playback moved off the restored Track (e.g. delete cleared route
+        // and Studio fell back to Loop Pattern): restart at the tracked part's
+        // first pass without replaying already-heard passes from the snapshot.
+        idx = Math.max(0, Math.min(state.route.length - 1, snap.routeIndex || 0));
+        pass = 0;
+      }
+      const part = state.route[idx];
+      pass = Math.max(0, Math.min(Math.max(1, part.repeat || 1) - 1, pass));
+      state.routeIndex = idx;
+      state.routePlayed = pass;
+      state.playGroup = part.g;
+      state.playPreset = part.p;
+    } else if (Array.isArray(state.route) && state.route.length) {
+      // Loop Pattern mode: keep the currently sounding Pattern if it still exists.
+      if (densityOf(live.playGroup, live.playPreset) > 0) {
+        state.playGroup = live.playGroup;
+        state.playPreset = live.playPreset;
+      }
+    }
+  }
   state.queuedAction = null;
   state.actionDraft = null;
   state.recordSession = null;
   state.rig = {};
   state.rigStaleAnnounced = null;
   if (snap.currentPack === undefined) state.currentPack = null;
-  if (Array.isArray(state.route) && state.route.length) {
+  if (keepPlayback) {
+    // Ignore stale host ticks until the undo sync lands, and force a Track
+    // resend so any mid-flight delete update cannot overwrite the restored
+    // Track or rewind the device to the snapshot's older pass.
+    state.hostTrackSyncedKey = '';
+    state.hostLastTrackKey = '';
+    if (state.routeEnabled && state.route.length) {
+      queueHostTrackPosition(state.routeIndex || 0, state.routePlayed || 0);
+    } else {
+      state.hostTrackPosOverride = null;
+    }
+  } else if (Array.isArray(state.route) && state.route.length) {
     queueHostTrackPosition(state.routeIndex || 0, state.routePlayed || 0);
   } else {
     state.hostTrackPosOverride = null;
@@ -2091,11 +2147,17 @@ function applyState(snap) {
   closeSheet();
   applyBrowserAura();
   renderTab();
-  restartTimer(state.playing);
+  if (keepPlayback) {
+    // Leave the timer/audio grid untouched so the current step isn't re-fired.
+    if (!uiClock.active) restartTimer(true);
+  } else {
+    restartTimer(state.playing);
+  }
   if (window.CavianStudio && typeof window.CavianStudio.scheduleSync === 'function') {
-    window.CavianStudio.scheduleSync(120);
+    window.CavianStudio.scheduleSync(keepPlayback ? 60 : 120);
   }
 }
+
 function pushUndo(label, where) {
   state.undo = { label, where, snap: captureState() };
 }
@@ -2103,7 +2165,7 @@ function doUndo() {
   if (!state.undo) return;
   const u = state.undo;
   state.undo = null;
-  applyState(u.snap);
+  applyState(u.snap, { keepPlayback: true });
   toast(`Undone: ${u.label}`);
 }
 
