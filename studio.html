@@ -1607,6 +1607,15 @@ body.live-editing .live-btn .live-type { color: var(--accent); }
 }
 
 
+/* alpha.41 key & scale selector */
+.pitch-scale-row { display: grid; grid-template-columns: .78fr 1.22fr; gap: 6px; margin: 4px 0 1px; }
+.pitch-scale-field { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.pitch-scale-field > span { padding-left: 2px; font-family: 'IBM Plex Mono', monospace; font-size: 8px; font-weight: 600; letter-spacing: .09em; text-transform: uppercase; color: var(--dim); }
+.pitch-scale-field select { width: 100%; height: 38px; padding: 0 8px; border-radius: 7px; border: 1px solid var(--line); background: var(--well); color: var(--text); font-family: 'Barlow', sans-serif; font-size: 12px; font-weight: 600; }
+.pitch-scale-field select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.pitch-scale-preview { margin: 0 2px 2px; font-family: 'IBM Plex Mono', monospace; font-size: 9px; line-height: 1.4; color: var(--muted); overflow-wrap: anywhere; }
+.pitch-current .warn { color: var(--gate); font-weight: 600; }
+
 /* ---------- alpha.40 pitch editor: physical keyboard + octave + step strip ---------- */
 .pitch-block { display: flex; flex-direction: column; gap: 4px; }
 .pitch-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
@@ -1991,10 +2000,16 @@ function uiIcon(name) {
 const SCALES = {
   minor: { name: 'Minor', steps: [0, 2, 3, 5, 7, 8, 10] },
   major: { name: 'Major', steps: [0, 2, 4, 5, 7, 9, 11] },
+  pentatonicMinor: { name: 'Minor Pentatonic', steps: [0, 3, 5, 7, 10] },
+  pentatonicMajor: { name: 'Major Pentatonic', steps: [0, 2, 4, 7, 9] },
+  blues: { name: 'Blues', steps: [0, 3, 5, 6, 7, 10] },
+  chromatic: { name: 'Chromatic', steps: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] },
   dorian: { name: 'Dorian', steps: [0, 2, 3, 5, 7, 9, 10] },
   phrygian: { name: 'Phrygian', steps: [0, 1, 3, 5, 7, 8, 10] },
-  harmonicMinor: { name: 'Harmonic Minor', steps: [0, 2, 3, 5, 7, 8, 11] },
-  pentatonicMinor: { name: 'Minor Pentatonic', steps: [0, 3, 5, 7, 10] }
+  lydian: { name: 'Lydian', steps: [0, 2, 4, 6, 7, 9, 11] },
+  mixolydian: { name: 'Mixolydian', steps: [0, 2, 4, 5, 7, 9, 10] },
+  locrian: { name: 'Locrian', steps: [0, 1, 3, 5, 6, 8, 10] },
+  harmonicMinor: { name: 'Harmonic Minor', steps: [0, 2, 3, 5, 7, 8, 11] }
 };
 const NOTE_NAMES = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
 const STATE_KEYS = ['cave', 'notes', 'laneLoops', 'presetLoops', 'groupLoops', 'prob', 'swing', 'route', 'routeEnabled', 'routeLoopAll', 'routeIndex', 'routePlayed', 'cycleIndex', 'bpm', 'rootPc', 'scaleId', 'voices', 'muted', 'group', 'preset', 'channel', 'currentStyle', 'currentStep', 'playGroup', 'playPreset', 'followRoute', 'actions', 'bus', 'aura', 'outFx'];
@@ -7029,7 +7044,27 @@ function pitchCurrentText(ch) {
   const line = state.cave[state.group][state.preset][ch];
   const editStep = Math.max(0, Math.min(7, state.noteEditStep || 0));
   const v = line[editStep];
-  return `Step ${editStep + 1} · <b>${noteName(notesArr[editStep])}</b> · ${v === 0 ? 'Off' : (v === 9 ? 'Hold' : 'Hit')}`;
+  const note = notesArr[editStep];
+  return `Step ${editStep + 1} · <b>${noteName(note)}</b> · ${v === 0 ? 'Off' : (v === 9 ? 'Hold' : 'Hit')}${isNoteInScale(note) ? '' : ' · <span class="warn">not in scale</span>'}`;
+}
+function scalePreviewNotes() {
+  const sc = SCALES[state.scaleId] || SCALES.minor;
+  const root = ((Number(state.rootPc) || 0) % 12 + 12) % 12;
+  return sc.steps.map(st => NOTE_NAMES[(root + st) % 12]).join(' · ') + ` · ${sc.steps.length} notes`;
+}
+function pitchScaleRowHtml() {
+  const keyOpts = NOTE_NAMES.map((n, i) => `<option value="${i}" ${i === state.rootPc ? 'selected' : ''}>${n}</option>`).join('');
+  const groups = [
+    ['Common', [['minor', 'Minor'], ['major', 'Major'], ['pentatonicMinor', 'Minor Pentatonic'], ['pentatonicMajor', 'Major Pentatonic'], ['blues', 'Blues'], ['chromatic', 'Chromatic (all notes)']]],
+    ['Modes', [['dorian', 'Dorian'], ['phrygian', 'Phrygian'], ['lydian', 'Lydian'], ['mixolydian', 'Mixolydian'], ['locrian', 'Locrian']]],
+    ['Minor variants', [['harmonicMinor', 'Harmonic Minor']]]
+  ];
+  const scaleOpts = groups.map(([label, items]) => `<optgroup label="${label}">${items.map(([id, name]) => `<option value="${id}" ${state.scaleId === id ? 'selected' : ''}>${name}</option>`).join('')}</optgroup>`).join('');
+  return `<div class="pitch-scale-row">
+      <label class="pitch-scale-field"><span>Key</span><select id="pitchKeySelect" aria-label="Key">${keyOpts}</select></label>
+      <label class="pitch-scale-field"><span>Scale</span><select id="pitchScaleSelect" aria-label="Scale">${scaleOpts}</select></label>
+    </div>
+    <div class="pitch-scale-preview" id="pitchScalePreview">${escHtml(scalePreviewNotes())}</div>`;
 }
 function pitchStepStripHtml(ch) {
   const notesArr = state.notes[state.group][state.preset][ch];
@@ -7073,9 +7108,10 @@ function pianoKeyboardHtml(ch) {
 function pitchEditorHtml(ch) {
   return `<div class="pitch-block" data-ch="${ch}">
     <div class="pitch-head">
-      <div><div class="view-title">Pitch · ${escHtml(scaleLabel())}</div><div class="pitch-current" id="pitchCurrent">${pitchCurrentText(ch)}</div></div>
+      <div><div class="view-title" id="pitchTitle">Pitch · ${escHtml(scaleLabel())}</div><div class="pitch-current" id="pitchCurrent">${pitchCurrentText(ch)}</div></div>
       <button type="button" class="btn ghost pitch-audition ${state.playing ? 'playing' : ''}" data-action="pitch-audition-toggle" aria-pressed="${!!state.playing}">${state.playing ? '■ Stop' : '▶ Audition'}</button>
     </div>
+    <div id="pitchScaleArea">${pitchScaleRowHtml()}</div>
     <div class="pitch-step-strip" id="pitchStepStrip">${pitchStepStripHtml(ch)}</div>
     <div class="pitch-octave-bar" id="pitchOctaveBar">${pitchOctaveBarHtml(ch)}</div>
     <div class="piano" id="pitchKeyboard" role="group" aria-label="Pitch keyboard, ${escHtml(scaleLabel())}">${pianoKeyboardHtml(ch)}</div>
@@ -7096,6 +7132,10 @@ function refreshPitchEditor(ch) {
   if (!voiceIsSynth(ch)) return;
   const strip = document.getElementById('pitchStepStrip');
   if (!strip) return;
+  const title = document.getElementById('pitchTitle');
+  if (title) title.textContent = `Pitch · ${scaleLabel()}`;
+  const scaleArea = document.getElementById('pitchScaleArea');
+  if (scaleArea) scaleArea.innerHTML = pitchScaleRowHtml();
   strip.innerHTML = pitchStepStripHtml(ch);
   const bar = document.getElementById('pitchOctaveBar');
   if (bar) bar.innerHTML = pitchOctaveBarHtml(ch);
@@ -10042,6 +10082,20 @@ document.addEventListener('change', (e) => {
     renderTab();
     openLaneLoopSheet(ch);
     toast(`CH${ch + 1} → ${voiceOf(ch).name}`);
+    return;
+  }
+  if (t.id === 'pitchKeySelect' || t.id === 'pitchScaleSelect') {
+    const ch = state.laneSheetCh !== null && state.laneSheetCh !== undefined ? state.laneSheetCh : state.channel;
+    if (t.id === 'pitchKeySelect') {
+      const pc = parseInt(t.value, 10);
+      if (Number.isFinite(pc)) state.rootPc = Math.max(0, Math.min(11, pc));
+    } else if (SCALES[t.value]) {
+      state.scaleId = t.value;
+    }
+    renderTab();
+    if (document.getElementById('pitchKeyboard')) refreshPitchEditor(ch);
+    if (window.CavianStudio && typeof window.CavianStudio.scheduleSync === 'function') window.CavianStudio.scheduleSync(120);
+    toast(`Key & scale: ${scaleLabel()}`);
     return;
   }
   if (t.id === 'playLaneVoice') {
