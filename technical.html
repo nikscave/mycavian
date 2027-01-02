@@ -417,6 +417,12 @@ footer { border-top: 1px solid var(--line-soft); padding: 34px 0 40px; color: va
   .tech-table { display: block; overflow-x: auto; white-space: normal; }
   .tech-table td:first-child { width: auto; min-width: 110px; }
 }
+.visitor-counter { display: inline-flex; align-items: center; justify-content: center; min-height: 26px; padding: 2px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); vertical-align: middle; }
+.visitor-counter img { display: block; height: 22px; width: auto; border-radius: 999px; }
+.visitor-counter:not(.loaded):not(.failed)::before { content: 'visitors'; font-family: 'IBM Plex Mono', monospace; font-size: 8px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); padding: 0 9px; }
+.visitor-fallback { font-family: 'IBM Plex Mono', monospace; font-size: 8px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); padding: 0 9px; }
+.hero-meta .visitor-counter::before, .hero-meta .visitor-counter::after { display: none !important; content: none !important; }
+.footer-visitor { margin-top: 12px; }
 </style>
 </head>
 <body>
@@ -514,7 +520,7 @@ footer { border-top: 1px solid var(--line-soft); padding: 34px 0 40px; color: va
         <tr><td>Wi-Fi modes</td><td>Station mode (joins 2.4 GHz network) or hotspot mode; default first-launch hotspot <code>Cavian-Setup</code> (open, captive DNS). Failsafe hotspot reopens if saved station cannot connect.</td></tr>
         <tr><td>mDNS / addresses</td><td><code>cavian.local</code> (standard mDNS <code>.local</code>); fallback IP addresses are router-assigned station IP and <code>192.168.4.1</code> in hotspot mode.</td></tr>
         <tr><td>Host API</td><td>HTTP on port 80 and WebSocket bridge on port 81. Endpoints cover status/settings, live pattern (<code>/api/host/pattern/live</code>), notes (<code>/api/host/notes</code>), Track (<code>/api/host/track</code>), transport, live actions (<code>/api/host/live</code>), library (<code>/api/host/library</code>), UI state (<code>/api/host/ui-state</code>), audio/session, outputs, outputs event log, samples, snapshots and reset. Transport Stop/Start is also mirrored on the WebSocket bridge for immediate gate/audio cutoff; HTTP transport stays as the durable fallback. Musical Live actions use WebSocket <code>host_live</code> / <code>POST /api/host/live</code>, with the projected mute/Pattern/Track target applied at the next step 1.</td></tr>
-        <tr><td>Studio UI</td><td>Single-page mobile-first Studio served from the module at <code>/studio.html</code>; syncs via host bridge and mirrors device clock ticks. Includes 67 ready-made songs/loops/long packs/drum library entries, 64 built-in voices (including 808/909 kits), and multi-mode per-bus filters in Output FX. The Patterns tab shows full 8×8 Pattern thumbnail tiles in a lane-row grid; columns are labeled A–H (never P1/P2), extra pattern lanes sit behind a Lane button, and pickers use lane tabs with Pattern A–H thumbnail tiles. Audio routing: Module, Phone, or Both (browser/phone audio plus module gates/DAC). <b>Live mode</b> (<code>#live</code>) is a browser-only performance surface: 8 action-slot buttons (2×4 portrait / 4×2 landscape), default editable deck (Mute CH1–CH6, Start / Stop, Full Mix), and a <b>Fire on step 1</b> toggle (on by default) that queues musical taps for the next step 1. Studio sends the projected target over the WebSocket fast path (<code>host_live</code>) / <code>POST /api/host/live</code>; PatternStore applies it at the exact step-1 boundary so Wi-Fi latency cannot pull mutes/Pattern/Track changes off the beat (transport stays immediate). In-place edit mode with quick presets, inline action state/notices, step-1 queue/cancel, 1–8 shortcuts and reload persistence; the locked 6 HP panel has no physical buttons. Saved Tracks/Patterns/Sets live on the module library and mirror in browser storage.</td></tr>
+        <tr><td>Studio UI</td><td>Single-page mobile-first Studio served from the module at <code>/studio.html</code>; syncs via host bridge and mirrors device clock ticks. Includes 67 ready-made songs/loops/long packs/drum library entries, 64 built-in voices (including 808/909 kits), a channel Sound board for one-tap audition/assign with category tabs, and multi-mode per-bus filters in Output FX. The Patterns tab shows full 8×8 Pattern thumbnail tiles in a lane-row grid; columns are labeled A–H (never P1/P2), extra pattern lanes sit behind a Lane button, and pickers use lane tabs with Pattern A–H thumbnail tiles. Audio routing: Module, Phone, or Both (browser/phone audio plus module gates/DAC). <b>Live mode</b> (<code>#live</code>) is a browser-only performance surface: 8 action-slot buttons (2×4 portrait / 4×2 landscape), default editable deck (Mute CH1–CH6, Start / Stop, Full Mix), and a <b>Fire on step 1</b> toggle (on by default) that queues musical taps for the next step 1. Studio sends the projected target over the WebSocket fast path (<code>host_live</code>) / <code>POST /api/host/live</code>; PatternStore applies it at the exact step-1 boundary so Wi-Fi latency cannot pull mutes/Pattern/Track changes off the beat (transport stays immediate). In-place edit mode with quick presets, inline action state/notices, step-1 queue/cancel, 1–8 shortcuts and reload persistence; the locked 6 HP panel has no physical buttons. Saved Tracks/Patterns/Sets live on the module library and mirror in browser storage.</td></tr>
         <tr><td>Firmware updates</td><td>Browser installer via ESP Web Tools over USB-C serial: full install (bootloader, partition table, app, default LittleFS) or update (keeps LittleFS data, keeps NVS Wi-Fi mirror).</td></tr>
       </table>
     </section>
@@ -561,6 +567,7 @@ footer { border-top: 1px solid var(--line-soft); padding: 34px 0 40px; color: va
       </a>
       <div class="footer-note" style="margin-top:10px">A <b style="color:var(--ink)">YourModulesMayVary</b> project. Follow <a href="https://instagram.com/yourmodulesmayvary" target="_blank" rel="noopener" style="color:var(--accent)">@yourmodulesmayvary</a> on Instagram.</div>
       <div class="footer-note" style="margin-top:8px">Proof of concept. Kits, pricing and availability are not final; nothing is for sale.</div>
+      <div class="footer-visitor"><span class="visitor-counter" data-visitor-counter data-page-id="nikscave.mycavian" title="Unique visitors to the public LaneShift site"></span></div>
     </div>
     <div class="footer-links">
       <a href="index.html">Overview</a>
@@ -572,5 +579,6 @@ footer { border-top: 1px solid var(--line-soft); padding: 34px 0 40px; color: va
     </div>
   </div>
 </footer>
+<script src="assets/visitors.js" defer></script>
 </body>
 </html>

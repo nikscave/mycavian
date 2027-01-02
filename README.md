@@ -92,6 +92,7 @@ The **Studio demo** is a static, offline build of the web UI with browser Web Au
 
 - [Open Studio demo](https://nikscave.github.io/mycavian/studio.html)
 - **Live mode:** open **More → Live mode** for a full-screen performance surface with **8 big touch buttons** built from your action slots. New sessions start with an editable deck: **Mute CH1–CH6**, **Start / Stop** and **Full Mix** — single-channel mutes toggle only that lane and show Muted/Live state. **Step 1** (on by default) queues musical taps for the first step after the current 8 steps; tap a queued button again to cancel, and Start / Stop stays immediate. Queued buttons pulse, keys **1–8** fire slots, and `#live` keeps Live mode across reloads. Live menu → **Edit action slots** edits buttons in place with quick presets; the Live menu also sets Step 1, changes sound or exits back to Studio.
+- **Sound board on every channel:** tap a lane name in Studio, then use the **Sound board** to tap any of the 65 voices — grouped under All, Drums, 808, 909, Synth, FX and Custom — to audition it and apply it to that channel immediately. Auditioning plays through the browser monitor even when Studio audio is routed to the module.
 - **Drum library + 808/909 kits:** the new **Drum library** filter in Songs & starters includes 15 common beat packs from Matt Tinkler’s “How To Write Drums for ANY Electronic Music Genre” — foundation, four-on-the-floor, 2-step at garage/breaks/DnB tempos, half-time dubstep/trap, syncopation, 1/8 and 1/16 swing, a 2-bar variation and a 4-bar tom fill — plus 2 808 packs and blank 808/909 kits. The 19 new voices are original synthesis models (no samples), bringing Studio to 64 built-in voices.
 - **Piano/synth starters + long packs:** Songs & starters includes four piano/synth starter songs and four long packs (8-bar = 16 Patterns across Lanes 1–2; 16-bar = 32 Patterns across Lanes 1–4). Switch the sheet to **Add patterns** to merge a pack's patterns and notes into empty slots without deleting existing patterns, Track, voices or BPM.
 - **Multi-mode filters:** **More → Output FX** gives DRUMS, VCO and SUB independent filters — LP 12, LP 24, HP 12, HP 24, BP 12, Notch, Peak, Comb + and Comb − — with Cutoff and Resonance, alongside VCO/Sub chorus, drive and reverb. Filter settings sync to the module (`busFx`).
@@ -141,3 +142,6 @@ cp /tmp/studio-public/studio.html ./studio.html
 ```
 
 GitHub Pages serves this repository from `main` / root.
+### Visitor counter
+
+The public site (`index.html`, `technical.html`, `install.html`) and public Studio proxy use a shared unique-visitor badge backed by `visitor-badge.laobi.icu`. `assets/visitors.js` increments once per browser via a localStorage marker and then queries with `query_only=true`; it is disabled on localhost, automated browsers and module-hosted Studio pages. The Studio copy shows the counter under **More → Site visitors** and in **Help & guide**.

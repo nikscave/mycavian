@@ -805,6 +805,45 @@ button:focus-visible { outline: 2px dashed #fff; outline-offset: 2px; }
 .snap-saved-row .btn { min-height: 34px; padding: 0 10px; font-size: 10px; flex: none; }
 .lane-actions-row { display: flex; gap: 6px; margin-top: 7px; }
 .lane-actions-row .btn { flex: 1; min-width: 0; height: 38px; padding: 0 8px; font-size: 10.5px; letter-spacing: .04em; text-transform: uppercase; }
+/* ----- Sound board: tactile voice picker in the channel sheet ----- */
+.voice-board-block { margin-top: 12px; }
+.voice-board-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.voice-board-top .view-title { margin-bottom: 0; }
+.voice-current { display: inline-flex; align-items: center; min-height: 24px; padding: 0 8px; border-radius: 999px; border: 1px solid var(--accent-border); background: var(--accent-soft); color: var(--accent); font-family: 'IBM Plex Mono', monospace; font-size: 8.5px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; white-space: nowrap; }
+.voice-tabs { display: flex; gap: 5px; overflow-x: auto; margin: 8px -2px 0; padding: 1px 2px 3px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.voice-tabs::-webkit-scrollbar { display: none; }
+.voice-tab { flex: none; min-height: 34px; padding: 0 10px; border-radius: 999px; border: 1px solid var(--line-soft); background: var(--surface); color: var(--muted); font-family: 'IBM Plex Mono', monospace; font-size: 8.5px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; white-space: nowrap; cursor: pointer; touch-action: manipulation; }
+.voice-tab:hover { border-color: var(--line); color: var(--text); }
+.voice-tab.active { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+.voice-board { display: flex; flex-direction: column; gap: 11px; margin-top: 9px; }
+.voice-group-title { display: flex; align-items: center; gap: 6px; margin: 0 2px 5px; font-family: 'IBM Plex Mono', monospace; font-size: 8.5px; font-weight: 600; letter-spacing: .09em; text-transform: uppercase; color: var(--muted); }
+.voice-group-title span { color: var(--dim); }
+.voice-group-title i { flex: 1; height: 1px; background: var(--line-soft); }
+.voice-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(98px, 1fr)); gap: 6px; }
+.voice-pad { position: relative; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 2px; min-height: 46px; padding: 6px 8px 6px 11px; border-radius: 8px; border: 1px solid var(--line-soft); background: var(--surface); color: var(--text); font-family: 'Barlow', sans-serif; font-size: 11.5px; font-weight: 600; line-height: 1.12; text-align: left; cursor: pointer; touch-action: manipulation; overflow: hidden; }
+.voice-pad::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--vp-accent, var(--accent)); opacity: .5; }
+.voice-pad[data-group="Drums"] { --vp-accent: #ffb86b; }
+.voice-pad[data-group="808"] { --vp-accent: #ff8a4c; }
+.voice-pad[data-group="909"] { --vp-accent: #63d7ff; }
+.voice-pad[data-group="Synth"] { --vp-accent: var(--accent); }
+.voice-pad[data-group="FX"] { --vp-accent: #c69cff; }
+.voice-pad[data-group="Custom"] { --vp-accent: #b7c0b7; }
+.voice-pad:hover { border-color: var(--line); }
+.voice-pad:active { transform: translateY(1px); }
+.voice-pad.active { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.voice-pad.active::before { opacity: 1; }
+.voice-pad small { font-family: 'IBM Plex Mono', monospace; font-size: 7.5px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.voice-pad.active small { color: var(--accent); }
+.voice-pad .vp-on { position: absolute; right: 6px; top: 5px; font-size: 8px; line-height: 1; color: var(--accent); }
+.voice-board-hint { margin: 7px 2px 0; }
+@media (max-width: 350px) { .voice-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.visitor-counter { display: inline-flex; align-items: center; justify-content: center; min-height: 26px; padding: 2px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); vertical-align: middle; }
+.visitor-counter img { display: block; height: 22px; width: auto; border-radius: 999px; }
+.visitor-counter:not(.loaded):not(.failed)::before { content: 'visitors'; font-family: 'IBM Plex Mono', monospace; font-size: 8px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); padding: 0 9px; }
+.visitor-fallback { font-family: 'IBM Plex Mono', monospace; font-size: 8px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); padding: 0 9px; }
+.visitor-row { cursor: default; }
+.visitor-row:hover { background: var(--surface); border-color: var(--line-soft); }
+.visitor-help-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .sheet .bank-grid { margin-top: 6px; }
 .sheet .bank-grid .bank-cell, .sheet .bank-grid .bank-g { min-height: 42px; }
 
@@ -2325,6 +2364,7 @@ const state = {
   noteOctave: null,
   noteAutoNext: true,
   fillPage: 'main',
+  voiceBoardFilter: null,
   playGroup: 0,
   playPreset: 0,
   followRoute: true,
@@ -5237,6 +5277,13 @@ function openMoreSheet() {
         <span class="mr-arrow" aria-hidden="true">›</span>
       </button>
     </div>` : ''}
+    ${PUBLIC_DEMO ? `<div class="more-section-title">Site</div>
+    <div class="more-list">
+      <div class="more-row visitor-row">
+        <span class="mr-main"><span class="mr-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg></span><span><b>Site visitors</b><small>Unique visitors to the public LaneShift site</small></span></span>
+        <span class="visitor-counter" data-visitor-counter data-page-id="nikscave.mycavian" title="Unique visitors to the public LaneShift site"></span>
+      </div>
+    </div>` : ''}
     ${undo}`);
 }
 
@@ -5370,6 +5417,54 @@ function setLaneProbability(ch, val) {
   updateLaneProbControls(ch);
   if (window.CavianStudio && window.CavianStudio.scheduleSync) window.CavianStudio.scheduleSync(120);
 }
+const VOICE_BOARD_GROUPS = ['Drums', '808', '909', 'Synth', 'FX', 'Custom'];
+function voiceBoardGroupLabel(g) {
+  if (g === '808') return '808 drums';
+  if (g === '909') return '909 drums';
+  if (g === 'Custom') return 'Custom sample';
+  if (g === 'Synth') return 'Synth & keys';
+  if (g === 'FX') return 'FX one-shots';
+  return 'Drums';
+}
+function voiceBoardFilterNow(ch) {
+  const cur = state.voiceBoardFilter;
+  if (cur === 'all' || VOICE_BOARD_GROUPS.includes(cur)) return cur;
+  const grp = voiceOf(ch).group;
+  return VOICE_BOARD_GROUPS.includes(grp) ? grp : 'all';
+}
+function voiceBoardHtml(ch) {
+  const curVoice = voiceOf(ch);
+  const filter = voiceBoardFilterNow(ch);
+  state.voiceBoardFilter = filter;
+  const tabs = [{ id: 'all', label: `All ${VOICES.length}` }].concat(VOICE_BOARD_GROUPS.map(g =>
+    ({ id: g, label: `${g} ${VOICES.filter(v => v.group === g).length}` })));
+  const tabsHtml = tabs.map(t => `<button type="button" class="voice-tab ${filter === t.id ? 'active' : ''}" data-action="voice-board-filter" data-group="${t.id}" aria-pressed="${filter === t.id}">${escHtml(t.label)}</button>`).join('');
+  let sections = '';
+  const shown = filter === 'all' ? VOICE_BOARD_GROUPS : [filter];
+  for (const grp of shown) {
+    const list = VOICES.filter(v => v.group === grp);
+    if (!list.length) continue;
+    sections += `<section class="voice-group" aria-label="${escHtml(voiceBoardGroupLabel(grp))}">
+      <div class="voice-group-title">${escHtml(voiceBoardGroupLabel(grp))}<span>${list.length}</span><i></i></div>
+      <div class="voice-grid">${list.map(v => {
+        const active = v.id === curVoice.id;
+        const tag = v.group === 'Custom' ? 'sample' : v.group;
+        return `<button type="button" class="voice-pad ${active ? 'active' : ''}" data-action="pick-channel-voice" data-ch="${ch}" data-voice="${v.id}" data-group="${v.group}" aria-pressed="${active}" aria-label="${escHtml(v.name)}, ${escHtml(voiceBoardGroupLabel(v.group))}${active ? ', selected' : ''} — tap to audition and assign to channel ${ch + 1}">
+          <span class="vp-name">${escHtml(v.name)}</span><small>${escHtml(tag)}</small>${active ? '<span class="vp-on" aria-hidden="true">●</span>' : ''}
+        </button>`;
+      }).join('')}</div></section>`;
+  }
+  return `<div class="sheet-block voice-board-block">
+    <div class="voice-board-top"><div class="view-title">Sound board</div><span class="voice-current" id="voiceCurrentLabel">${escHtml(playLaneName(curVoice))} · CH${ch + 1}</span></div>
+    <div class="voice-tabs" role="group" aria-label="Filter sounds">${tabsHtml}</div>
+    <div class="voice-board" id="voiceBoard">${sections}</div>
+    <div class="lane-actions-row">
+      ${deviceOnline() ? `<button class="btn ghost" data-action="open-samples">Samples…</button>` : ''}
+      <button class="btn ghost" data-action="audition-voice" data-ch="${ch}">▶ Play ${escHtml(playLaneName(curVoice))}</button>
+    </div>
+    <p class="hint voice-board-hint">Tap any sound to hear it on CH${ch + 1} and apply it right away.</p>
+  </div>`;
+}
 function openPlayLaneSheet(ch) {
   state.channel = ch;
   const vName = voiceOf(ch).name;
@@ -5378,7 +5473,6 @@ function openPlayLaneSheet(ch) {
   const notesArr = state.notes[state.group][state.preset][ch];
   const line = state.cave[state.group][state.preset][ch];
   const editStep = Math.max(0, Math.min(7, state.noteEditStep || 0));
-  const voiceOptions = ['Drums', '808', '909', 'Synth', 'FX', 'Custom'].map(grp => `<optgroup label="${grp === 'Synth' ? 'Synth (VCO / VCA)' : (grp === 'FX' ? 'FX (one-shot)' : (grp === 'Custom' ? 'Custom samples (module storage)' : (grp === '808' ? '808 drums' : (grp === '909' ? '909 drums' : grp))))}">${VOICES.filter(v => v.group === grp).map(v => `<option value="${v.id}" ${v.id === state.voices[ch] ? 'selected' : ''}>${v.name}</option>`).join('')}</optgroup>`).join('');
   let chips = '';
   for (let i = 0; i < 8; i++) {
     const lv = voiceOf(i);
@@ -5410,11 +5504,7 @@ function openPlayLaneSheet(ch) {
       <div class="view-title">Lanes</div>
       <div class="chips" role="group" aria-label="Switch lane" style="margin-bottom:0">${chips}</div>
     </div>
-    <div class="sheet-block">
-      <div class="view-title">Sound</div>
-      <select id="playLaneVoice" class="select" data-ch="${ch}" aria-label="Sound for ${escHtml(vName)} lane" style="margin-top:6px">${voiceOptions}</select>
-    </div>
-    <div style="margin:0 0 10px"><button class="btn ghost" style="height:40px;padding:0 14px;font-size:11px;letter-spacing:.04em;text-transform:uppercase" data-action="audition-voice" data-ch="${ch}">Play ${escHtml(vName)} voice</button></div>
+    ${voiceBoardHtml(ch)}
     ${pitchBlock}
     ${laneProbControlsHtml(ch)}
     <div class="swing-actions" style="margin-top:14px;grid-template-columns:1fr"><button class="btn primary" data-action="close-sheet">Done</button></div>`);
@@ -6033,9 +6123,9 @@ function buildAudioGraph(ctx) {
   applyOutputAudio();
 }
 
-function ensureAudio() {
-  if (!state.soundOn) return null;
-  if (!browserAudioRouted()) return null;
+let auditionRestoreTimer = null;
+function ensureAudio(force = false) {
+  if (!force && (!state.soundOn || !browserAudioRouted())) return null;
   try {
     if (!audioCtx) {
       const AC = window.AudioContext || window.webkitAudioContext;
@@ -6170,6 +6260,29 @@ function playVoice(ch, gate = false, noteOverride, when) {
     note = (state.notes[state.playGroup]?.[state.playPreset]?.[ch]?.[state.currentStep]) ?? (36 + state.rootPc);
   }
   try { playVoiceById(ctx, t, voice.id, gate, note, ctx.currentTime); } catch (e) {}
+}
+function playAuditionVoice(ch, noteOverride) {
+  // Sound-board audition should always be audible, even when Studio is
+  // routed to the module DAC or browser sound is otherwise muted.
+  try {
+    const ctx = ensureAudio(true);
+    if (!ctx) return;
+    const t = ctx.currentTime + 0.006;
+    const alreadyOpen = state.soundOn && soundActive() && browserAudioRouted();
+    if (!alreadyOpen && masterGain) {
+      try {
+        masterGain.gain.cancelScheduledValues(ctx.currentTime);
+        masterGain.gain.setTargetAtTime(0.5, ctx.currentTime, 0.004);
+      } catch (e) {}
+      if (auditionRestoreTimer) clearTimeout(auditionRestoreTimer);
+      auditionRestoreTimer = setTimeout(() => { auditionRestoreTimer = null; applyOutputAudio(); }, 1200);
+    }
+    const voice = voiceOf(ch);
+    const notesArr = state.notes[state.group]?.[state.preset]?.[ch] || [];
+    const step = Math.max(0, Math.min(7, state.noteEditStep || 0));
+    const note = noteOverride !== undefined ? noteOverride : (notesArr[step] ?? (36 + state.rootPc));
+    playVoiceById(ctx, t, voice.id, false, note, ctx.currentTime);
+  } catch (e) {}
 }
 
 function playVoiceById(ctx, t, id, gate, note, origin) {
@@ -7414,6 +7527,7 @@ function openSheet(html) {
   if (!sheetBackdrop.classList.contains('open')) lastFocusBeforeSheet = document.activeElement;
   state.laneSheetCh = null;
   sheet.innerHTML = `<div class="sheet-bar"><div class="sheet-handle"></div><button class="sheet-close" data-action="close-sheet" aria-label="Close">×</button></div><div class="sheet-body">${html}</div>`;
+  if (window.CavianVisitors) window.CavianVisitors.mount(sheet);
   sheet.setAttribute('role', 'dialog');
   sheet.setAttribute('aria-modal', 'true');
   sheet.tabIndex = -1;
@@ -7428,6 +7542,7 @@ function openSheet(html) {
 function closeSheet() {
   const wasOpen = sheetBackdrop.classList.contains('open');
   state.laneSheetCh = null;
+  state.voiceBoardFilter = null;
   state.actionDraft = null;
   state.playLibraryMode = 'load';
   state._playLaneDirty = false;
@@ -7455,7 +7570,7 @@ function openInfoSheet() {
     <div class="info-row"><span class="info-swatch play"></span><div><b>Playhead</b><p>Outlined pads and the lit number show the current step. Swipe sideways across a lane to paint a row, or swipe up/down a column to paint lanes in that step. To scroll a short screen, drag from the lane labels, ruler or outside the grid.</p></div></div>
     <ul class="info-list">
       <li><b>Sound chip (top right):</b> shows <b>Module</b>, <b>Phone</b>, <b>Both</b> or <b>Offline</b>. Tap it for Gates / Sound / Both, <b>Audio routing</b> and Aura color. Choose <b>Both</b> to hear sound in this browser/phone while the module still sends its gate triggers and DAC audio.</li>
-      <li><b>Lane sheet (tap a lane name):</b> change its voice, play it, set <b>Hit chance</b> (0–100% per Pattern), choose <b>∞ Forever</b> or <b>×N with Fill</b>, and edit synth pitch notes.</li>
+      <li><b>Lane sheet (tap a lane name):</b> use the <b>Sound board</b> to tap any sound — grouped into Drums, 808, 909, Synth, FX and Custom, with category tabs — to hear it and apply it to that channel immediately; play it again, set <b>Hit chance</b> (0–100% per Pattern), choose <b>∞ Forever</b> or <b>×N with Fill</b>, and edit synth pitch notes.</li>
       <li><b>Patterns:</b> each thumbnail is a full 8×8 Pattern; rows are <b>Lanes 1–8</b> and columns are Patterns <b>A–H</b>. Tap a tile to edit and audition it. Use the <b>Lane</b> button to switch lanes; non-empty lanes show automatically and <b>Tools</b> can reveal empty lanes. <b>Copy</b> duplicates pads, notes, hit chance, swing and lane loops into the next empty Pattern; <b>Tools</b> also holds copy-to-another-lane, Pattern Library, Save Pattern and Songs &amp; starters. <b>×N</b> marks Track usage. <b>Record Track</b> captures auditioned Patterns in order.</li>
       <li><b>Track:</b> parts play in order with their own repeat count. Use <b>↑ ↓</b> to reorder, <b>✕</b> to remove a part, and the trash button beside <b>Edit</b> to clear the Pattern itself. Undo restores content without rewinding the live playback position. <b>Follow</b> keeps the editor on the playing Pattern; turn it off to pin your edit while the Track keeps running.</li>
       <li><b>Drum library &amp; kits (More → Songs &amp; starters):</b> the <b>Drum library</b> filter collects common beats — foundation, four-on-the-floor, two-step at garage/breaks/DnB tempos, half-time dubstep/trap, syncopation, 1/8 and 1/16 swing, a 2-bar variation and a 4-bar tom fill — plus 808 grooves, a 16th-note trap beat and blank 808/909 kits. Patterns credit Matt Tinkler’s drum programming video; all 808/909 voices are original synthesis models, not samples.</li>
@@ -7468,6 +7583,7 @@ function openInfoSheet() {
       <li><b>Module playback:</b> the board owns transport, Track and sound — closing or losing the browser keeps Loop/Track playback running. Reconnecting adopts the live state without restarting it. If you return while a Set section is playing, Studio reattaches to that Set and continues to the next section.</li>
       <li><b>Offline sketch:</b> when the module is offline, the browser plays and saves locally. On the device page, edits sync to the module automatically.</li>
     </ul>
+    ${PUBLIC_DEMO ? `<p class="hint visitor-help-row" style="margin-top:12px">Public site visitors <span class="visitor-counter" data-visitor-counter data-page-id="nikscave.mycavian" title="Unique visitors to the public LaneShift site"></span></p>` : ''}
     <p class="hint" style="margin-top:12px"><a href="${BLANK_START ? 'studio.html' : 'studio.html?blank=1'}" style="color:var(--accent);font-weight:600;text-decoration:none">${BLANK_START ? '← Studio demo' : 'Open blank studio canvas →'}</a> · <a href="index.html" style="color:var(--accent);font-weight:600;text-decoration:none">Classic mockup</a> · <a href="https://nikscave.github.io/Cavian-LaneShift/" target="_blank" rel="noopener" style="color:var(--accent);font-weight:600;text-decoration:none">VCV preview ↗</a></p>`);
 }
 function pipsHtml(info, showNow = true) {
@@ -7536,10 +7652,8 @@ function openLaneLoopSheet(ch) {
     }
   }
   const synth = voiceIsSynth(ch);
-  const vName = voiceOf(ch).name;
   const notesArr = state.notes[state.group][state.preset][ch];
   const editStep = Math.max(0, Math.min(7, state.noteEditStep || 0));
-  const voiceOptions = ['Drums', '808', '909', 'Synth', 'FX', 'Custom'].map(grp => `<optgroup label="${grp === 'Synth' ? 'Synth (VCO / VCA)' : (grp === 'FX' ? 'FX (one-shot)' : (grp === 'Custom' ? 'Custom samples (module storage)' : (grp === '808' ? '808 drums' : (grp === '909' ? '909 drums' : grp))))}">${VOICES.filter(v => v.group === grp).map(v => `<option value="${v.id}" ${v.id === state.voices[ch] ? 'selected' : ''}>${v.name}</option>`).join('')}</optgroup>`).join('');
   let pitchBlock = '';
   if (synth) {
     state.noteOctave = pitchOctaveRange(notesArr[editStep]);
@@ -7556,14 +7670,7 @@ function openLaneLoopSheet(ch) {
       <div class="view-title">Lane · switch while editing</div>
       <div class="chips lane-chips" role="group" aria-label="Switch lane" style="margin-bottom:0">${laneChips}</div>
     </div>
-    <div class="sheet-block">
-      <div class="view-title">Sound</div>
-      <select id="laneVoice" class="select" data-ch="${ch}" aria-label="Voice for channel ${ch + 1}" style="margin-top:6px">${voiceOptions}</select>
-      <div class="lane-actions-row">
-        ${deviceOnline() ? `<button class="btn ghost" data-action="open-samples">Samples…</button>` : ''}
-        <button class="btn ghost" data-action="audition-voice" data-ch="${ch}">Play ${escHtml(vName)}</button>
-      </div>
-    </div>
+    ${voiceBoardHtml(ch)}
     ${pitchBlock}
     ${laneProbControlsHtml(ch)}
     <div class="sheet-block">
@@ -10116,11 +10223,31 @@ function doAction(action, el) {
       openLaneLoopSheet(ch);
       break;
     }
+    case 'voice-board-filter': {
+      const grp = el.dataset.group;
+      if (grp !== 'all' && !VOICE_BOARD_GROUPS.includes(grp)) break;
+      state.voiceBoardFilter = grp;
+      if (state.mode === 'play') openPlayLaneSheet(state.channel);
+      else openLaneLoopSheet(state.channel);
+      break;
+    }
+    case 'pick-channel-voice': {
+      const ch = +el.dataset.ch;
+      const id = el.dataset.voice;
+      if (!VOICE_BY_ID[id] || !Number.isInteger(ch) || ch < 0 || ch > 7) break;
+      state.voices[ch] = id;
+      state.channel = ch;
+      playAuditionVoice(ch);
+      renderTab();
+      if (state.mode === 'play') openPlayLaneSheet(ch);
+      else openLaneLoopSheet(ch);
+      if (window.CavianStudio && typeof window.CavianStudio.scheduleSync === 'function') window.CavianStudio.scheduleSync(120);
+      toast(`${playLaneName(VOICE_BY_ID[id])} → CH${ch + 1}`);
+      break;
+    }
     case 'audition-voice': {
       const ch = +el.dataset.ch;
-      const notesArr = state.notes[state.group][state.preset][ch];
-      const step = Math.max(0, Math.min(7, state.noteEditStep || 0));
-      playVoice(ch, false, notesArr[step]);
+      playAuditionVoice(ch);
       break;
     }
     case 'note-select': {
@@ -10146,7 +10273,7 @@ function doAction(action, el) {
       notesArr[step] = midi;
       if (line[step] === 0) line[step] = 1; // tap a key on an off step to turn it on
       state.noteOctave = pitchOctaveRange(midi);
-      playVoice(ch, false, midi);
+      playAuditionVoice(ch, midi);
       if (state.noteAutoNext && step < 7) state.noteEditStep = step + 1;
       renderTab();
       refreshPitchEditor(ch);
@@ -10706,14 +10833,7 @@ document.addEventListener('change', (e) => {
     if (f) importSnapshotFile(f, target);
     return;
   }
-  if (t.id === 'laneVoice') {
-    const ch = +t.dataset.ch;
-    state.voices[ch] = t.value;
-    renderTab();
-    openLaneLoopSheet(ch);
-    toast(`CH${ch + 1} → ${voiceOf(ch).name}`);
-    return;
-  }
+
   if (t.id === 'pitchKeySelect' || t.id === 'pitchScaleSelect') {
     const ch = state.laneSheetCh !== null && state.laneSheetCh !== undefined ? state.laneSheetCh : state.channel;
     if (t.id === 'pitchKeySelect') {
@@ -10728,17 +10848,7 @@ document.addEventListener('change', (e) => {
     toast(`Key & scale: ${scaleLabel()}`);
     return;
   }
-  if (t.id === 'playLaneVoice') {
-    const ch = +t.dataset.ch;
-    state.voices[ch] = t.value;
-    renderTab();
-    state._playLaneDirty = true;
-    openPlayLaneSheet(ch);
-    const sv = document.getElementById('playLaneVoice');
-    if (sv) { try { sv.focus({ preventScroll: true }); } catch (e) {} }
-    toast(`${voiceOf(ch).name} on lane ${ch + 1}`);
-    return;
-  }
+
   if (!state.actionDraft) return;
   if (t.id === 'actionType') {
     syncActionDraftName();
@@ -14035,6 +14145,70 @@ bootStudio().catch(function (e) {
   }, 900);
   window.addEventListener('beforeunload', function () { if (state.hostOfflineLocal) writeLocalStateNow(false); });
   if (window.CavianHost && window.CavianHost.status) hostStatus(window.CavianHost.status);
+})();
+</script>
+<script>
+/* Public-site unique visitor badge (inert on localhost/module/automation). */
+(function () {
+  'use strict';
+  if (window.__cavianVisitorsLoaded) return;
+  window.__cavianVisitorsLoaded = true;
+  var PUBLIC_HOST = 'nikscave.github.io';
+  var PAGE_ID = 'nikscave.mycavian';
+  var SEEN_KEY = 'cavian.visitorSeen.v1';
+  function allowed() {
+    if (location.hostname !== PUBLIC_HOST) return false;
+    if (navigator.webdriver) return false;
+    if (window.CavianHost) return false;
+    return true;
+  }
+  function mount(root) {
+    var scope = root || document;
+    var nodes = scope.querySelectorAll('[data-visitor-counter]');
+    if (!nodes.length || !allowed()) return;
+    var seen = false, canStore = true;
+    try {
+      seen = localStorage.getItem(SEEN_KEY) === '1';
+      localStorage.setItem('cavian.visitorSeen.probe', '1');
+      localStorage.removeItem('cavian.visitorSeen.probe');
+    } catch (e) { canStore = false; }
+    var params = new URLSearchParams({
+      page_id: PAGE_ID, left_text: 'UNIQUE VISITORS', left_color: '#14171a',
+      right_color: '#4c6b16', radius: '999', height: '22'
+    });
+    if (seen || !canStore) params.set('query_only', 'true');
+    var src = 'https://visitor-badge.laobi.icu/badge?' + params.toString();
+    for (var i = 0; i < nodes.length; i++) {
+      var node = nodes[i];
+      if (node.dataset.visitorMounted === '1') continue;
+      node.dataset.visitorMounted = '1';
+      var img = document.createElement('img');
+      img.alt = 'Unique visitors';
+      img.decoding = 'async';
+      img.referrerPolicy = 'no-referrer';
+      img.src = src;
+      (function (target, image) {
+        image.addEventListener('load', function () {
+          target.classList.add('loaded');
+          if (!seen && canStore) {
+            seen = true;
+            try { localStorage.setItem(SEEN_KEY, '1'); } catch (e) {}
+          }
+        });
+        image.addEventListener('error', function () {
+          target.classList.add('failed');
+          var fallback = document.createElement('span');
+          fallback.className = 'visitor-fallback';
+          fallback.textContent = 'visitors';
+          target.appendChild(fallback);
+        });
+      })(node, img);
+      node.appendChild(img);
+    }
+  }
+  window.CavianVisitors = { mount: mount, pageId: PAGE_ID };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { mount(document); });
+  else mount(document);
 })();
 </script>
 </body>
