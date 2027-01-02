@@ -2148,7 +2148,7 @@ const SCALES = {
   harmonicMinor: { name: 'Harmonic Minor', steps: [0, 2, 3, 5, 7, 8, 11] }
 };
 const NOTE_NAMES = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
-const STATE_KEYS = ['cave', 'notes', 'laneLoops', 'presetLoops', 'groupLoops', 'prob', 'swing', 'route', 'routeEnabled', 'routeLoopAll', 'routeIndex', 'routePlayed', 'cycleIndex', 'bpm', 'rootPc', 'scaleId', 'voices', 'muted', 'group', 'preset', 'channel', 'currentStyle', 'currentStep', 'playGroup', 'playPreset', 'followRoute', 'actions', 'bus', 'aura', 'outFx'];
+const STATE_KEYS = ['cave', 'notes', 'laneLoops', 'presetLoops', 'groupLoops', 'prob', 'swing', 'route', 'routeEnabled', 'routeLoopAll', 'routeIndex', 'routePlayed', 'cycleIndex', 'bpm', 'rootPc', 'scaleId', 'voices', 'patternVoices', 'muted', 'group', 'preset', 'channel', 'currentStyle', 'currentStep', 'playGroup', 'playPreset', 'followRoute', 'actions', 'bus', 'aura', 'outFx'];
 function defaultProbGrid() {
   return Array.from({ length: 8 }, () => Array.from({ length: 8 }, () => Array(8).fill(100)));
 }
@@ -2178,6 +2178,9 @@ function applyState(snap, opts = {}) {
     routeEnabled: state.routeEnabled
   } : null;
   STATE_KEYS.forEach(k => { if (snap[k] !== undefined) state[k] = deepCopy(snap[k]); });
+  if (snap.patternVoices) state.patternVoices = normalizePatternVoices(snap.patternVoices, snap.voices || state.voices);
+  else if (Array.isArray(snap.voices)) state.patternVoices = defaultPatternVoiceGrid(snap.voices);
+  else if (!state.patternVoices) state.patternVoices = defaultPatternVoiceGrid(state.voices);
   if (!snap.prob) state.prob = defaultProbGrid();
   if (snap.outputs) state.outputs = snap.outputs;
   if (snap.soundOn !== undefined) state.soundOn = !!snap.soundOn;
@@ -2283,8 +2286,34 @@ function midiFromName(str) {
   return base + acc + (parseInt(match[3], 10) + 1) * 12;
 }
 function midiToFreq(m) { return 440 * Math.pow(2, (m - 69) / 12); }
-function voiceOf(ch) { return VOICE_BY_ID[state.voices[ch]] || VOICES[0]; }
-function voiceIsSynth(ch) { return voiceOf(ch).group === 'Synth'; }
+const DEFAULT_VOICES = ['kick', 'snare', 'clap', 'chat', 'ohat', 'tom', 'sub', 'pluck'];
+function sanitizeVoiceId(id) { return VOICE_BY_ID[id] ? id : 'kick'; }
+function defaultPatternVoiceGrid(baseVoices) {
+  const row = (Array.isArray(baseVoices) && baseVoices.length === 8 ? baseVoices : DEFAULT_VOICES).map(sanitizeVoiceId);
+  return Array.from({ length: 8 }, () => Array.from({ length: 8 }, () => row.slice()));
+}
+function normalizePatternVoices(src, fallbackVoices) {
+  const grid = defaultPatternVoiceGrid(fallbackVoices);
+  if (!Array.isArray(src)) return grid;
+  for (let g = 0; g < 8; g++) for (let p = 0; p < 8; p++) {
+    const row = src[g] && src[g][p];
+    if (Array.isArray(row) && row.length === 8) grid[g][p] = row.map(sanitizeVoiceId);
+  }
+  return grid;
+}
+function patternVoiceRow(g, p) {
+  if (state.patternVoices && state.patternVoices[g] && state.patternVoices[g][p]) return state.patternVoices[g][p];
+  return (state.voices && state.voices.length === 8) ? state.voices : DEFAULT_VOICES;
+}
+function patternVoiceId(g, p, ch) {
+  const row = patternVoiceRow(g, p);
+  const id = row && row[ch];
+  return VOICE_BY_ID[id] ? id : 'kick';
+}
+function voiceOf(ch, g = state.group, p = state.preset) {
+  return VOICE_BY_ID[patternVoiceId(g, p, ch)] || VOICES[0];
+}
+function voiceIsSynth(ch, g = state.group, p = state.preset) { return voiceOf(ch, g, p).group === 'Synth'; }
 function isNoteInScale(midi) {
   const rel = ((midi - state.rootPc) % 12 + 12) % 12;
   return (SCALES[state.scaleId] || SCALES.minor).steps.includes(rel);
@@ -2348,6 +2377,7 @@ const state = {
   rootPc: 0,
   scaleId: 'minor',
   voices: ['kick', 'snare', 'clap', 'chat', 'ohat', 'tom', 'sub', 'pluck'],
+  patternVoices: defaultPatternVoiceGrid(['kick', 'snare', 'clap', 'chat', 'ohat', 'tom', 'sub', 'pluck']),
   hostHydrated: false,
   hostOfflineLocal: false,
   hostActiveHold: null,
@@ -2628,7 +2658,7 @@ function rigSignature(g, p) {
     muted: state.muted,
     scaleId: state.scaleId,
     rootPc: state.rootPc,
-    voices: state.voices,
+    voices: patternVoiceRow(g, p),
     notes: state.notes[g][p],
     cave: state.cave[g][p],
     loops: state.laneLoops[g][p].map(l => [l.repeat, l.fillSteps]),
@@ -3057,7 +3087,7 @@ function renderBanks() {
     </div>
     <div class="record-status-line ${rec ? 'recording' : ''}"><span id="recordStatus">${escHtml(recStatus)}</span></div>
     <div class="bank-copy-row">
-      <button class="btn primary" data-action="pattern-new-from-current" ${!copyTarget ? 'disabled' : ''} title="${copyTarget ? `Duplicate ${sectionName(state.group, state.preset)} (pads, notes, hit chance, swing, lane loops) into ${sectionName(copyTarget.g, copyTarget.p)}` : ''}"><svg class="btn-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>${copyLabel}</button>
+      <button class="btn primary" data-action="pattern-new-from-current" ${!copyTarget ? 'disabled' : ''} title="${copyTarget ? `Duplicate ${sectionName(state.group, state.preset)} (pads, notes, lane sounds, hit chance, swing, lane loops) into ${sectionName(copyTarget.g, copyTarget.p)}` : ''}"><svg class="btn-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>${copyLabel}</button>
       <button class="btn ghost bank-tools-btn" data-action="open-pattern-tools" aria-label="More Pattern tools">Tools ⋯</button>
       ${state.undo && (state.undo.where === 'style' || state.undo.where === 'pattern') ? `<button class="undo-chip" data-action="undo">↶ Undo ${state.undo.label}</button>` : ''}
     </div>
@@ -3564,6 +3594,7 @@ function createPatternFromCurrent(addToTrack, forcedTarget) {
   state.prob[tg][target] = deepCopy(state.prob[g][src]);
   state.swing[tg][target] = deepCopy(state.swing[g][src]);
   state.laneLoops[tg][target] = deepCopy(state.laneLoops[g][src]);
+  state.patternVoices[tg][target] = deepCopy(patternVoiceRow(g, src));
   state.presetLoops[tg][target] = !!state.presetLoops[g][src];
   state.group = tg;
   state.preset = target;
@@ -3668,6 +3699,7 @@ function clearPatternSlot(g, p) {
     state.laneLoops[g][p][c] = { repeat: 0, fillSteps: [0, 0, 0, 0, 0, 0, 0, 0] };
   }
   state.presetLoops[g][p] = false;
+  state.patternVoices[g][p] = defaultPatternVoiceGrid()[g][p];
 }
 
 function deleteSectionPattern(g, p) {
@@ -5469,7 +5501,7 @@ function voiceBoardHtml(ch) {
       ${deviceOnline() ? `<button class="btn ghost" data-action="open-samples">Samples…</button>` : ''}
       <button class="btn ghost" data-action="audition-voice" data-ch="${ch}">▶ Play ${escHtml(playLaneName(curVoice))}</button>
     </div>
-    <p class="hint voice-board-hint">Tap any sound to hear it on CH${ch + 1} and apply it right away.</p>
+    <p class="hint voice-board-hint">Tap any sound to hear it on CH${ch + 1} and apply it right away. Sounds are saved per Pattern — editing this Pattern doesn’t change any other Pattern.</p>
   </div>`;
 }
 function openPlayLaneSheet(ch) {
@@ -5594,6 +5626,7 @@ function loadPlayPack(id, opts = {}) {
   state.rootPc = pack.rootPc;
   state.scaleId = pack.scaleId;
   state.voices = [...pack.voices];
+  state.patternVoices = defaultPatternVoiceGrid(pack.voices);
   state.bpm = pack.bpm;
   state.group = 0; state.preset = 0; state.channel = 0;
   state.playGroup = 0; state.playPreset = 0;
@@ -5608,6 +5641,7 @@ function loadPlayPack(id, opts = {}) {
     if (g > 7) return;
     Object.entries(pat.lines || {}).forEach(([lane, arr]) => { state.cave[g][p][+lane] = [...arr]; });
     Object.entries(pat.notes || {}).forEach(([lane, names]) => { state.notes[g][p][+lane] = names.map(n => typeof n === 'number' ? n : midiFromName(n)); });
+    if (Array.isArray(pat.voices) && pat.voices.length === 8) state.patternVoices[g][p] = pat.voices.map(sanitizeVoiceId);
   });
   if (Array.isArray(pack.swing)) {
     pack.swing.forEach((patSwing, pi) => {
@@ -5674,6 +5708,7 @@ function addPlayPackPatterns(packId) {
       state.laneLoops[g][p][c] = { repeat: 0, fillSteps: [0, 0, 0, 0, 0, 0, 0, 0] };
     }
     state.presetLoops[g][p] = false;
+    state.patternVoices[g][p] = (Array.isArray(pat.voices) && pat.voices.length === 8 ? pat.voices : pack.voices).map(sanitizeVoiceId);
     Object.entries(pat.lines || {}).forEach(([lane, arr]) => {
       const c = +lane;
       if (c >= 0 && c < 8 && Array.isArray(arr)) {
@@ -6261,7 +6296,7 @@ function playVoice(ch, gate = false, noteOverride, when) {
   if (!browserAudioRouted() || !state.soundOn || !soundActive()) return;
   const ctx = ensureAudio(); if (!ctx) return;
   const t = when !== undefined ? Math.max(ctx.currentTime, when) : ctx.currentTime;
-  const voice = voiceOf(ch);
+  const voice = voiceOf(ch, state.playGroup, state.playPreset);
   let note = noteOverride;
   if (note === undefined) {
     note = (state.notes[state.playGroup]?.[state.playPreset]?.[ch]?.[state.currentStep]) ?? (36 + state.rootPc);
@@ -7185,7 +7220,17 @@ function refreshVisibleLaneLines() {
     const badge = laneBadge(state.group, state.preset, c);
     const fillLine = badge.isFill ? state.laneLoops[state.group][state.preset][c].fillSteps : null;
     const line = state.cave[state.group][state.preset][c];
-    const laneSynth = voiceIsSynth(c);
+    const vInfo = voiceOf(c);
+    const laneName = playLaneName(vInfo);
+    const laneLabel = laneShortLabel(vInfo);
+    const laneSynth = vInfo.group === 'Synth';
+    const head = lane.querySelector('.lane-head');
+    if (head) {
+      head.title = `${laneName} · CH${c + 1}`;
+      head.setAttribute('aria-label', `${laneName} lane, channel ${c + 1}, loop ${badge.txt}, hit chance ${laneProbValue(state.group, state.preset, c)}%. Open lane settings`);
+    }
+    const nameEl = lane.querySelector('.lh-name');
+    if (nameEl) nameEl.textContent = laneLabel;
     lane.querySelectorAll('.step-cell').forEach(cell => {
       const s = +cell.dataset.step;
       const v = line[s];
@@ -7570,15 +7615,15 @@ function openInfoSheet() {
     <p class="sheet-sub">One screen: build pads, copy to a new Pattern, then arrange them in Track. Changes save automatically.</p>
     <div class="sheet-block" style="border:1px solid var(--accent-border);background:var(--accent-soft);border-radius:10px;padding:10px 12px">
       <div class="view-title" style="font-family:'IBM Plex Mono',monospace;font-size:9.5px;font-weight:600;letter-spacing:.12em;color:var(--accent);text-transform:uppercase">Make a song in 4 steps</div>
-      <p class="hint" style="margin:5px 0 0;line-height:1.65">1. On <b>Grid</b>, tap pads to build a Pattern.<br>2. Open <b>Patterns</b> — each tile is a full 8×8 Pattern; rows are <b>Lanes 1–8</b> and columns are Patterns <b>A–H</b> — and tap <b>Copy</b> to duplicate it into the next empty Pattern.<br>3. Edit the copy, then open <b>Track</b> and add both parts.<br>4. Press <b>Play Track</b> — or load a ready-made song from <b>Songs &amp; starters</b>.</p>
+      <p class="hint" style="margin:5px 0 0;line-height:1.65">1. On <b>Grid</b>, tap pads to build a Pattern.<br>2. Open <b>Patterns</b> — each tile is a full 8×8 Pattern; rows are <b>Lanes 1–8</b> and columns are Patterns <b>A–H</b> — and tap <b>Copy</b> to duplicate it into the next empty Pattern.<br>3. Edit the copy — pads and/or lane sounds — then open <b>Track</b> and add both parts.<br>4. Press <b>Play Track</b> — or load a ready-made song from <b>Songs &amp; starters</b>.</p>
     </div>
     <div class="info-row"><span class="info-swatch trigger"></span><div><b>Hit</b><p>Tap a pad once — a short trigger fires on that step.</p></div></div>
     <div class="info-row"><span class="info-swatch gate"></span><div><b>Hold</b><p>Tap the same pad again — the gate stays open across the step. Tap once more to turn it off.</p></div></div>
     <div class="info-row"><span class="info-swatch play"></span><div><b>Playhead</b><p>Outlined pads and the lit number show the current step. Swipe sideways across a lane to paint a row, or swipe up/down a column to paint lanes in that step. To scroll a short screen, drag from the lane labels, ruler or outside the grid.</p></div></div>
     <ul class="info-list">
       <li><b>Sound chip (top right):</b> shows <b>Module</b>, <b>Phone</b>, <b>Both</b> or <b>Offline</b>. Tap it for Gates / Sound / Both, <b>Audio routing</b> and Aura color. Choose <b>Both</b> to hear sound in this browser/phone while the module still sends its gate triggers and DAC audio.</li>
-      <li><b>Lane sheet (tap a lane name):</b> use the <b>Sound board</b> to tap any sound — grouped into Drums, 808, 909, Synth, FX and Custom, with category tabs — to hear it and apply it to that channel immediately; play it again, set <b>Hit chance</b> (0–100% per Pattern), choose <b>∞ Forever</b> or <b>×N with Fill</b>, and edit synth pitch notes.</li>
-      <li><b>Patterns:</b> each thumbnail is a full 8×8 Pattern; rows are <b>Lanes 1–8</b> and columns are Patterns <b>A–H</b>. Tap a tile to edit and audition it. Use the <b>Lane</b> button to switch lanes; non-empty lanes show automatically and <b>Tools</b> can reveal empty lanes. <b>Copy</b> duplicates pads, notes, hit chance, swing and lane loops into the next empty Pattern; <b>Tools</b> also holds copy-to-another-lane, Pattern Library, Save Pattern and Songs &amp; starters. <b>×N</b> marks Track usage. <b>Record Track</b> captures auditioned Patterns in order.</li>
+      <li><b>Lane sheet (tap a lane name):</b> use the <b>Sound board</b> to tap any sound — grouped into Drums, 808, 909, Synth, FX and Custom, with category tabs — to hear it and apply it to that channel immediately. <b>Each Pattern keeps its own 8 lane sounds</b>: copying a Pattern copies its sounds too, and changing a sound on the copy never changes the original. Play it again, set <b>Hit chance</b> (0–100% per Pattern), choose <b>∞ Forever</b> or <b>×N with Fill</b>, and edit synth pitch notes.</li>
+      <li><b>Patterns:</b> each thumbnail is a full 8×8 Pattern; rows are <b>Lanes 1–8</b> and columns are Patterns <b>A–H</b>. Tap a tile to edit and audition it. Use the <b>Lane</b> button to switch lanes; non-empty lanes show automatically and <b>Tools</b> can reveal empty lanes. <b>Copy</b> duplicates pads, notes, lane sounds, hit chance, swing and lane loops into the next empty Pattern; <b>Tools</b> also holds copy-to-another-lane, Pattern Library, Save Pattern and Songs &amp; starters. <b>×N</b> marks Track usage. <b>Record Track</b> captures auditioned Patterns in order.</li>
       <li><b>Track:</b> parts play in order with their own repeat count. Use <b>↑ ↓</b> to reorder, <b>✕</b> to remove a part, and the trash button beside <b>Edit</b> to clear the Pattern itself. Undo restores content without rewinding the live playback position. <b>Follow</b> keeps the editor on the playing Pattern; turn it off to pin your edit while the Track keeps running.</li>
       <li><b>Drum library &amp; kits (More → Songs &amp; starters):</b> the <b>Drum library</b> filter collects common beats — foundation, four-on-the-floor, two-step at garage/breaks/DnB tempos, half-time dubstep/trap, syncopation, 1/8 and 1/16 swing, a 2-bar variation and a 4-bar tom fill — plus 808 grooves, a 16th-note trap beat and blank 808/909 kits. Patterns credit Matt Tinkler’s drum programming video; all 808/909 voices are original synthesis models, not samples.</li>
       <li><b>Multi-mode filters (More → Output FX):</b> <b>DRUMS</b>, <b>VCO</b> and <b>SUB</b> each have their own filter — LP 12, LP 24, HP 12, HP 24, BP 12, Notch, Peak, Comb + and Comb − — with Cutoff and Resonance; VCO/SUB add chorus, drive and reverb.</li>
@@ -8747,6 +8792,7 @@ function saveCurrentPatternAs(name) {
   const g = state.group, p = state.preset;
   if (densityOf(g, p) === 0) return { ok: false, reason: 'empty' };
   const label = String(name || '').trim().slice(0, 40) || `Pattern ${(state.savedPatterns || []).length + 1}`;
+  const voiceRow = deepCopy(patternVoiceRow(g, p));
   const rec = {
     id: newLocalId('p'),
     name: label,
@@ -8762,7 +8808,8 @@ function saveCurrentPatternAs(name) {
       swing: deepCopy(state.swing[g][p]),
       laneLoops: deepCopy(state.laneLoops[g][p]),
       presetLoop: !!state.presetLoops[g][p],
-      voices: deepCopy(state.voices),
+      voices: deepCopy(voiceRow),
+      patternVoices: deepCopy(voiceRow),
       muted: deepCopy(state.muted),
       rootPc: state.rootPc,
       scaleId: state.scaleId
@@ -8789,7 +8836,9 @@ function applySavedPatternToSlot(rec, g, p, opts) {
   state.swing[g][p] = deepCopy(d.swing);
   state.laneLoops[g][p] = deepCopy(d.laneLoops);
   state.presetLoops[g][p] = !!d.presetLoop;
-  if (Array.isArray(d.voices) && d.voices.length === 8) state.voices = d.voices.map(id => VOICE_BY_ID[id] ? id : 'kick');
+  const savedVoices = Array.isArray(d.patternVoices) && d.patternVoices.length === 8 ? d.patternVoices
+    : (Array.isArray(d.voices) && d.voices.length === 8 ? d.voices : null);
+  if (savedVoices) state.patternVoices[g][p] = savedVoices.map(sanitizeVoiceId);
   if (Array.isArray(d.muted) && d.muted.length === 8) state.muted = d.muted.map(Boolean);
   if (Number.isFinite(d.rootPc)) state.rootPc = Math.max(0, Math.min(11, Math.round(d.rootPc)));
   if (typeof d.scaleId === 'string' && SCALES[d.scaleId]) state.scaleId = d.scaleId;
@@ -10242,7 +10291,7 @@ function doAction(action, el) {
       const ch = +el.dataset.ch;
       const id = el.dataset.voice;
       if (!VOICE_BY_ID[id] || !Number.isInteger(ch) || ch < 0 || ch > 7) break;
-      state.voices[ch] = id;
+      state.patternVoices[state.group][state.preset][ch] = id;
       state.channel = ch;
       playAuditionVoice(ch);
       renderTab();
@@ -12739,6 +12788,7 @@ function loadStyle(id, fromUser = true) {
   state.rootPc = st.rootPc;
   state.scaleId = st.scaleId;
   state.voices = [...st.voices];
+  state.patternVoices = defaultPatternVoiceGrid(st.voices);
   state.bpm = st.bpm;
   state.group = 0; state.preset = 0; state.channel = 0;
   state.playGroup = 0; state.playPreset = 0;
@@ -12753,6 +12803,7 @@ function loadStyle(id, fromUser = true) {
   st.patterns.forEach((pat, pi) => {
     Object.entries(pat.lines).forEach(([lane, arr]) => { state.cave[0][pi][+lane] = [...arr]; });
     Object.entries(pat.notes || {}).forEach(([lane, names]) => { state.notes[0][pi][+lane] = names.map(midiFromName); });
+    if (Array.isArray(pat.voices) && pat.voices.length === 8) state.patternVoices[0][pi] = pat.voices.map(sanitizeVoiceId);
   });
   Object.entries(st.phrases || {}).forEach(([lane, ph]) => {
     state.laneLoops[0][0][+lane] = { repeat: ph.repeat, fillSteps: [...ph.fillSteps] };
@@ -12960,7 +13011,8 @@ function resetDeviceUiExtras() {
   state.cycleIndex = 0;
   state.rootPc = 0;
   state.scaleId = 'minor';
-  state.voices = ['kick', 'snare', 'clap', 'chat', 'ohat', 'tom', 'sub', 'pluck'];
+  state.voices = DEFAULT_VOICES.slice();
+  state.patternVoices = defaultPatternVoiceGrid(DEFAULT_VOICES);
   state.prob = defaultProbGrid();
   state.actions = defaultLiveActions();
   state.queuedAction = null;
@@ -13003,8 +13055,10 @@ function mergeUiStateDoc(doc) {
   if (Number.isFinite(doc.cycleIndex)) state.cycleIndex = Math.max(0, Math.round(doc.cycleIndex));
   if (Number.isFinite(doc.rootPc)) state.rootPc = Math.max(0, Math.min(11, Math.round(doc.rootPc)));
   if (typeof doc.scaleId === 'string' && SCALES[doc.scaleId]) state.scaleId = doc.scaleId;
-  if (Array.isArray(doc.voices) && doc.voices.length === 8) {
-    state.voices = doc.voices.map(id => VOICE_BY_ID[id] ? id : 'kick');
+  if (Array.isArray(doc.patternVoices)) {
+    state.patternVoices = normalizePatternVoices(doc.patternVoices, doc.voices || state.voices);
+  } else if (Array.isArray(doc.voices) && doc.voices.length === 8) {
+    state.patternVoices = defaultPatternVoiceGrid(doc.voices);
   }
   if (Array.isArray(doc.actions)) state.actions = deepCopy(doc.actions);
   if (typeof doc.currentStyle === 'string' || doc.currentStyle === null) state.currentStyle = doc.currentStyle;
@@ -13068,8 +13122,12 @@ function applyLiveState(live) {
     }
     if (Number.isInteger(live.active.channel)) state.channel = Math.max(0, Math.min(7, live.active.channel));
   }
-  if (Array.isArray(live.voices) && live.voices.length >= 8) {
-    state.voices = live.voices.slice(0, 8).map(id => VOICE_BY_ID[id] ? id : 'kick');
+  if (Array.isArray(live.patternVoices)) {
+    state.patternVoices = normalizePatternVoices(live.patternVoices, Array.isArray(live.voices) ? live.voices : state.voices);
+  } else if (Array.isArray(live.voices) && live.voices.length >= 8) {
+    const legacyVoices = live.voices.slice(0, 8).map(sanitizeVoiceId);
+    state.voices = legacyVoices;
+    state.patternVoices = defaultPatternVoiceGrid(legacyVoices);
   }
   if (live.outputs && typeof live.outputs === 'object') {
     const g = !!live.outputs.gates;
@@ -13264,6 +13322,7 @@ function buildHostUiStateDoc() {
   if (state.activeSnapshot) doc.activeSnapshot = deepCopy(state.activeSnapshot);
   doc.rootPc = state.rootPc;
   doc.scaleId = state.scaleId;
+  doc.patternVoices = deepCopy(state.patternVoices);
   const sparse = [];
   for (let g = 0; g < 8; g++) {
     for (let p = 0; p < 8; p++) {
@@ -13375,8 +13434,9 @@ bootStudio().catch(function (e) {
     // active/grid out of this payload means Track part changes do not trigger
     // mid-playback session/pattern resyncs (which caused audible jitter).
     var voices = [];
+    var activeVoiceRow = patternVoiceRow(state.group, state.preset);
     for (var ch = 0; ch < 8; ch++) {
-      var id = state.voices[ch];
+      var id = activeVoiceRow[ch];
       voices.push(VOICE_BY_ID[id] ? id : 'kick');
     }
     var muted = [];
@@ -13386,6 +13446,7 @@ bootStudio().catch(function (e) {
       bpm: state.bpm,
       muted: muted,
       voices: voices,
+      patternVoices: deepCopy(state.patternVoices),
       // Module/phone+both keep the device engine and outputs enabled for the
       // selected gates/sound deck; phone-only mode keeps transport/state in
       // sync but silences the device DAC/gates.
@@ -14156,22 +14217,25 @@ bootStudio().catch(function (e) {
 </script>
 <script>
 /* Public site unique-visitor counter.
- * Counts one visit per browser (localStorage) with the Abacus counting API and
- * renders a compact, site-styled pill. Uses JSONP first (no CORS dependency,
- * more reliable in Firefox privacy modes), then a timed fetch fallback.
- * Never runs on localhost, previews, automated browsers or module-hosted pages. */
+ * Counts one visit per browser (localStorage) with the CountAPI counter and
+ * renders a compact, site-styled pill. Primary provider is Cloudflare-hosted
+ * CountAPI (JSON + CORS, timed); Abacus JSONP is the fallback because some
+ * Firefox DNS setups stall on the Abacus hostname. Never runs on localhost,
+ * previews, automated browsers or module-hosted pages. */
 (function () {
   'use strict';
   if (window.__cavianVisitorsLoaded) return;
   window.__cavianVisitorsLoaded = true;
 
   var PUBLIC_HOST = 'nikscave.github.io';
-  var API_BASE = 'https://abacus.jasoncameron.dev';
-  var NAMESPACE = 'nikscave.github.io';
-  var KEY = 'mycavian';
+  var COUNTAPI_BASE = 'https://countapi.mileshilliard.com/api/v1';
+  var COUNTAPI_KEY = 'nikscave_github_io_mycavian';
+  var ABACUS_BASE = 'https://abacus.jasoncameron.dev';
+  var ABACUS_NAMESPACE = 'nikscave.github.io';
+  var ABACUS_KEY = 'mycavian';
   var SEEN_KEY = 'cavian.visitorSeen.v2';
-  var JSONP_TIMEOUT = 3500;
-  var FETCH_TIMEOUT = 4000;
+  var FETCH_TIMEOUT = 3500;
+  var JSONP_TIMEOUT = 3000;
   var EYE = '<span class="vc-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.15" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="2.7"/></svg></span>';
 
   var state = { count: null, loading: null, failed: false };
@@ -14202,47 +14266,14 @@ bootStudio().catch(function (e) {
     try { localStorage.setItem(SEEN_KEY, '1'); } catch (e) {}
   }
 
-  function endpoint(mode) {
-    return API_BASE + '/' + mode + '/' + encodeURIComponent(NAMESPACE) + '/' + encodeURIComponent(KEY);
-  }
-
   function parseCount(data) {
     var value = data && data.value;
+    if (typeof value === 'string' && value.trim() !== '') value = Number(value);
     if (typeof value !== 'number' || !isFinite(value)) throw new Error('Invalid counter response');
     return value;
   }
 
-  function requestJsonp(mode) {
-    return new Promise(function (resolve, reject) {
-      var cbName = '__cavianVisitorsCb' + Date.now() + '_' + (++callbackSeq);
-      var script = document.createElement('script');
-      var done = false;
-      var timer = setTimeout(function () { finish(new Error('Counter timeout')); }, JSONP_TIMEOUT);
-
-      function cleanup() {
-        clearTimeout(timer);
-        try { delete window[cbName]; } catch (e) { window[cbName] = undefined; }
-        if (script.parentNode) script.parentNode.removeChild(script);
-      }
-      function finish(err, value) {
-        if (done) return;
-        done = true;
-        cleanup();
-        if (err) reject(err); else resolve(value);
-      }
-
-      window[cbName] = function (data) {
-        try { finish(null, parseCount(data)); }
-        catch (err) { finish(err); }
-      };
-      script.onerror = function () { finish(new Error('Counter network error')); };
-      script.async = true;
-      script.src = endpoint(mode) + '?callback=' + encodeURIComponent(cbName) + '&_=' + Date.now();
-      document.head.appendChild(script);
-    });
-  }
-
-  function requestFetch(mode) {
+  function requestFetch(url) {
     return new Promise(function (resolve, reject) {
       var done = false;
       var controller = window.AbortController ? new AbortController() : null;
@@ -14259,7 +14290,7 @@ bootStudio().catch(function (e) {
       try {
         var opts = { cache: 'no-store', headers: { Accept: 'application/json' } };
         if (controller) opts.signal = controller.signal;
-        fetch(endpoint(mode), opts).then(function (res) {
+        fetch(url, opts).then(function (res) {
           if (!res.ok) {
             var err = new Error('Counter HTTP ' + res.status);
             err.status = res.status;
@@ -14277,8 +14308,47 @@ bootStudio().catch(function (e) {
     });
   }
 
+  function requestCountApi(mode) {
+    return requestFetch(COUNTAPI_BASE + '/' + mode + '/' + encodeURIComponent(COUNTAPI_KEY));
+  }
+
+  function requestAbacusJsonp(mode) {
+    return new Promise(function (resolve, reject) {
+      var cbName = '__cavianVisitorsCb' + Date.now() + '_' + (++callbackSeq);
+      var script = document.createElement('script');
+      var done = false;
+      var url = ABACUS_BASE + '/' + mode + '/' + encodeURIComponent(ABACUS_NAMESPACE) + '/' +
+        encodeURIComponent(ABACUS_KEY) + '?callback=' + encodeURIComponent(cbName) + '&_=' + Date.now();
+      var timer = setTimeout(function () { finish(new Error('Counter fallback timeout')); }, JSONP_TIMEOUT);
+
+      function cleanup() {
+        clearTimeout(timer);
+        try { delete window[cbName]; } catch (e) { window[cbName] = undefined; }
+        if (script.parentNode) script.parentNode.removeChild(script);
+      }
+      function finish(err, value) {
+        if (done) return;
+        done = true;
+        cleanup();
+        if (err) reject(err); else resolve(value);
+      }
+
+      window[cbName] = function (data) {
+        try { finish(null, parseCount(data)); }
+        catch (err) { finish(err); }
+      };
+      script.onerror = function () { finish(new Error('Counter fallback network error')); };
+      script.async = true;
+      script.src = url;
+      document.head.appendChild(script);
+    });
+  }
+
   function requestCount(mode) {
-    return requestJsonp(mode).catch(function () { return requestFetch(mode); });
+    return requestCountApi(mode).catch(function (err) {
+      if (err && err.status === 404) throw err;
+      return requestAbacusJsonp(mode);
+    });
   }
 
   function loadCount() {
@@ -14356,7 +14426,7 @@ bootStudio().catch(function (e) {
     for (var i = 0; i < nodes.length; i++) mountNode(nodes[i]);
   }
 
-  window.CavianVisitors = { mount: mount, pageId: NAMESPACE + '/' + KEY };
+  window.CavianVisitors = { mount: mount, pageId: COUNTAPI_KEY };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { mount(document); });
   else mount(document);
 })();

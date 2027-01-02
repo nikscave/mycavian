@@ -1,20 +1,23 @@
 /* Public site unique-visitor counter.
- * Counts one visit per browser (localStorage) with the Abacus counting API and
- * renders a compact, site-styled pill. Uses JSONP first (no CORS dependency,
- * more reliable in Firefox privacy modes), then a timed fetch fallback.
- * Never runs on localhost, previews, automated browsers or module-hosted pages. */
+ * Counts one visit per browser (localStorage) with the CountAPI counter and
+ * renders a compact, site-styled pill. Primary provider is Cloudflare-hosted
+ * CountAPI (JSON + CORS, timed); Abacus JSONP is the fallback because some
+ * Firefox DNS setups stall on the Abacus hostname. Never runs on localhost,
+ * previews, automated browsers or module-hosted pages. */
 (function () {
   'use strict';
   if (window.__cavianVisitorsLoaded) return;
   window.__cavianVisitorsLoaded = true;
 
   var PUBLIC_HOST = 'nikscave.github.io';
-  var API_BASE = 'https://abacus.jasoncameron.dev';
-  var NAMESPACE = 'nikscave.github.io';
-  var KEY = 'mycavian';
+  var COUNTAPI_BASE = 'https://countapi.mileshilliard.com/api/v1';
+  var COUNTAPI_KEY = 'nikscave_github_io_mycavian';
+  var ABACUS_BASE = 'https://abacus.jasoncameron.dev';
+  var ABACUS_NAMESPACE = 'nikscave.github.io';
+  var ABACUS_KEY = 'mycavian';
   var SEEN_KEY = 'cavian.visitorSeen.v2';
-  var JSONP_TIMEOUT = 3500;
-  var FETCH_TIMEOUT = 4000;
+  var FETCH_TIMEOUT = 3500;
+  var JSONP_TIMEOUT = 3000;
   var EYE = '<span class="vc-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.15" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="2.7"/></svg></span>';
 
   var state = { count: null, loading: null, failed: false };
@@ -45,47 +48,14 @@
     try { localStorage.setItem(SEEN_KEY, '1'); } catch (e) {}
   }
 
-  function endpoint(mode) {
-    return API_BASE + '/' + mode + '/' + encodeURIComponent(NAMESPACE) + '/' + encodeURIComponent(KEY);
-  }
-
   function parseCount(data) {
     var value = data && data.value;
+    if (typeof value === 'string' && value.trim() !== '') value = Number(value);
     if (typeof value !== 'number' || !isFinite(value)) throw new Error('Invalid counter response');
     return value;
   }
 
-  function requestJsonp(mode) {
-    return new Promise(function (resolve, reject) {
-      var cbName = '__cavianVisitorsCb' + Date.now() + '_' + (++callbackSeq);
-      var script = document.createElement('script');
-      var done = false;
-      var timer = setTimeout(function () { finish(new Error('Counter timeout')); }, JSONP_TIMEOUT);
-
-      function cleanup() {
-        clearTimeout(timer);
-        try { delete window[cbName]; } catch (e) { window[cbName] = undefined; }
-        if (script.parentNode) script.parentNode.removeChild(script);
-      }
-      function finish(err, value) {
-        if (done) return;
-        done = true;
-        cleanup();
-        if (err) reject(err); else resolve(value);
-      }
-
-      window[cbName] = function (data) {
-        try { finish(null, parseCount(data)); }
-        catch (err) { finish(err); }
-      };
-      script.onerror = function () { finish(new Error('Counter network error')); };
-      script.async = true;
-      script.src = endpoint(mode) + '?callback=' + encodeURIComponent(cbName) + '&_=' + Date.now();
-      document.head.appendChild(script);
-    });
-  }
-
-  function requestFetch(mode) {
+  function requestFetch(url) {
     return new Promise(function (resolve, reject) {
       var done = false;
       var controller = window.AbortController ? new AbortController() : null;
@@ -102,7 +72,7 @@
       try {
         var opts = { cache: 'no-store', headers: { Accept: 'application/json' } };
         if (controller) opts.signal = controller.signal;
-        fetch(endpoint(mode), opts).then(function (res) {
+        fetch(url, opts).then(function (res) {
           if (!res.ok) {
             var err = new Error('Counter HTTP ' + res.status);
             err.status = res.status;
@@ -120,8 +90,47 @@
     });
   }
 
+  function requestCountApi(mode) {
+    return requestFetch(COUNTAPI_BASE + '/' + mode + '/' + encodeURIComponent(COUNTAPI_KEY));
+  }
+
+  function requestAbacusJsonp(mode) {
+    return new Promise(function (resolve, reject) {
+      var cbName = '__cavianVisitorsCb' + Date.now() + '_' + (++callbackSeq);
+      var script = document.createElement('script');
+      var done = false;
+      var url = ABACUS_BASE + '/' + mode + '/' + encodeURIComponent(ABACUS_NAMESPACE) + '/' +
+        encodeURIComponent(ABACUS_KEY) + '?callback=' + encodeURIComponent(cbName) + '&_=' + Date.now();
+      var timer = setTimeout(function () { finish(new Error('Counter fallback timeout')); }, JSONP_TIMEOUT);
+
+      function cleanup() {
+        clearTimeout(timer);
+        try { delete window[cbName]; } catch (e) { window[cbName] = undefined; }
+        if (script.parentNode) script.parentNode.removeChild(script);
+      }
+      function finish(err, value) {
+        if (done) return;
+        done = true;
+        cleanup();
+        if (err) reject(err); else resolve(value);
+      }
+
+      window[cbName] = function (data) {
+        try { finish(null, parseCount(data)); }
+        catch (err) { finish(err); }
+      };
+      script.onerror = function () { finish(new Error('Counter fallback network error')); };
+      script.async = true;
+      script.src = url;
+      document.head.appendChild(script);
+    });
+  }
+
   function requestCount(mode) {
-    return requestJsonp(mode).catch(function () { return requestFetch(mode); });
+    return requestCountApi(mode).catch(function (err) {
+      if (err && err.status === 404) throw err;
+      return requestAbacusJsonp(mode);
+    });
   }
 
   function loadCount() {
@@ -199,7 +208,7 @@
     for (var i = 0; i < nodes.length; i++) mountNode(nodes[i]);
   }
 
-  window.CavianVisitors = { mount: mount, pageId: NAMESPACE + '/' + KEY };
+  window.CavianVisitors = { mount: mount, pageId: COUNTAPI_KEY };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { mount(document); });
   else mount(document);
 })();
