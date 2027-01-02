@@ -1696,6 +1696,11 @@ body.live-editing .live-btn .live-type { color: var(--accent); }
   .pattern-page-grid .bank-g.page-g { font-size: 6px; }
   .pattern-page-grid .bank-g.page-g b { font-size: 10px; }
 }
+
+.live-step1-chip { cursor: pointer; touch-action: manipulation; padding: 0 10px; min-height: 30px; }
+.live-step1-chip.on { border-color: var(--accent-border); background: var(--accent-soft); color: var(--accent); }
+.live-step1-chip.on .live-dot { background: var(--accent); box-shadow: 0 0 8px var(--accent-border); }
+@media (max-height: 620px) { .live-step1-chip { min-height: 26px; } }
 </style>
 </head>
 <body>
@@ -2123,6 +2128,10 @@ function applyState(snap, opts = {}) {
     }
   }
   state.queuedAction = null;
+  if (Array.isArray(state.liveStepQueue) && state.liveStepQueue.length) {
+    state.liveStepQueue = [];
+    if (typeof sendLiveQueueToHost === 'function') sendLiveQueueToHost();
+  }
   state.actionDraft = null;
   state.recordSession = null;
   state.rig = {};
@@ -2215,6 +2224,8 @@ const state = {
   liveMode: false,
   liveEditMode: false,
   liveActionsKey: '',
+  liveFireOnStep1: true,
+  liveStepQueue: [],
   currentPack: null,
   playSoundFilter: 'all',
   playLibraryMode: 'load',
@@ -2390,6 +2401,14 @@ function renderTabbar() {
   nav.style.setProperty('--nav-cols', String(order.length + 1));
 }
 loadNavOrderPref();
+function loadLiveStep1Pref() {
+  try {
+    const v = localStorage.getItem('cavian.liveStep1');
+    if (v === '0') state.liveFireOnStep1 = false;
+    else if (v === '1') state.liveFireOnStep1 = true;
+  } catch (e) {}
+}
+loadLiveStep1Pref();
 
 // preset loops + swing init
 for (let g = 0; g < 8; g++) {
@@ -3907,7 +3926,9 @@ function liveLinkState() {
 }
 function liveActionState(a, i) {
   if (!a) return { text: 'Tap to assign', active: false, queued: false };
-  if (state.queuedAction === i) return { text: 'Queued · tap to cancel', active: false, queued: true };
+  if (state.queuedAction === i || (Array.isArray(state.liveStepQueue) && state.liveStepQueue.includes(i))) {
+    return { text: 'Queued · tap to cancel', active: false, queued: true };
+  }
   const sum = actionSummary(a);
   const p = a.params || {};
   switch (a.type) {
@@ -3949,7 +3970,9 @@ function liveActionState(a, i) {
   }
 }
 function liveDefaultNotice() {
-  return state.liveEditMode ? 'Edit mode · tap a button to edit · Done when finished' : 'Tap a button to fire · press 1–8';
+  if (state.liveEditMode) return 'Edit mode · tap a button to edit · Done when finished';
+  if (state.liveFireOnStep1 && state.playing) return 'Step 1 rule on · tap to queue for the first step';
+  return 'Tap a button to fire · press 1–8';
 }
 function liveButtonHtml(a, i) {
   const editing = !!state.liveEditMode;
@@ -3986,6 +4009,7 @@ function renderLiveMode() {
     </header>
     <div class="live-status" id="liveStatus">
       <span class="live-pill" id="liveTransportPill"><span class="live-dot" aria-hidden="true"></span><span id="liveTransportText">Stopped</span></span>
+      <button class="live-pill live-step1-chip ${state.liveFireOnStep1 ? 'on' : ''}" type="button" id="liveStep1Chip" data-action="toggle-live-step1" aria-pressed="${state.liveFireOnStep1}" title="Fire on the first step (after the current 8 steps)"><span class="live-dot" aria-hidden="true"></span><span id="liveStep1Text">Step 1 ${state.liveFireOnStep1 ? 'on' : 'off'}</span></button>
       <span class="live-stat" id="livePatternText">Pattern A</span>
       <span class="live-stat sub" id="liveTrackText"></span>
       <span class="live-stat sub" id="liveBpmText">${state.bpm} BPM</span>
@@ -4004,6 +4028,14 @@ function refreshLiveModeState() {
   const transportText = document.getElementById('liveTransportText');
   if (transportPill) transportPill.classList.toggle('playing', !!state.playing);
   if (transportText) transportText.textContent = state.playing ? 'Playing' : 'Stopped';
+  const step1Chip = document.getElementById('liveStep1Chip');
+  if (step1Chip) {
+    step1Chip.classList.toggle('on', !!state.liveFireOnStep1);
+    step1Chip.setAttribute('aria-pressed', String(!!state.liveFireOnStep1));
+    step1Chip.setAttribute('aria-label', `Fire on the first step: ${state.liveFireOnStep1 ? 'on' : 'off'} — ${state.liveFireOnStep1 ? 'taps wait for the next step 1' : 'taps fire immediately'}`);
+  }
+  const step1Text = document.getElementById('liveStep1Text');
+  if (step1Text) step1Text.textContent = `Step 1 ${state.liveFireOnStep1 ? 'on' : 'off'}`;
   const patternEl = document.getElementById('livePatternText');
   if (patternEl) {
     const usePlay = state.playing || (state.routeEnabled && state.route.length);
@@ -4137,6 +4169,113 @@ function syncLiveModeFromUrl() {
     exitLiveMode({ fromHistory: true });
   }
 }
+/* ---------- Live "fire on step 1" quantized action queue ---------- */
+function projectLiveQueue() {
+  const proj = {
+    muted: (state.muted || []).map(Boolean),
+    group: state.playGroup,
+    preset: state.playPreset,
+    trackEnabled: !!(state.routeEnabled && state.route.length),
+    trackReset: false
+  };
+  while (proj.muted.length < 8) proj.muted.push(false);
+  for (const slot of state.liveStepQueue || []) {
+    const a = state.actions[slot];
+    if (!a) continue;
+    const p = a.params || {};
+    if (a.type === 'mute-scene') {
+      const mask = Array.isArray(p.mask) ? p.mask : [];
+      proj.muted = Array.from({ length: 8 }, (_, i) => !!mask[i]);
+    } else if (a.type === 'mute-toggle') {
+      const ids = [...new Set(Array.isArray(p.chans) ? p.chans : [])].filter(i => Number.isInteger(i) && i >= 0 && i < 8);
+      ids.forEach(i => { proj.muted[i] = !proj.muted[i]; });
+    } else if (a.type === 'unmute-all') {
+      proj.muted = Array(8).fill(false);
+    } else if (a.type === 'pattern-load') {
+      proj.group = Math.max(0, Math.min(7, p.g ?? 0));
+      proj.preset = Math.max(0, Math.min(7, p.p ?? 0));
+      proj.trackEnabled = false;
+      proj.trackReset = false;
+    } else if (a.type === 'pattern-next' || a.type === 'pattern-prev') {
+      const tgt = nextPatternTarget(a.type === 'pattern-next' ? 1 : -1, p.skipEmpty !== false, proj.group, proj.preset);
+      if (tgt) { proj.group = tgt.g; proj.preset = tgt.p; proj.trackEnabled = false; proj.trackReset = false; }
+    } else if (a.type === 'route-mode') {
+      const mode = p.mode || 'route';
+      const want = mode === 'route' ? true : (mode === 'loop' ? false : !proj.trackEnabled);
+      if (want) {
+        if (state.route.length) { proj.trackEnabled = true; proj.trackReset = true; }
+      } else {
+        proj.trackEnabled = false; proj.trackReset = false;
+        proj.group = state.group; proj.preset = state.preset;
+      }
+    }
+  }
+  return proj;
+}
+function sendLiveQueueToHost() {
+  if (!state.hostOnline || !state.hostHydrated) return;
+  const host = window.CavianHost;
+  if (!host) return;
+  let payload;
+  if (!state.liveStepQueue || !state.liveStepQueue.length) {
+    payload = { clear: true };
+  } else {
+    const proj = projectLiveQueue();
+    payload = {
+      muted: proj.muted.map(Boolean),
+      active: { group: proj.group, preset: proj.preset },
+      track: { enabled: !!proj.trackEnabled, reset: !!proj.trackReset }
+    };
+  }
+  try {
+    if (typeof host.signalLive === 'function' && host.signalLive(payload)) return;
+    if (typeof host.post === 'function') host.post('/api/host/live', payload).catch(function () {});
+  } catch (e) {}
+}
+function toggleLiveStepQueued(slot) {
+  const a = state.actions[slot];
+  if (!a) return;
+  const idx = state.liveStepQueue.indexOf(slot);
+  if (idx >= 0) {
+    state.liveStepQueue.splice(idx, 1);
+    sendLiveQueueToHost();
+    if (state.liveMode) { refreshLiveMode(); liveNotice(`Removed from step 1 — ${a.name}`); }
+    return;
+  }
+  state.liveStepQueue.push(slot);
+  sendLiveQueueToHost();
+  if (state.liveMode) { refreshLiveMode(); liveNotice(`Queued for step 1 — ${a.name}`); }
+}
+function clearLiveStepQueue(notifyHost) {
+  if (!Array.isArray(state.liveStepQueue) || !state.liveStepQueue.length) return false;
+  state.liveStepQueue = [];
+  if (notifyHost !== false) sendLiveQueueToHost();
+  if (state.liveMode) refreshLiveMode();
+  return true;
+}
+function flushLiveStepQueue() {
+  if (!Array.isArray(state.liveStepQueue) || !state.liveStepQueue.length) return false;
+  const slots = state.liveStepQueue.slice();
+  state.liveStepQueue = [];
+  let lastMsg = '';
+  for (const slot of slots) {
+    const a = state.actions[slot];
+    if (!a) continue;
+    const res = executeActionNow(a, slot, false);
+    if (res && res.msg) lastMsg = res.msg;
+  }
+  if (state.liveMode) {
+    refreshLiveMode();
+    if (lastMsg) liveNotice(lastMsg);
+  } else if (lastMsg) {
+    toast(lastMsg);
+  }
+  // Persist local state after the boundary; the module already has the
+  // scheduled pending target from the WS fast path.
+  if (window.CavianStudio && typeof window.CavianStudio.scheduleSync === 'function') window.CavianStudio.scheduleSync(180);
+  return true;
+}
+
 function fireLiveSlot(slot) {
   if (slot < 0 || slot > 7) return;
   if (state.liveEditMode) { openActionEditor(slot, true); return; }
@@ -4154,7 +4293,7 @@ function openLiveMenuSheet() {
     : 'Local browser playback';
   const soundSub = state.hostOnline ? sound : 'Offline — local browser playback';
   openSheet(`<h3 class="sheet-title">Live mode</h3>
-    <p class="sheet-sub">8 big buttons using your action slots. Tap to fire; end-of-pattern actions pulse until the next downbeat. Reloading keeps Live mode via <code>#live</code>.</p>
+    <p class="sheet-sub">8 big buttons using your action slots. With <b>Fire on step 1</b> on, taps queue for the first step after the current 8 so changes land in time. Reloading keeps Live mode via <code>#live</code>.</p>
     <div class="sheet-block">
       <div class="view-title">Now</div>
       <p class="hint" style="margin-top:4px">${escHtml(link.text)} · ${escHtml(sound)} · ${state.bpm} BPM</p>
@@ -4163,6 +4302,10 @@ function openLiveMenuSheet() {
       <button class="more-row" data-action="open-sound">
         <span class="mr-main"><span class="mr-ic">${uiIcon('sound')}</span><span><b>Sound &amp; outputs</b><small>${escHtml(soundSub)}</small></span></span>
         <span class="mr-arrow" aria-hidden="true">›</span>
+      </button>
+      <button class="more-row" data-action="toggle-live-step1">
+        <span class="mr-main"><span class="mr-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5v14M12 5v14M19 5v14"/><circle cx="5" cy="8" r="2" fill="currentColor" stroke="none"/><circle cx="12" cy="16" r="2" fill="currentColor" stroke="none"/><circle cx="19" cy="10" r="2" fill="currentColor" stroke="none"/></svg></span><span><b>Fire on step 1</b><small>${state.liveFireOnStep1 ? 'On — taps wait for the first step after the current 8' : 'Off — actions fire immediately, Wi-Fi lag applies'}</small></span></span>
+        <span class="mr-arrow" aria-hidden="true">${state.liveFireOnStep1 ? 'ON' : 'OFF'}</span>
       </button>
       ${state.liveEditMode
         ? `<button class="more-row primary-row" data-action="live-done-edit">
@@ -4260,7 +4403,7 @@ function actionEditorHtml() {
         <button class="${a.when !== 'boundary' ? 'active' : ''}" data-action="action-set-when" data-value="tap" aria-pressed="${a.when !== 'boundary'}">Instant</button>
         <button class="${a.when === 'boundary' ? 'active' : ''}" data-action="action-set-when" data-value="boundary" aria-pressed="${a.when === 'boundary'}">End of Pattern</button>
       </div>
-      <p class="hint">Instant fires as soon as pressed. End of Pattern queues until the current Pattern finishes so changes land on the next downbeat; while paused it fires immediately.</p>
+      <p class="hint">Instant fires as soon as pressed. End of Pattern queues until the current Pattern finishes so changes land on the next downbeat; while paused it fires immediately. In Live mode, the <b>Step 1</b> toggle queues musical actions to the next step 1 regardless of this setting.</p>
     </div>
     <div class="swing-actions" style="grid-template-columns:1fr;margin-top:14px">
       <button class="btn primary" data-action="save-action">Save to Action ${d.slot + 1}</button>
@@ -5496,6 +5639,7 @@ function togglePlayback() {
     if (!state.routeEnabled) { state.playGroup = state.group; state.playPreset = state.preset; }
   } else {
     state.queuedAction = null;
+    clearLiveStepQueue(true);
     stopBrowserAudio();
   }
   // Transport is an explicit command. Session syncs never carry `playing`, so a
@@ -6594,6 +6738,7 @@ function advanceUiClockStep() {
   if (state.currentStep === 0) {
     if (state.recordSession && !state.routeEnabled) recordCycleTick();
     if (!isHostedAudio()) onPatternCycleComplete();
+    if (state.liveStepQueue.length) flushLiveStepQueue();
   }
   triggerStepSounds();
   refreshLaneSheetLive();
@@ -6817,6 +6962,7 @@ function executeActionNow(a, slot, fromBoundary) {
       } else {
         state.playing = false;
         state.queuedAction = null;
+        clearLiveStepQueue(true);
         stopBrowserAudio();
       }
       syncHostTransport(state.playing);
@@ -7114,7 +7260,7 @@ function openInfoSheet() {
       <li><b>Patterns:</b> rows are your 8 lanes, columns are Patterns <b>A–H</b>. Tap any lane in a column to audition that Pattern; the current page holds one set of A–H — use the <b>Page</b> button for the other 7 pages. <b>Copy</b> duplicates pads, notes, hit chance, swing and lane loops into the next empty slot; <b>Tools</b> holds copy-to-another-page, Pattern Library and Save Pattern. <b>×N</b> marks Track usage. <b>Record Track</b> captures auditioned Patterns in order.</li>
       <li><b>Track:</b> parts play in order with their own repeat count. <b>Follow</b> keeps the editor on the playing Pattern; turn it off to pin your edit while the Track keeps running. <b>✕</b> removes a part; the trash button clears the Pattern itself (Undo restores both).</li>
       <li><b>Sets (Track → Sets):</b> tap <b>Save Track</b> to keep a finished Track, then add sections named like Intro, Groove or Breakdown. <b>Play Set</b> runs each saved Track once and advances automatically. Saved Tracks, Patterns and Sets live in this browser and are included when you save a snapshot. Load a Track, Pattern or section independently to reuse it.</li>
-      <li><b>Live mode (More → Live mode):</b> full-screen performance view with 8 big buttons using your action slots. Tap to fire; queued end-of-pattern actions pulse until the next downbeat (tap again to cancel). The menu edits actions or sound and exits. Reloading keeps Live mode via <code>#live</code>.</li>
+      <li><b>Live mode (More → Live mode):</b> full-screen performance view with 8 big buttons using your action slots. <b>Step 1</b> (toggle in the status bar or Live menu) queues musical actions for the first step after the current 8 steps — the module receives the change ahead of the boundary so Wi-Fi lag can't pull it off the beat; tap a queued button again to cancel. Start/Stop stays immediate; while stopped every action fires immediately. The menu edits actions or sound and exits. Reloading keeps Live mode via <code>#live</code>.</li>
       <li><b>Snapshots (More):</b> Save new snapshots without overwriting; <b>Overwrite</b> asks first. Snapshots include the saved Tracks, Patterns and Sets library. Saved module snapshots are mirrored in this browser and restore automatically after a firmware flash — use <b>Download backup</b> to move them to another browser.</li>
       <li><b>Reset device (More → bottom):</b> permanently erase the module with two choices — <b>Delete content only</b> (keeps Wi-Fi) or <b>Delete content + network config</b> (restarts into the open Cavian-Setup hotspot). Both ask for confirmation; browser-only saved libraries/local snapshots stay in this browser.</li>
       <li><b>More:</b> <b>Output FX</b> and <b>Swing</b> live under Studio tools; expand a bus for its sliders or “Custom groove” for per-step bars. Templates apply to the selected lane; Copy → all channels applies that groove to every lane. <b>Snapshots</b>, <b>Action buttons</b>, <b>Appearance</b>, <b>Arrange tabs</b> and device tools are in <b>More</b>.</li>
@@ -10197,21 +10343,47 @@ function doAction(action, el) {
       const slot = +el.dataset.slot;
       const a = state.actions[slot];
       if (!a) break;
+      // Live step-1 rule: queue musical actions for the first step after the
+      // current 8 steps (transport stays immediate; while stopped everything
+      // fires immediately). End-of-Pattern actions also use the same queue in
+      // Live so they work identically with the hosted module.
+      const liveStepRule = state.liveMode && state.playing && a.type !== 'transport' &&
+        (state.liveFireOnStep1 || a.when === 'boundary');
+      if (liveStepRule) {
+        toggleLiveStepQueued(slot);
+        break;
+      }
+      if (Array.isArray(state.liveStepQueue) && state.liveStepQueue.includes(slot)) {
+        toggleLiveStepQueued(slot);
+        break;
+      }
       if (state.queuedAction === slot) {
         state.queuedAction = null;
         renderTab();
+        if (state.liveMode) refreshLiveMode();
         toast(`Cancelled queued ${a.name}`);
         break;
       }
       if (a.when === 'boundary' && state.playing) {
         state.queuedAction = slot;
         renderTab();
+        if (state.liveMode) refreshLiveMode();
         toast(`Queued at end of Pattern — ${a.name}`);
         break;
       }
       const res = executeActionNow(a, slot, false);
       renderTab();
+      if (state.liveMode) refreshLiveMode();
       toast(res.msg);
+      break;
+    }
+    case 'toggle-live-step1': {
+      state.liveFireOnStep1 = !state.liveFireOnStep1;
+      try { localStorage.setItem('cavian.liveStep1', state.liveFireOnStep1 ? '1' : '0'); } catch (e) {}
+      if (!state.liveFireOnStep1) clearLiveStepQueue(true);
+      if (state.liveMode) renderLiveMode();
+      if (sheetBackdrop.classList.contains('open') && sheet.querySelector('.sheet-title')?.textContent.trim() === 'Live mode') openLiveMenuSheet();
+      if (state.liveMode) liveNotice(state.liveFireOnStep1 ? 'Fire on step 1 on — taps wait for step 1' : 'Fire on step 1 off — taps fire immediately');
       break;
     }
     case 'add-action': {
@@ -12321,6 +12493,7 @@ function mergeUiStateDoc(doc) {
   if (typeof doc.currentStyle === 'string' || doc.currentStyle === null) state.currentStyle = doc.currentStyle;
   if (Number.isFinite(doc.currentStep)) state.currentStep = ((Math.round(doc.currentStep) % 8) + 8) % 8;
   if (typeof doc.followRoute === 'boolean') state.followRoute = doc.followRoute;
+  if (typeof doc.liveFireOnStep1 === 'boolean') state.liveFireOnStep1 = doc.liveFireOnStep1;
   if (typeof doc.outputs === 'string') state.outputs = doc.outputs;
   if (typeof doc.bus === 'string') state.bus = doc.bus === 'stereo' ? 'stereo' : 'split';
   if (typeof doc.aura === 'string') state.aura = normalizeAura(doc.aura);
@@ -12566,6 +12739,7 @@ function buildHostUiStateDoc() {
   doc.outFx = deepCopy(state.outFx);
   doc.currentStyle = state.currentStyle === undefined ? null : state.currentStyle;
   if (typeof state.followRoute === 'boolean') doc.followRoute = state.followRoute;
+  if (typeof state.liveFireOnStep1 === 'boolean') doc.liveFireOnStep1 = state.liveFireOnStep1;
   if (typeof state.soundOn === 'boolean') doc.soundOn = state.soundOn;
   if (fxPreset) doc.fx = deepCopy(fxPreset);
   if (state.currentPack !== undefined) doc.currentPack = state.currentPack;
@@ -13180,6 +13354,7 @@ bootStudio().catch(function (e) {
       state.playing = tick.playing;
     }
     var transportChanged = state.playing !== prevPlaying;
+    if (transportChanged && !state.playing) clearLiveStepQueue(false);
     var bpmChanged = false;
     if (!transportHold && typeof tick.bpm === 'number' && tick.bpm !== state.bpm &&
         Date.now() >= (window.__cavianHostBpmHoldUntil || 0)) {
@@ -13284,6 +13459,11 @@ bootStudio().catch(function (e) {
       updateTrackTabProgress();
     }
     if (state.mode === 'studio') updateContext();
+    if (state.playing && typeof tick.step === 'number' &&
+        (((Math.round(tick.step) % 8) + 8) % 8) === 0 && !uiClock.active &&
+        Array.isArray(state.liveStepQueue) && state.liveStepQueue.length) {
+      flushLiveStepQueue();
+    }
   }
 
   function hostStatus(status) {
@@ -13326,7 +13506,7 @@ bootStudio().catch(function (e) {
       var statusHold = Date.now() < (window.__cavianHostTransportHoldUntil || 0);
       if (!statusHold && state.playing !== status.sequencer.running) {
         state.playing = status.sequencer.running;
-        if (!state.playing) state.queuedAction = null;
+        if (!state.playing) { state.queuedAction = null; clearLiveStepQueue(false); }
         statusTransportChanged = true;
         updateTransportUI();
         restartTimer(state.playing);
